@@ -52,7 +52,9 @@ if (quoteForm instanceof HTMLFormElement && quoteSubmitButton instanceof HTMLBut
       if (!response.ok || result.success !== true) {
         throw new Error(result.body?.message || result.message || 'Web3Forms submission failed');
       }
-      window.location.assign('merci/');
+      const siteScript = document.querySelector('script[src*="assets/site.js"]');
+      const siteRoot = siteScript ? new URL('../', siteScript.src) : new URL('/', window.location.href);
+      window.location.assign(new URL('merci/', siteRoot).href);
     } catch {
       if (quoteStatus) {
         quoteStatus.dataset.state = 'error';
