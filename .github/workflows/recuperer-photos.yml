@@ -1,0 +1,31 @@
+name: Recuperer les photos depuis le site en ligne
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/recuperer-photos.yml
+      - .github/images-a-recuperer.txt
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger les images
+        run: |
+          ok=0; ko=0
+          while read -r p; do
+            [ -z "$p" ] && continue
+            dest=".${p}"
+            mkdir -p "$(dirname "$dest")"
+            if curl -fsSL --retry 3 -o "$dest" "https://www.mbjura.fr${p}"; then ok=$((ok+1)); else echo "ECHEC $p"; rm -f "$dest"; ko=$((ko+1)); fi
+          done < .github/images-a-recuperer.txt
+          echo "OK=$ok ECHECS=$ko"
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manus-storage || true
+          git diff --cached --quiet || git commit -m "Photos recuperees depuis le site en ligne"
+          git push
