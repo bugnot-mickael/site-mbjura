@@ -82,6 +82,17 @@
 #contact.section{box-shadow:0 0 0 100vmax var(--signal);clip-path:inset(0 -100vmax);background:var(--signal);color:#fff}
 #contact .eyebrow,#contact h2,#contact>div>p{color:#fff}
 </style>
+<style id="ville-video">
+.ville-hero{position:relative;overflow:hidden;background:var(--ink)}
+.ville-hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.ville-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(23,22,20,.55),rgba(23,22,20,.85));z-index:1}
+.ville-hero>*:not(video){position:relative;z-index:2}
+@media(min-width:900px){
+.ville-hero{padding-right:calc(max(20px,50vw - 550px) + 330px);min-height:560px}
+.ville-hero-video{left:auto;right:max(20px,calc(50vw - 550px));top:40px;bottom:40px;width:300px;height:calc(100% - 80px);border-radius:6px;box-shadow:0 14px 35px #0006}
+.ville-hero::before{background:none}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -113,6 +124,7 @@
 </header>
 <main class="ville-page" id="contenu">
 <section class="ville-hero" aria-labelledby="ville-title">
+<video class="ville-hero-video" autoplay muted loop playsinline preload="auto" poster="../assets/video/poele-flamme.jpg" aria-hidden="true"><source src="../assets/video/poele-flamme.mp4" type="video/mp4"/></video>
 <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Lons-le-Saunier &#183; Jura</p>
 <h1 id="ville-title">Po&#234;le &#224; granul&#233;s &#224; Lons-le-Saunier</h1>
 <p>Vous habitez Lons-le-Saunier ou ses alentours et vous pensez &#224; un po&#234;le &#224; granul&#233;s ? MB &#201;nergie, artisan RGE, vous conseille et installe votre po&#234;le &#224; granul&#233;s, po&#234;le &#224; bois ou chaudi&#232;re &#224; granul&#233;s. Notre magasin de Bletterans est tout proche de Lons-le-Saunier : venez y voir les appareils en fonctionnement.</p>

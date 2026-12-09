@@ -82,6 +82,17 @@
 #contact.section{box-shadow:0 0 0 100vmax var(--signal);clip-path:inset(0 -100vmax);background:var(--signal);color:#fff}
 #contact .eyebrow,#contact h2,#contact>div>p{color:#fff}
 </style>
+<style id="ville-video">
+.ville-hero{position:relative;overflow:hidden;background:var(--ink)}
+.ville-hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.ville-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(23,22,20,.55),rgba(23,22,20,.85));z-index:1}
+.ville-hero>*:not(video){position:relative;z-index:2}
+@media(min-width:900px){
+.ville-hero{padding-right:calc(max(20px,50vw - 550px) + 330px);min-height:560px}
+.ville-hero-video{left:auto;right:max(20px,calc(50vw - 550px));top:40px;bottom:40px;width:300px;height:calc(100% - 80px);border-radius:6px;box-shadow:0 14px 35px #0006}
+.ville-hero::before{background:none}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -113,6 +124,7 @@
 </header>
 <main class="ville-page" id="contenu">
 <section class="ville-hero" aria-labelledby="ville-title">
+<video class="ville-hero-video" autoplay muted loop playsinline preload="auto" poster="../assets/video/poele-flamme.jpg" aria-hidden="true"><source src="../assets/video/poele-flamme.mp4" type="video/mp4"/></video>
 <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Dole &#183; Jura</p>
 <h1 id="ville-title">Po&#234;le &#224; granul&#233;s &#224; Dole</h1>
 <p>&#192; Dole et dans le Nord Jura, MB &#201;nergie installe des po&#234;les &#224; granul&#233;s, des po&#234;les &#224; bois et des chaudi&#232;res &#224; granul&#233;s. Notre magasin de Tavaux, juste &#224; c&#244;t&#233; de Dole, vous accueille sur rendez-vous pour parler de votre projet.</p>
