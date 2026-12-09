@@ -124,7 +124,7 @@
 </header>
 <main class="ville-page" id="contenu">
 <section class="ville-hero" aria-labelledby="ville-title">
-<video class="ville-hero-video" autoplay muted loop playsinline preload="auto" poster="../assets/video/poele-flamme.jpg" aria-hidden="true"><source src="../assets/video/poele-flamme.mp4" type="video/mp4"/></video>
+<video class="ville-hero-video" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" poster="../assets/video/poele-flamme.jpg" aria-hidden="true"><source src="../assets/video/poele-flamme.mp4" type="video/mp4"/></video>
 <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> Dole &#183; Jura</p>
 <h1 id="ville-title">Po&#234;le &#224; granul&#233;s &#224; Dole</h1>
 <p>&#192; Dole et dans le Nord Jura, MB &#201;nergie installe des po&#234;les &#224; granul&#233;s, des po&#234;les &#224; bois et des chaudi&#232;res &#224; granul&#233;s. Notre magasin de Tavaux, juste &#224; c&#244;t&#233; de Dole, vous accueille sur rendez-vous pour parler de votre projet.</p>
@@ -220,6 +220,13 @@ document.querySelectorAll('[data-carousel]').forEach(function(c){
   ['mouseleave'].forEach(function(e){t.addEventListener(e,function(){paused=false;});});
   if(!reduce) setInterval(function(){ if(!paused && !document.hidden) next(); },3500);
 });
+</script>
+<script id="video-autoplay">
+(function(){var vs=document.querySelectorAll('video[autoplay]');
+function go(){vs.forEach(function(v){v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');var p=v.play();if(p&&p.catch)p.catch(function(){});});}
+go();document.addEventListener('DOMContentLoaded',go);window.addEventListener('load',go);
+['touchstart','click','scroll'].forEach(function(e){window.addEventListener(e,go,{once:true,passive:true});});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)go();});})();
 </script>
 </body>
 </html>
