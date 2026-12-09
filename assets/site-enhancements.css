@@ -523,3 +523,19 @@
     transform: none;
   }
 }
+
+/* Correctif : texte du bouton de devis qui se chevauchait sur mobile
+   (.button span avait line-height: 0, donc les lignes se superposaient au retour à la ligne) */
+.quote-form .quote-submit span {
+  line-height: 1.25;
+}
+.quote-form .quote-submit span:nth-child(2) {
+  font-size: 16px;
+  text-align: center;
+  flex: 0 1 auto;
+}
+.quote-form .quote-submit .quote-send-icon,
+.quote-form .quote-submit span[aria-hidden="true"] {
+  line-height: 1;
+  flex: none;
+}
