@@ -539,3 +539,16 @@
   line-height: 1;
   flex: none;
 }
+
+/* Version mobile plus courte */
+@media (max-width: 767px){
+  .solution-photo{height:190px!important}
+  .solutions-list{gap:20px}
+  .expertise-visual{display:none!important}
+  .gallery-section{display:none!important}
+  .map-panel{display:none!important}
+  .ville-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .ville-list li{padding:10px 12px!important}
+  .ville-list li a span{display:none!important}
+  .location-cards{gap:14px}
+}
