@@ -552,3 +552,31 @@
   .ville-list li a span{display:none!important}
   .location-cards{gap:14px}
 }
+
+/* Bouton WhatsApp flottant : libellé « Demande / de devis » */
+.floating-whatsapp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 76px;
+  height: auto;
+  padding: 8px 4px;
+  border-radius: 18px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+.floating-whatsapp::before { content: "Demande"; }
+.floating-whatsapp::after { content: "de devis"; }
+@media (max-width: 640px) {
+  .floating-whatsapp {
+    width: 72px;
+    height: auto;
+    padding: 7px 4px;
+    font-size: 11.5px;
+  }
+}
