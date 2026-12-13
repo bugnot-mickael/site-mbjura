@@ -344,7 +344,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <h2>Contacter l'hôte</h2>
       <div class="contact">
         <a href="tel:+33682301961"><b>Appeler</b><small>06 82 30 19 61</small></a>
-        <a href="https://wa.me/33682301961" onclick="return waForm()"><b>WhatsApp</b><small>Réponse rapide</small></a>
+        <a href="#contact" role="button" onclick="event.preventDefault();waForm();return false"><b>WhatsApp</b><small>Réponse rapide</small></a>
         <a href="mailto:evasion.secrete39@gmail.com"><b>E-mail</b><small>evasion.secrete39@gmail.com</small></a>
         <a href="https://www.facebook.com/share/1EycGfbgrg/" target="_blank" rel="noopener" class="fb"><b>Nous suivre sur Facebook</b><small>Actus, offres et nouveautés</small></a>
       </div>
@@ -366,7 +366,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <!-- LIEN TEMPORAIRE vers la réservation actuelle : sera remplacé par le module Smoobu -->
       <a href="https://www.love-room-jura.fr/book-now" class="btn btn-rose">Voir les disponibilités</a>
       <div id="module-smoobu"></div>
-      <a href="https://wa.me/33682301961" onclick="return waForm()" class="btn btn-blanc">Poser une question</a>
+      <a href="#contact" role="button" onclick="event.preventDefault();waForm();return false" class="btn btn-blanc">Poser une question</a>
       <div class="paie">🔒 Paiement sécurisé par Stripe</div>
       <p class="mini">★ 4,94/5 Airbnb · 9,9/10 Booking</p>
     </div>
@@ -381,7 +381,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   </div>
 </footer>
 
-<a class="wa" href="https://wa.me/33682301961" onclick="return waForm()" aria-label="Nous écrire sur WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
+<a class="wa" href="#contact" role="button" onclick="event.preventDefault();waForm();return false" aria-label="Nous écrire sur WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
 
 <div class="barre">
   <div><b>Dès 210 €</b> / nuit<br>270 € ven. &amp; sam.</div>
