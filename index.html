@@ -10,10 +10,10 @@
 <meta property="og:description" content="Spa privatif, billard, ambiance LED : une nuit hors du temps à Lons-le-Saunier.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.love-room-jura.fr/">
-<meta property="og:image" content="https://www.love-room-jura.fr/img/chambre-arche.jpg">
+<meta property="og:image" content="https://www.love-room-jura.fr/img/arche-noir-blanc.jpg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LodgingBusiness","name":"Évasion Secrète – Love Room Jura","url":"https://www.love-room-jura.fr/","telephone":"+33682301961","email":"evasion.secrete39@gmail.com",
-"image":"https://www.love-room-jura.fr/img/chambre-arche.jpg",
+"image":"https://www.love-room-jura.fr/img/arche-noir-blanc.jpg",
 "address":{"@type":"PostalAddress","streetAddress":"23 avenue de Montciel","addressLocality":"Lons-le-Saunier","postalCode":"39000","addressRegion":"Jura","addressCountry":"FR"},
 "amenityFeature":[{"@type":"LocationFeatureSpecification","name":"Spa privatif","value":true},{"@type":"LocationFeatureSpecification","name":"Billard","value":true},{"@type":"LocationFeatureSpecification","name":"Wi-Fi","value":true}]}
 </script>
@@ -118,9 +118,9 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 @media(max-width:600px){.bande img{width:72vw;height:300px}}
 .bandeau{background:radial-gradient(ellipse 70% 120% at 65% 50%,#3b1219 0%,#160709 55%,#0b0809 100%);overflow:hidden}
 .bandeau-in{max-width:1240px;margin:0 auto;display:flex;justify-content:center;align-items:center;gap:0;padding:0 24px}
-.b-logo{height:330px;flex:none;width:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 62%,transparent 100%)}
-.b-visuel{height:330px;width:auto;max-width:calc(100% - 340px);aspect-ratio:1206/672;object-fit:cover;object-position:left center;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(0deg,transparent 0,#000 12%,#000 88%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(0deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-composite:intersect}
-@media(max-width:760px){.bandeau-in{flex-direction:column;padding:6px 0 0}.b-logo{height:190px}.b-visuel{width:100%;max-width:100%;height:auto}}
+.b-logo{height:240px;flex:none;width:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 62%,transparent 100%)}
+.b-visuel{height:240px;width:auto;max-width:calc(100% - 250px);aspect-ratio:1206/672;object-fit:cover;object-position:left center;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(0deg,transparent 0,#000 12%,#000 88%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%),linear-gradient(0deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-composite:intersect}
+@media(max-width:760px){.bandeau-in{padding:4px 6px}.b-logo{height:130px}.b-visuel{width:100%;max-width:calc(100% - 120px);height:auto}}
 .wa-fond{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120;display:none;align-items:flex-end;justify-content:center}
 .wa-fond.ouvert{display:flex}
 @media(min-width:600px){.wa-fond{align-items:center}}
@@ -136,6 +136,7 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .wa-note{text-align:center;color:var(--gris);font-size:.8rem}
 .clip{display:block;width:100%;max-width:340px;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#111;margin:0 auto}
 .corps>*{min-width:0}
+@media(max-width:760px){.voir-tout{right:auto;left:12px}}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -217,12 +218,12 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
 <div class="wrap photos-wrap" id="photos">
   <div class="grille">
-    <img class="p p1" src="img/chambre-arche.jpg" alt="Lit king size sous l'arche lumineuse, avec vue sur le spa" onclick="ouvrir(26)">
+    <img class="p p1" src="img/arche-noir-blanc.jpg" alt="Vue d'ensemble sous l'arche" onclick="ouvrir(11)">
     <img class="p" src="img/spa.jpg" alt="Spa privatif 4 places" onclick="ouvrir(1)">
     <img class="p" src="img/billard-arche.jpg" alt="Billard sous les arches en pierre" onclick="ouvrir(2)">
     <img class="p" src="img/salle-de-bain.jpg" alt="Salle de bain avec douche à l'italienne" onclick="ouvrir(3)">
     <img class="p" src="img/billard.jpg" alt="Table de billard" onclick="ouvrir(4)">
-    <button class="voir-tout" onclick="ouvrir(26)">▦ Afficher les 35 photos</button>
+    <button class="voir-tout" onclick="ouvrir(11)">▦ Afficher les 35 photos</button>
   </div>
 </div>
 
