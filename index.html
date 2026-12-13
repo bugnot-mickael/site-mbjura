@@ -116,6 +116,9 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .bande{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .bande img{flex:none;width:260px;height:320px;object-fit:cover;border-radius:12px;scroll-snap-align:start;cursor:pointer}
 @media(max-width:600px){.bande img{width:72vw;height:300px}}
+.bandeau{background:#0b0809;display:flex;justify-content:center;overflow:hidden;padding:10px 0}
+.bandeau img{height:260px;width:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 65%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 65%,transparent 100%)}
+@media(max-width:600px){.bandeau img{height:210px}}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -175,6 +178,10 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
     </nav>
   </div>
 </header>
+
+<div class="bandeau">
+  <img src="img/logo.jpg" alt="Évasion Secrète – Love &amp; Spa">
+</div>
 
 <main>
 <div class="wrap">
