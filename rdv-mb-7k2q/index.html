@@ -174,7 +174,7 @@ async function suggerer(){const box=$('#sug'),n=++sugN,cp=$('#c_cp').value.trim(
  if(co===undefined){box.hidden=false;box.innerHTML='<span class="note" style="margin:0">Suggestion de jours : disponible avec du réseau.</span>';return}
  if(!co){box.hidden=true;return}
  const auj=isoD(new Date()),jours=[],d=new Date();d.setHours(12);
- for(let i=1;i<=15;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(x.getDay()!==0&&x.getDay()!==6)jours.push(isoD(x))}
+ for(let i=1;i<=15;i++){const x=new Date(d);x.setDate(d.getDate()+i);jours.push(isoD(x))}
  const mes=(DATA.agenda||[]).filter(e=>!e.tech||e.tech===SES.tech);
  const cand=[];
  for(const j of jours){const ev=mes.filter(e=>e.jour===j);
