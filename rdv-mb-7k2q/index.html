@@ -119,7 +119,7 @@ let type='Entretien + ramonage',jour='',heureH=null,mins='00';
 $('#logo').src=LOGO;$('#logo2').src=LOGO;$('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 // --- type
 function drawTypes(){$('#types').innerHTML=TYPES.map(t=>'<button data-t="'+esc(t)+'" class="'+(t===type?'on':'')+'">'+esc(t)+'</button>').join('')}
-$('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;drawTypes();check()});
+$('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;drawTypes();check();sugRetard()});
 // --- client
 const F=['nom','adr','cp','ville','tel','mail'];
 function fill(c){F.forEach((f,i)=>$('#c_'+f).value=c?c[i]||'':'');check();sugRetard()}
@@ -178,10 +178,12 @@ async function suggerer(){const box=$('#sug'),n=++sugN,cp=$('#c_cp').value.trim(
  const auj=isoD(new Date()),jours=[],d=new Date();d.setHours(12);
  for(let i=1;i<=15;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(x.getDay()!==0)jours.push(isoD(x))}
  const pre=s=>norm(s).trim().split(/\s+/)[0],moi=pre(SES.tech),autres=(DATA.techs||[]).map(pre).filter(x=>x&&x!==moi);
+ const limite=/entretien|ramonage/i.test(type);   // entretien / ramonage : 3 interventions maximum déjà prévues ; dépannage : toujours proposé
  const mes=(DATA.agenda||[]).filter(e=>e.tech===SES.tech||(!e.tech&&!autres.some(n=>norm(e.t).includes(n))));
  const cand=[];
  for(const j of jours){const ev=mes.filter(e=>e.jour===j);
   if(ev.some(e=>/cong|absen|repos|vacanc/i.test(e.t||'')))continue;
+  if(limite&&ev.length>=4)continue;
   let best=null;
   for(const e of ev){if(/^installation/i.test(e.t||''))continue;const v=evVille(e),c=evCp(e);if(!v&&!c)continue;
    const g=await geo(c,v);if(n!==sugN)return;if(!g)continue;const km=distKm(co,g);
@@ -192,7 +194,7 @@ async function suggerer(){const box=$('#sug'),n=++sugN,cp=$('#c_cp').value.trim(
  if(!top.length){box.hidden=true;return}
  const nom=$('#c_nom').value.trim()||'ce client';
  box.hidden=false;
- box.innerHTML='<div style="font-weight:700;margin-bottom:4px">⭐ Jours les plus proches de ce client</div>'+top.map(t=>'<div style="padding:6px 0;cursor:pointer" data-j="'+t.j+'"><b>'+esc(frJ(t.j))+'</b> : vous serez à <b>'+(t.km<1?'moins de 1 km':'≈ '+Math.round(t.km)+' km')+' (≈ '+minRoute(t.km)+' min)</b> de '+esc(nom)+'<br><small class="note" style="margin:0">déjà un RDV'+(t.h?' à '+esc(t.h):'')+' à '+esc(t.ville)+' · touchez pour choisir ce jour</small>'+(t.nb>=4?'<br><small style="color:#b45309;font-weight:600">⚠️ jour le plus proche, mais déjà bien rempli ('+t.nb+' rendez-vous)</small>':'')+'</div>').join('')+'<div class="note" style="margin-top:4px">Simple suggestion : vous choisissez librement la date et l\'heure ci-dessous. Distance à vol d\'oiseau, durée estimée.</div>'}
+ box.innerHTML='<div style="font-weight:700;margin-bottom:4px">⭐ Jours les plus proches de ce client</div>'+top.map(t=>'<div style="padding:6px 0;cursor:pointer" data-j="'+t.j+'"><b>'+esc(frJ(t.j))+'</b> : vous serez à <b>'+(t.km<1?'moins de 1 km':'≈ '+Math.round(t.km)+' km')+' (≈ '+minRoute(t.km)+' min)</b> de '+esc(nom)+'<br><small class="note" style="margin:0">déjà un RDV'+(t.h?' à '+esc(t.h):'')+' à '+esc(t.ville)+' · touchez pour choisir ce jour</small>'+(t.nb>=4?'<br><small style="color:#b45309;font-weight:600">⚠️ jour le plus proche, mais déjà bien rempli ('+t.nb+' rendez-vous)</small>':'')+'</div>').join('')+'<div class="note" style="margin-top:4px">'+(limite?'Entretien / ramonage : jours avec 3 interventions prévues au maximum. ':'Dépannage : tous les jours sont proposés, même chargés. ')+'Simple suggestion : vous choisissez librement la date et l\'heure ci-dessous. Distance à vol d\'oiseau, durée estimée.</div>'}
 $('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;jour=b.dataset.j;drawDays();drawHours();drawJour();check()});
 // --- enregistrement (boîte d'envoi)
 async function enregistrer(){const c=F.map(k=>$('#c_'+k).value.trim()),h=heure();
