@@ -143,7 +143,9 @@ function drawDays(){const L=[],d=new Date();d.setHours(12);for(let i=0;i<45;i++)
   return '<button data-j="'+j+'" class="'+(j===jour?'on ':'')+(x.getDay()===0||x.getDay()===6?'we':'')+'"><small>'+x.toLocaleDateString('fr-FR',{weekday:'short'})+'</small><b>'+x.getDate()+'</b><small>'+(n?n+' RDV':x.toLocaleDateString('fr-FR',{month:'short'}))+'</small></button>'}).join('');
  $('#dLib').textContent=frJ(jour);const on=$('#days .on');if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
 $('#days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;jour=b.dataset.j;drawDays();drawHours();drawJour();check()});
-const evJour=()=>(DATA.agenda||[]).concat(liste.filter(r=>!r.env).map(r=>({jour:r.date,h:r.heure,f:finH(r.heure),t:r.titre+' (en attente)',tech:SES&&SES.tech}))).filter(e=>e.jour===jour);
+const pre1=s=>norm(s).trim().split(/\s+/)[0];
+const monEv=e=>{if(!SES||e.tech===SES.tech)return true;if(e.tech)return false;const moi=pre1(SES.tech);return !(DATA.techs||[]).map(pre1).filter(x=>x&&x!==moi).some(n=>norm(e.t).includes(n))};
+const evJour=()=>(DATA.agenda||[]).concat(liste.filter(r=>!r.env).map(r=>({jour:r.date,h:r.heure,f:finH(r.heure),t:r.titre+' (en attente)',tech:SES&&SES.tech}))).filter(e=>e.jour===jour&&monEv(e));
 const enMin=h=>{const[a,b]=String(h).split(':').map(Number);return a*60+(b||0)};
 const finH=h=>{const m=enMin(h)+60;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function pris(H,M){const s=H*60+Number(M),f=s+60;return evJour().some(e=>e.h&&(!SES||!e.tech||e.tech===SES.tech)&&enMin(e.h)<f&&enMin(e.f||e.h)>s)}
