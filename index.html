@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://www.love-room-jura.fr/">
 <meta property="og:image" content="https://www.love-room-jura.fr/img/chambre-spa.jpg">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LodgingBusiness","name":"Évasion Secrète – Love Room Jura","url":"https://www.love-room-jura.fr/","telephone":"+33682381961","email":"evasion.secrete39@gmail.com",
+{"@context":"https://schema.org","@type":"LodgingBusiness","name":"Évasion Secrète – Love Room Jura","url":"https://www.love-room-jura.fr/","telephone":"+33682301961","email":"evasion.secrete39@gmail.com",
 "image":"https://www.love-room-jura.fr/img/chambre-spa.jpg",
 "address":{"@type":"PostalAddress","streetAddress":"23 avenue de Montciel","addressLocality":"Lons-le-Saunier","postalCode":"39000","addressRegion":"Jura","addressCountry":"FR"},
 "amenityFeature":[{"@type":"LocationFeatureSpecification","name":"Spa privatif","value":true},{"@type":"LocationFeatureSpecification","name":"Billard","value":true},{"@type":"LocationFeatureSpecification","name":"Wi-Fi","value":true}]}
@@ -119,6 +119,19 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .bandeau{background:#0b0809;display:flex;justify-content:center;overflow:hidden;padding:10px 0}
 .bandeau img{height:260px;width:auto;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 65%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 52%,#000 65%,transparent 100%)}
 @media(max-width:600px){.bandeau img{height:210px}}
+.wa-fond{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:120;display:none;align-items:flex-end;justify-content:center}
+.wa-fond.ouvert{display:flex}
+@media(min-width:600px){.wa-fond{align-items:center}}
+.wa-boite{background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:20px;display:grid;gap:12px}
+@media(min-width:600px){.wa-boite{border-radius:18px}}
+.wa-titre{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem}
+.wa-titre button{border:none;background:#f2f2f2;border-radius:50%;width:36px;height:36px;font-size:1.3rem;cursor:pointer}
+.wa-boite label{display:grid;gap:4px;font-size:.88rem;font-weight:600}
+.wa-boite select,.wa-boite input,.wa-boite textarea{font:inherit;font-size:16px;font-weight:400;padding:11px 12px;border:1px solid #b0b0b0;border-radius:10px;width:100%;background:#fff;color:var(--noir)}
+.wa-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wa-dates[hidden]{display:none}
+.wa-envoi{background:#25d366;color:#fff;border:none;cursor:pointer;font-family:inherit}
+.wa-note{text-align:center;color:var(--gris);font-size:.8rem}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -330,8 +343,8 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
     <div class="bloc" id="contact" style="border-bottom:none">
       <h2>Contacter l'hôte</h2>
       <div class="contact">
-        <a href="tel:+33682381961"><b>Appeler</b><small>06 82 38 19 61</small></a>
-        <a href="https://wa.me/33682381961"><b>WhatsApp</b><small>Réponse rapide</small></a>
+        <a href="tel:+33682301961"><b>Appeler</b><small>06 82 30 19 61</small></a>
+        <a href="https://wa.me/33682301961" onclick="return waForm()"><b>WhatsApp</b><small>Réponse rapide</small></a>
         <a href="mailto:evasion.secrete39@gmail.com"><b>E-mail</b><small>evasion.secrete39@gmail.com</small></a>
         <a href="https://www.facebook.com/share/1EycGfbgrg/" target="_blank" rel="noopener" class="fb"><b>Nous suivre sur Facebook</b><small>Actus, offres et nouveautés</small></a>
       </div>
@@ -353,7 +366,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <!-- LIEN TEMPORAIRE vers la réservation actuelle : sera remplacé par le module Smoobu -->
       <a href="https://www.love-room-jura.fr/book-now" class="btn btn-rose">Voir les disponibilités</a>
       <div id="module-smoobu"></div>
-      <a href="https://wa.me/33682381961" class="btn btn-blanc">Poser une question</a>
+      <a href="https://wa.me/33682301961" onclick="return waForm()" class="btn btn-blanc">Poser une question</a>
       <div class="paie">🔒 Paiement sécurisé par Stripe</div>
       <p class="mini">★ 4,94/5 Airbnb · 9,9/10 Booking</p>
     </div>
@@ -368,7 +381,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   </div>
 </footer>
 
-<a class="wa" href="https://wa.me/33682381961" aria-label="Nous écrire sur WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
+<a class="wa" href="https://wa.me/33682301961" onclick="return waForm()" aria-label="Nous écrire sur WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
 
 <div class="barre">
   <div><b>Dès 210 €</b> / nuit<br>270 € ven. &amp; sam.</div>
@@ -401,6 +414,42 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 function ouvrir(i){document.getElementById('visio').classList.add('ouvert');document.body.style.overflow='hidden';const e=document.getElementById('ph'+i);if(e)e.scrollIntoView();}
 function fermer(){document.getElementById('visio').classList.remove('ouvert');document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer();});
+</script>
+<div class="wa-fond" id="waFond" onclick="if(event.target===this)waFermer()">
+  <form class="wa-boite" id="waBoite" onsubmit="return waEnvoyer(event)">
+    <div class="wa-titre"><b>Écrivez-nous sur WhatsApp</b><button type="button" onclick="waFermer()" aria-label="Fermer">×</button></div>
+    <label>Votre demande
+      <select id="waObjet" onchange="waDates()">
+        <option>Demande d'information</option>
+        <option>Demande pour une réservation</option>
+        <option>J'aimerais réserver</option>
+      </select>
+    </label>
+    <div id="waDatesBloc" class="wa-dates" hidden>
+      <label>Arrivée<input type="date" id="waArr"></label>
+      <label>Départ<input type="date" id="waDep"></label>
+    </div>
+    <label>Votre prénom<input type="text" id="waNom" autocomplete="given-name"></label>
+    <label>Dites-nous en plus<textarea id="waMsg" rows="3" placeholder="Une occasion spéciale, une option, une question…"></textarea></label>
+    <button type="submit" class="btn wa-envoi">Envoyer sur WhatsApp</button>
+    <p class="wa-note">Votre message s'ouvre dans WhatsApp, prêt à envoyer.</p>
+  </form>
+</div>
+<script>
+const WA='33682301961';
+function waForm(){document.getElementById('waFond').classList.add('ouvert');return false;}
+function waFermer(){document.getElementById('waFond').classList.remove('ouvert');}
+function waDates(){document.getElementById('waDatesBloc').hidden=document.getElementById('waObjet').value==="Demande d'information";}
+function waDate(v){if(!v)return'';const[a,m,j]=v.split('-');return j+'/'+m+'/'+a;}
+function waEnvoyer(e){
+  e.preventDefault();
+  const o=document.getElementById('waObjet').value,n=document.getElementById('waNom').value.trim(),m=document.getElementById('waMsg').value.trim();
+  let t='Bonjour'+(n?", je m'appelle "+n:'')+'.\n'+o+' – Évasion Secrète.';
+  if(o!=="Demande d'information"){const a=waDate(document.getElementById('waArr').value),d=waDate(document.getElementById('waDep').value);if(a)t+='\nArrivée : '+a;if(d)t+='\nDépart : '+d;}
+  if(m)t+='\n'+m;
+  window.location.href='https://wa.me/'+WA+'?text='+encodeURIComponent(t);
+  return false;
+}
 </script>
 </body>
 </html>
