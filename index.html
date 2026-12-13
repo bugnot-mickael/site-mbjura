@@ -108,6 +108,14 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .tarifs{margin:-4px 0 16px;font-size:.92rem;color:var(--gris)}
 .tarifs div{display:flex;justify-content:space-between;padding:4px 0}
 .tarifs b{color:var(--noir)}
+.piece{margin-bottom:30px}
+.piece:last-child{margin-bottom:0}
+.piece h3{font-size:1.1rem;font-weight:600}
+.piece h3 small{font-weight:400;color:var(--gris);font-size:.85rem;margin-left:6px}
+.piece p{color:var(--gris);font-size:.95rem;margin:2px 0 12px}
+.bande{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.bande img{flex:none;width:260px;height:320px;object-fit:cover;border-radius:12px;scroll-snap-align:start;cursor:pointer}
+@media(max-width:600px){.bande img{width:72vw;height:300px}}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -158,7 +166,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <div class="wrap top">
     <a href="#" class="logo">Évasion Secrète</a>
     <nav>
-      <a href="#photos">Photos</a>
+      <a href="#visite">Visite</a>
       <a href="#equipements">Équipements</a>
       <a href="#tarifs">Tarifs</a>
       <a href="#options">Options</a>
@@ -209,6 +217,30 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <h2>À propos de ce logement</h2>
       <p>Évasion Secrète est une love room de luxe installée dans un bâtiment atypique à Lons-le-Saunier. Plafonds tendus noir laqué à 4 mètres, lumière tamisée : le décor est pensé pour une nuit à deux, hors du temps.</p>
       <p>Profitez du spa privatif, d'une partie de billard, puis du lit king size. Une verrière sépare la salle de bain de l'espace billard. Pour les plus audacieux, la suite dispose aussi d'une balancelle de couple et d'une croix de Saint-André.</p>
+    </div>
+
+    <div class="bloc" id="visite">
+      <h2>Visite de la suite</h2>
+      <div class="piece">
+        <h3>Le spa <small>6 photos</small></h3>
+        <p>Un spa 4 places privatif, sous la pierre apparente et les lumières LED.</p>
+        <div class="bande"><img src="img/spa.jpg" alt="Spa privatif 4 places sous la pierre apparente" loading="lazy" onclick="ouvrir(1)"><img src="img/spa-ambiance.jpg" alt="Spa et coin salon en lumière rouge" loading="lazy" onclick="ouvrir(5)"><img src="img/spa-peignoirs.jpg" alt="Espace spa avec peignoirs Évasion Secrète" loading="lazy" onclick="ouvrir(6)"><img src="img/spa-palmiers.jpg" alt="Spa entouré de plantes" loading="lazy" onclick="ouvrir(7)"><img src="img/spa-bleu.jpg" alt="Spa éclairé en bleu" loading="lazy" onclick="ouvrir(8)"><img src="img/spa-statue.jpg" alt="Spa et décoration" loading="lazy" onclick="ouvrir(9)"></div>
+      </div>
+      <div class="piece">
+        <h3>La chambre <small>3 photos</small></h3>
+        <p>Lit king size, cœurs rouges et vue sur le spa, sous une arche en pierre.</p>
+        <div class="bande"><img src="img/chambre-spa.jpg" alt="Chambre avec lit king size et spa privatif" loading="lazy" onclick="ouvrir(0)"><img src="img/arche-noir-blanc.jpg" alt="Vue d'ensemble sous l'arche" loading="lazy" onclick="ouvrir(11)"><img src="img/billard-arche.jpg" alt="Billard et chambre sous les arches en pierre" loading="lazy" onclick="ouvrir(2)"></div>
+      </div>
+      <div class="piece">
+        <h3>L'espace jeux <small>7 photos</small></h3>
+        <p>Billard, croix de Saint-André, balancelle de couple et mezzanine.</p>
+        <div class="bande"><img src="img/billard.jpg" alt="Table de billard face au lit" loading="lazy" onclick="ouvrir(4)"><img src="img/mezzanine.jpg" alt="Billard, mezzanine et escalier en colimaçon" loading="lazy" onclick="ouvrir(10)"><img src="img/croix.jpg" alt="Croix de Saint-André et billard" loading="lazy" onclick="ouvrir(15)"><img src="img/croix-escalier.jpg" alt="Croix de Saint-André et escalier" loading="lazy" onclick="ouvrir(16)"><img src="img/balancelle.jpg" alt="Balancelle de couple" loading="lazy" onclick="ouvrir(14)"><img src="img/balancelle-vue.jpg" alt="Balancelle avec vue sur la suite" loading="lazy" onclick="ouvrir(13)"><img src="img/mannequin.jpg" alt="Décoration" loading="lazy" onclick="ouvrir(17)"></div>
+      </div>
+      <div class="piece">
+        <h3>La salle de bain <small>2 photos</small></h3>
+        <p>Douche à l'italienne, marbre noir et éclairage d'ambiance.</p>
+        <div class="bande"><img src="img/salle-de-bain.jpg" alt="Salle de bain avec douche à l'italienne" loading="lazy" onclick="ouvrir(3)"><img src="img/entree-salle-de-bain.jpg" alt="Entrée de la salle de bain" loading="lazy" onclick="ouvrir(12)"></div>
+      </div>
     </div>
 
     <div class="bloc" id="equipements">
