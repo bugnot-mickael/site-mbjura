@@ -10,11 +10,10 @@
 <meta property="og:description" content="Spa privatif, billard, ambiance LED : une nuit hors du temps à Lons-le-Saunier.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.love-room-jura.fr/">
-<!-- PHOTOS : provisoirement chargées depuis le site Smoobu actuel. À copier dans un dossier img/ avant la bascule. -->
-<meta property="og:image" content="https://le-de.cdn-website.com/f3eca5bd2e8a428bbf3691e5bcd8bccb/dms3rep/multi/opt/Photoroom_20251221_180335-1920w.jpeg">
+<meta property="og:image" content="https://www.love-room-jura.fr/img/chambre-spa.jpg">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LodgingBusiness","name":"Évasion Secrète – Love Room Jura","url":"https://www.love-room-jura.fr/","telephone":"+33682381961","email":"evasion.secrete39@gmail.com",
-"image":"https://le-de.cdn-website.com/f3eca5bd2e8a428bbf3691e5bcd8bccb/dms3rep/multi/opt/Photoroom_20251221_180335-1920w.jpeg",
+"image":"https://www.love-room-jura.fr/img/chambre-spa.jpg",
 "address":{"@type":"PostalAddress","addressLocality":"Lons-le-Saunier","postalCode":"39000","addressRegion":"Jura","addressCountry":"FR"},
 "amenityFeature":[{"@type":"LocationFeatureSpecification","name":"Spa privatif","value":true},{"@type":"LocationFeatureSpecification","name":"Billard","value":true},{"@type":"LocationFeatureSpecification","name":"Wi-Fi","value":true}]}
 </script>
@@ -41,9 +40,9 @@ h1{font-size:1.65rem;font-weight:600;margin:26px 0 6px;letter-spacing:-.01em}
 
 /* Grille photos façon annonce */
 .grille{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:200px 200px;gap:8px;border-radius:14px;overflow:hidden;position:relative}
-.grille .p{background:#eee center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#999;font-size:.85rem}
+.grille .p{width:100%;height:100%;object-fit:cover;cursor:pointer;transition:filter .2s}.grille .p:hover{filter:brightness(.85)}
 .grille .p1{grid-row:span 2}
-.voir-tout{position:absolute;right:16px;bottom:16px;background:#fff;border:1px solid var(--noir);border-radius:8px;padding:7px 14px;font-size:.88rem;font-weight:600;text-decoration:none}
+.voir-tout{cursor:pointer;font-family:inherit;color:var(--noir);position:absolute;right:16px;bottom:16px;background:#fff;border:1px solid var(--noir);border-radius:8px;padding:7px 14px;font-size:.88rem;font-weight:600;text-decoration:none}
 @media(max-width:760px){
   .wrap.photos-wrap{padding:0}
   .grille{grid-template-columns:1fr;grid-template-rows:280px;border-radius:0}
@@ -85,6 +84,16 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .regles div{display:flex;gap:12px}
 @media(max-width:500px){.regles{grid-template-columns:1fr}}
 
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 24px;margin-bottom:22px}
+.notes div{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding-bottom:6px;font-size:.95rem}
+@media(max-width:500px){.notes{grid-template-columns:1fr 1fr}}
+.visio{position:fixed;inset:0;background:#fff;z-index:100;overflow:auto;display:none}
+.visio.ouvert{display:block}
+.visio-haut{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid #eee;z-index:2}
+.visio-haut button{border:none;background:#f2f2f2;border-radius:50%;width:38px;height:38px;font-size:1.2rem;cursor:pointer}
+.visio-grille{max-width:820px;margin:20px auto 60px;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.visio-grille img{width:100%;height:100%;object-fit:cover;aspect-ratio:3/4;border-radius:6px}
+.visio-grille img.large{grid-column:span 2;aspect-ratio:4/3}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -148,20 +157,20 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 <div class="wrap">
   <h1>Love room avec spa privatif et billard</h1>
   <div class="sous">
-    <span>★ Nouveau</span>
+    <a href="#avis" class="souligne" style="text-decoration:underline">★ 4,94 · 52 avis</a><span>· Coup de cœur voyageurs Airbnb</span>
     <span class="souligne">Lons-le-Saunier, Jura</span>
-    <span>· 2 voyageurs · 1 lit king size · Spa 4 places</span>
+    <span>· 2 voyageurs · 2 chambres · lit king size · spa privatif</span>
   </div>
 </div>
 
 <div class="wrap photos-wrap" id="photos">
   <div class="grille">
-    <div class="p p1" role="img" aria-label="La love room Évasion Secrète" style="background-image:url('https://le-de.cdn-website.com/f3eca5bd2e8a428bbf3691e5bcd8bccb/dms3rep/multi/opt/Photoroom_20251221_180335-1920w.jpeg')"></div>
-    <div class="p" role="img" aria-label="Les prestations de la love room" style="background-image:url('https://le-de.cdn-website.com/f3eca5bd2e8a428bbf3691e5bcd8bccb/dms3rep/multi/opt/pr%C3%A9stations-1920w.jpg')"></div>
-    <div class="p">Photo du spa</div>
-    <div class="p">Photo du lit</div>
-    <div class="p">Photo du billard</div>
-    <a href="#photos" class="voir-tout">▦ Afficher toutes les photos</a>
+    <img class="p p1" src="img/chambre-spa.jpg" alt="Chambre avec lit king size et spa privatif" onclick="ouvrir(0)">
+    <img class="p" src="img/spa.jpg" alt="Spa privatif 4 places" onclick="ouvrir(1)">
+    <img class="p" src="img/billard-arche.jpg" alt="Billard sous les arches en pierre" onclick="ouvrir(2)">
+    <img class="p" src="img/salle-de-bain.jpg" alt="Salle de bain avec douche à l'italienne" onclick="ouvrir(3)">
+    <img class="p" src="img/billard.jpg" alt="Table de billard" onclick="ouvrir(4)">
+    <button class="voir-tout" onclick="ouvrir(0)">▦ Afficher les 18 photos</button>
   </div>
 </div>
 
@@ -171,7 +180,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <div class="avatar">M</div>
       <div>
         <h2>Suite privatisée · hôte : Mickael</h2>
-        <p>Logement entier rien que pour vous deux</p>
+        <p>Superhôte depuis 9 ans · répond généralement en moins d'une heure</p>
       </div>
     </div>
 
@@ -197,9 +206,23 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
         <div><span class="ic">🌈</span>Éclairage LED d'ambiance</div>
         <div><span class="ic">🍳</span>Cuisine à disposition</div>
         <div><span class="ic">📶</span>Wi-Fi gratuit</div>
-        <div><span class="ic">🚿</span>Salle de bain avec verrière</div>
+        <div><span class="ic">🚿</span>Salle de bain avec douche à l'italienne</div>
+        <div><span class="ic">❄</span>Climatisation</div>
+        <div><span class="ic">📺</span>Télévision</div>
+        <div><span class="ic">🅿</span>Parking gratuit sur place</div>
+        <div><span class="ic">🪜</span>Mezzanine avec second lit</div>
         <div><span class="ic">✦</span>Balancelle et croix de Saint-André</div>
       </div>
+    </div>
+
+    <div class="bloc" id="avis">
+      <h2>★ 4,94 · 52 avis sur Airbnb</h2>
+      <div class="notes">
+        <div>Propreté<b>5,0</b></div><div>Exactitude<b>5,0</b></div><div>Arrivée<b>5,0</b></div>
+        <div>Communication<b>5,0</b></div><div>Emplacement<b>5,0</b></div><div>Qualité-prix<b>4,9</b></div>
+      </div>
+      <!-- AVIS : ajouter ici les avis clients (prénom, date, texte) -->
+      <a class="btn btn-blanc" style="display:inline-block;padding:11px 22px" href="https://www.airbnb.fr/rooms/1605769884688494976" target="_blank" rel="noopener">Lire tous les avis sur Airbnb</a>
     </div>
 
     <div class="bloc" id="options">
@@ -250,6 +273,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <div id="module-smoobu"></div>
       <a href="https://wa.me/33682381961" class="btn btn-blanc">Poser une question</a>
       <div class="paie">🔒 Paiement sécurisé par Stripe</div>
+      <p class="mini">★ 4,94 · 52 avis · Coup de cœur voyageurs</p>
     </div>
   </aside>
 </div>
@@ -268,5 +292,33 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <div><b>Tarifs</b><br>selon la date</div>
   <a href="https://www.love-room-jura.fr/book-now" class="btn btn-rose">Réserver</a>
 </div>
+<div class="visio" id="visio">
+  <div class="visio-haut"><button onclick="fermer()" aria-label="Fermer">‹</button><b>Toutes les photos</b><span></span></div>
+  <div class="visio-grille">
+    <img id="ph0" class="large" src="img/chambre-spa.jpg" alt="Chambre avec lit king size et spa privatif" loading="lazy">
+    <img id="ph1" class="" src="img/spa.jpg" alt="Spa privatif 4 places sous la pierre apparente" loading="lazy">
+    <img id="ph2" class="" src="img/billard-arche.jpg" alt="Billard et chambre sous les arches en pierre" loading="lazy">
+    <img id="ph3" class="large" src="img/salle-de-bain.jpg" alt="Salle de bain avec douche à l'italienne" loading="lazy">
+    <img id="ph4" class="" src="img/billard.jpg" alt="Table de billard face au lit" loading="lazy">
+    <img id="ph5" class="" src="img/spa-ambiance.jpg" alt="Spa et coin salon en lumière rouge" loading="lazy">
+    <img id="ph6" class="large" src="img/spa-peignoirs.jpg" alt="Espace spa avec peignoirs Évasion Secrète" loading="lazy">
+    <img id="ph7" class="" src="img/spa-palmiers.jpg" alt="Spa entouré de plantes" loading="lazy">
+    <img id="ph8" class="" src="img/spa-bleu.jpg" alt="Spa éclairé en bleu" loading="lazy">
+    <img id="ph9" class="large" src="img/spa-statue.jpg" alt="Spa et décoration" loading="lazy">
+    <img id="ph10" class="" src="img/mezzanine.jpg" alt="Billard, mezzanine et escalier en colimaçon" loading="lazy">
+    <img id="ph11" class="" src="img/arche-noir-blanc.jpg" alt="Vue d'ensemble sous l'arche" loading="lazy">
+    <img id="ph12" class="large" src="img/entree-salle-de-bain.jpg" alt="Entrée de la salle de bain" loading="lazy">
+    <img id="ph13" class="" src="img/balancelle-vue.jpg" alt="Balancelle avec vue sur la suite" loading="lazy">
+    <img id="ph14" class="" src="img/balancelle.jpg" alt="Balancelle de couple" loading="lazy">
+    <img id="ph15" class="large" src="img/croix.jpg" alt="Croix de Saint-André et billard" loading="lazy">
+    <img id="ph16" class="" src="img/croix-escalier.jpg" alt="Croix de Saint-André et escalier" loading="lazy">
+    <img id="ph17" class="" src="img/mannequin.jpg" alt="Décoration" loading="lazy">
+  </div>
+</div>
+<script>
+function ouvrir(i){document.getElementById('visio').classList.add('ouvert');document.body.style.overflow='hidden';const e=document.getElementById('ph'+i);if(e)e.scrollIntoView();}
+function fermer(){document.getElementById('visio').classList.remove('ouvert');document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer();});
+</script>
 </body>
 </html>
