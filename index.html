@@ -132,6 +132,8 @@ h2{font-size:1.35rem;font-weight:600;margin-bottom:14px}
 .wa-dates[hidden]{display:none}
 .wa-envoi{background:#25d366;color:#fff;border:none;cursor:pointer;font-family:inherit}
 .wa-note{text-align:center;color:var(--gris);font-size:.8rem}
+.clip{display:block;width:100%;max-width:340px;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#111;margin:0 auto}
+.corps>*{min-width:0}
 /* Carte de réservation */
 .carte-resa{position:sticky;top:100px;border:1px solid var(--trait);border-radius:14px;padding:24px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .carte-resa .prix{font-size:1.4rem;font-weight:600;margin-bottom:16px}
@@ -183,6 +185,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <div class="wrap top">
     <a href="#" class="logo">Évasion Secrète</a>
     <nav>
+      <a href="#video">Vidéo</a>
       <a href="#visite">Visite</a>
       <a href="#equipements">Équipements</a>
       <a href="#tarifs">Tarifs</a>
@@ -238,6 +241,11 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
       <h2>À propos de ce logement</h2>
       <p>Évasion Secrète est une love room de luxe installée dans un bâtiment atypique à Lons-le-Saunier. Plafonds tendus noir laqué à 4 mètres, lumière tamisée : le décor est pensé pour une nuit à deux, hors du temps.</p>
       <p>Profitez du spa privatif, d'une partie de billard, puis du lit king size. Une verrière sépare la salle de bain de l'espace billard. Pour les plus audacieux, la suite dispose aussi d'une balancelle de couple et d'une croix de Saint-André.</p>
+    </div>
+
+    <div class="bloc" id="video">
+      <h2>La suite en vidéo</h2>
+      <video class="clip" src="video/visite.mp4" poster="video/visite.jpg" autoplay muted loop playsinline controls preload="metadata"></video>
     </div>
 
     <div class="bloc" id="visite">
