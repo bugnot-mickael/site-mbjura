@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonjour Andrea</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#B3121B">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bonjour Andrea">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta charset="utf-8">
+<style>
+:root{--rouge:#B3121B;--fond:#f4f1ee;--carte:#fff;--txt:#222;--gris:#6b6b6b;--ligne:#e6e1dc;--vert:#1e8e3e;--orange:#e37400}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fond);color:var(--txt);font-size:15px}
+header{background:var(--rouge);color:#fff;padding:16px 18px 0}
+header h1{margin:0;font-size:24px}
+header .date{opacity:.9;margin:4px 0 12px;font-size:14px;text-transform:capitalize}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#fff;opacity:.75;padding:10px 14px;font-size:15px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--fond);color:var(--rouge);opacity:1;font-weight:bold}
+nav button[disabled]{cursor:default;opacity:.45}
+main{max-width:1200px;margin:0 auto;padding:14px}
+.barre{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;background:#eee;color:#222}
+.btn[disabled]{opacity:.45;cursor:default}.btn.rouge{background:var(--rouge);color:#fff}.btn.vert{background:var(--vert);color:#fff}.btn.petit{padding:5px 10px;font-size:13px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
+.carte{background:var(--carte);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+.carte.large{grid-column:1/-1}
+.carte h2{margin:0;padding:12px 14px;font-size:16px;border-bottom:1px solid var(--ligne);display:flex;align-items:center;gap:8px}
+.badge{background:var(--rouge);color:#fff;border-radius:20px;padding:1px 9px;font-size:12px}
+.badge.zero{background:#c9c3bd}
+.corps{padding:6px 14px 12px;max-height:520px;overflow:auto}
+.vide{color:var(--gris);font-style:italic;padding:8px 0}
+.item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--ligne)}
+.item:last-child{border-bottom:0}
+.item .txt{flex:1;min-width:0}
+.item b{font-weight:bold}
+.sous{color:var(--gris);font-size:13px;margin-top:2px}
+.x{border:0;background:transparent;color:#999;font-size:13px;cursor:pointer;padding:2px 4px;white-space:nowrap}
+.x:hover{color:var(--rouge)}
+.alerte{background:#fff4e5;border-left:5px solid var(--orange);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.dem{border:1px solid var(--ligne);border-radius:10px;padding:10px 12px;margin:8px 0}
+.dem .jour{background:#f8f6f4;border-radius:8px;padding:6px 10px;margin:8px 0;font-size:13px}
+.dem .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tech{margin:8px 0}
+.tech .nom{font-weight:bold;display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.pastille{width:11px;height:11px;border-radius:50%;display:inline-block;background:#999}
+.rdv{font-size:14px;padding:3px 0 3px 17px}
+.rdv .h{display:inline-block;min-width:92px;color:var(--gris)}
+.onglets-j{display:flex;gap:6px;margin:6px 0}
+.onglets-j button{border:1px solid var(--ligne);background:#fff;border-radius:16px;padding:4px 12px;cursor:pointer;font-size:13px}
+.onglets-j button.on{background:var(--rouge);color:#fff;border-color:var(--rouge)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--gris);font-weight:normal;font-size:12px;padding:6px 6px;border-bottom:1px solid var(--ligne)}
+td{padding:7px 6px;border-bottom:1px solid var(--ligne);vertical-align:top}
+.ajout{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.ajout input[type=text]{flex:1;min-width:180px;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+.ajout input[type=date]{padding:7px;border:1px solid #ccc;border-radius:8px}
+.places{font-size:12px;border-radius:10px;padding:1px 7px;background:#e8f5e9;color:var(--vert)}
+.places.plein{background:#eee;color:#888}
+.retard{color:var(--rouge);font-weight:bold}
+#chargement{text-align:center;padding:60px;color:var(--gris)}
+#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90%}
+.bientot{background:#fff;border-radius:12px;padding:30px;text-align:center;color:var(--gris)}
+a{color:var(--rouge)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.form label{display:block;font-size:12px;color:var(--gris);margin-bottom:3px}
+.form input,.form select,.form textarea,.mini input,.mini select{width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:14px;font-family:inherit}
+.plein2{grid-column:1/-1}
+.rech{position:relative}
+#sugg{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #ccc;border-radius:8px;z-index:5;max-height:280px;overflow:auto;display:none;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+#sugg div{padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--ligne)}
+#sugg div:hover{background:#fbeeee}
+.mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.mini input,.mini select{width:auto;padding:6px}
+.chip{display:inline-block;background:#e8f5e9;color:var(--vert);border-radius:12px;padding:2px 9px;font-size:12px;margin:2px}
+.st{font-size:12px;border-radius:10px;padding:1px 8px;background:#eee}
+.st.ok{background:#e8f5e9;color:var(--vert)}.st.att{background:#fff4e5;color:var(--orange)}
+.info{background:#eef4fb;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
+#connexion{position:fixed;inset:0;background:var(--fond);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
+#connexion[hidden]{display:none}
+#connexion .boite{background:#fff;border-radius:16px;padding:26px 22px;max-width:380px;width:100%;box-shadow:0 4px 20px #0002;text-align:center}
+#connexion h1{color:var(--rouge);margin:0 0 6px;font-size:24px}
+#connexion input{width:100%;font-size:17px;padding:12px;border:1.5px solid var(--ligne);border-radius:10px;margin:14px 0 10px}
+#connexion button{width:100%;font-size:17px;padding:13px;border:0;border-radius:10px;background:var(--rouge);color:#fff;font-weight:bold;cursor:pointer}
+#connexion .err{color:var(--rouge);min-height:20px;font-size:14px;margin-top:10px}
+#deco{background:none;border:0;color:#fff;opacity:.8;font-size:13px;float:right;cursor:pointer;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="connexion" hidden><form class="boite" onsubmit="seConnecter(event)">
+  <h1>Bonjour Andrea ☀️</h1><div class="sous">MB Énergie – accès réservé</div>
+  <input id="mdp" type="password" autocomplete="current-password" placeholder="Mot de passe" required>
+  <button id="btnMdp" type="submit">Entrer</button><div class="err" id="mdpErr"></div>
+</form></div>
+<header>
+  <button id="deco" onclick="deconnexion()">Se déconnecter</button><h1>Bonjour Andrea ☀️</h1>
+  <div class="date" id="date"></div>
+  <nav>
+    <button class="on" data-o="journee" onclick="onglet('journee')">Ma journée</button>
+    <button data-o="entretiens" onclick="onglet('entretiens')">Entretiens &amp; interventions</button>
+    <button data-o="ventes" onclick="onglet('ventes')">Ventes</button>
+  </nav>
+</header>
+<main>
+  <div id="chargement">Chargement de la journée…</div>
+  <div id="journee" style="display:none"></div>
+  <div id="entretiens" style="display:none"></div>
+  <div id="ventes" style="display:none"></div>
+</main>
+<div id="msg"></div>
+
+<script>
+// ===== Relais vers Google (remplace gs()) : la page est sur mbjura.fr, les données restent dans Google =====
+var API='https://script.google.com/macros/s/AKfycbwPs_dcH0EnvFzK19_6ODV-rAYs91uT3hYUeqJFK9hGCHHwsfN4IJPodgLld8fwP8uPCg/exec';
+var ST={get:function(k){try{return localStorage.getItem(k)}catch(x){return null}},set:function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}}};
+var JETON=ST.get('andrea_jeton'),FILE=[];
+function montrerConnexion(t){document.getElementById('connexion').hidden=false;document.getElementById('mdpErr').textContent=t||'';setTimeout(function(){document.getElementById('mdp').focus()},50)}
+function seConnecter(ev){ev.preventDefault();var b=document.getElementById('btnMdp'),m=document.getElementById('mdp');b.disabled=true;b.textContent='Vérification…';
+  fetch(API,{method:'POST',body:JSON.stringify({action:'connexion',mdp:m.value})}).then(function(r){return r.json()}).then(function(r){
+    b.disabled=false;b.textContent='Entrer';
+    if(!r.ok){document.getElementById('mdpErr').textContent=r.message||r.erreur||'Erreur';return}
+    JETON=r.jeton;ST.set('andrea_jeton',JETON);m.value='';document.getElementById('connexion').hidden=true;
+    var f=FILE;FILE=[];f.forEach(function(x){x()})
+  }).catch(function(){b.disabled=false;b.textContent='Entrer';document.getElementById('mdpErr').textContent='Pas de réseau, réessayez.'})}
+function deconnexion(){JETON=null;ST.set('andrea_jeton',null);location.reload()}
+function appelGoogle(nom,args,ok,ko){
+  var go=function(){fetch(API,{method:'POST',body:JSON.stringify({action:'appel',jeton:JETON,nom:nom,args:args})}).then(function(r){return r.json()}).then(function(r){
+      if(r.erreur==='session'){JETON=null;ST.set('andrea_jeton',null);FILE.push(go);montrerConnexion('Merci de saisir à nouveau le mot de passe.');return}
+      if(r.erreur){var er=new Error(r.erreur);if(ko)ko(er);else msg('Erreur : '+r.erreur);return}
+      if(ok)ok(r.res)}).catch(function(x){var er=new Error('Pas de réseau ou Google ne répond pas');if(ko)ko(er);else msg(er.message)})};
+  if(!JETON){FILE.push(go);montrerConnexion();return}go()}
+function gs(){var ok=null,ko=null,p=new Proxy({},{get:function(t,nom){
+  if(nom==='withSuccessHandler')return function(f){ok=f;return p};
+  if(nom==='withFailureHandler')return function(f){ko=f;return p};
+  return function(){appelGoogle(String(nom),Array.prototype.slice.call(arguments),ok,ko)}}});return p}
+
+var D = null, E2 = null, V3 = null, jourRdv = 0, ONG = 'journee', CHOIX = null, PANNEAU = null;
+var COULEURS = {'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display='none';},3500);}
+function badge(n){return '<span class="badge'+(n?'':' zero')+'">'+n+'</span>';}
+function carte(titre,n,contenu,large){return '<div class="carte'+(large?' large':'')+'"><h2>'+titre+(n!=null?' '+badge(n):'')+'</h2><div class="corps">'+contenu+'</div></div>';}
+function vide(t){return '<div class="vide">'+t+'</div>';}
+function croix(cle,texte){return '<button class="x" title="Supprimer cette tâche" onclick="masquer(this)" data-c="'+e(cle)+'" data-t="'+e(texte)+'">✕ Supprimer</button>';}
+
+function onglet(o){
+  ONG=o;document.querySelectorAll('nav button[data-o]').forEach(function(b){b.className=b.dataset.o==o?'on':'';});
+  document.getElementById('journee').style.display=o=='journee'&&D?'block':'none';
+  document.getElementById('entretiens').style.display=o=='entretiens'&&E2?'block':'none';
+  document.getElementById('ventes').style.display=o=='ventes'&&V3?'block':'none';
+  if(o=='ventes'){if(V3)afficherV();else chargerV();}
+  if(o=='entretiens'){if(E2)afficherE();else chargerE();}
+  if(o=='journee'){if(D)afficher();else charger();}
+}
+function charger(){
+  if(ONG=='entretiens'){D=null;chargerE();return;}
+  if(ONG=='ventes'){chargerV();return;}
+  E2=null;
+  document.getElementById('chargement').style.display='block';
+  gs().withSuccessHandler(function(d){D=d;afficher();})
+    .withFailureHandler(function(err){document.getElementById('chargement').innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="charger()">Réessayer</button>';})
+    .andreaJournee();
+}
+
+function afficher(){
+  document.getElementById('chargement').style.display='none';
+  if(ONG!='journee')return;
+  document.getElementById('date').textContent=D.titre;
+  var h='<div class="barre"><span class="sous">Mis à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</span><button class="btn" onclick="charger()">↻ Actualiser</button></div>';
+  // Alerte jours ouverts
+  if(D.ouverts.alerte) h+='<div class="alerte"><div>⚠️ <b>Il ne reste que '+D.ouverts.libres+' jour(s) ouvert(s) avec de la place</b> pour la prise de RDV en ligne. Ce serait bien d\'en ouvrir d\'autres. <button class="btn petit rouge" onclick="OUV_ALLER=true;onglet(\'entretiens\')">🌐 Ouvrir des jours</button></div>'+croix(D.ouverts.cle,'Ouvrir des jours')+'</div>';
+  if(D.erreurs&&D.erreurs.length) h+='<div class="alerte"><div>Certaines informations n\'ont pas pu être lues :<br>'+D.erreurs.map(e).join('<br>')+'</div></div>';
+  h+='<div class="grille">';
+  h+=carteDemandes();
+  h+=carteTaches();
+  h+=carteRdv();
+  h+=carteReponses();
+  h+=carteAjouts();
+  h+=carteCompleter();
+  h+=carteOuverts();
+  h+=carteInstallations();
+  h+=carteSansDate();
+  h+=carteMails();
+  h+=cartePieces();
+  h+='</div>';
+  var j=document.getElementById('journee');j.innerHTML=h;j.style.display='block';
+}
+
+function carteDemandes(){
+  var L=D.demandes||[],c='';
+  if(!L.length) c=vide('Aucune demande en attente.');
+  L.forEach(function(d){
+    c+='<div class="dem" id="dem'+d.l+'"><b>'+e(d.nom)+'</b> – '+e(d.cp)+' '+e(d.ville)+'<div class="sous">'+e(d.type)+(d.appareil?' · '+e(d.appareil):'')+' · 📞 <a href="tel:'+e(d.tel)+'">'+e(d.tel)+'</a></div>'+
+      '<div style="margin-top:6px">📅 <b>'+e(d.date)+'</b>, '+e(d.creneau)+'<br>👷 '+e(d.tech)+'</div>'+
+      (d.msg?'<div class="sous">« '+e(d.msg)+' »</div>':'')+
+      '<div class="jour"><b>Journée de '+e(d.tech)+' ce jour-là :</b><br>'+(d.journee.length?d.journee.map(function(x){return e(x.h)+' – '+e(x.t)+(x.lieu?' <span class="sous">('+e(x.lieu)+')</span>':'');}).join('<br>'):'<i>rien d\'autre de prévu</i>')+'</div>'+
+      (d.props?'<div class="sous">Entretiens à proposer dans le secteur : '+e(d.props)+'</div>':'')+
+      '<div class="sous">Reçue '+e(d.recue)+' · en attente depuis '+d.attente+' h ouvrées'+(d.attente>=40?' <span class="retard">(confirmation automatique à 48 h)</span>':'')+'</div>'+
+      '<div class="act"><button class="btn vert" onclick="confirmer('+d.l+',false,this)">✔ Confirmer</button><button class="btn" onclick="refuser('+d.l+',this)">✖ Refuser</button>'+
+      (d.iso?'<button class="btn" data-iso="'+e(d.iso)+'" data-tech="'+e(d.tech)+'" onclick="allerCompleter(this)">🧩 Compléter cette journée</button>':'')+'</div></div>';
+  });
+  return carte('📥 Demandes en ligne à valider',L.length,c);
+}
+
+function carteTaches(){
+  var L=D.taches||[],c='<div class="ajout"><input type="text" id="tTexte" placeholder="Ajouter une tâche… (ex. rappeler M. Durand)"><input type="date" id="tDate"><button class="btn rouge" onclick="ajouterTache()">Ajouter</button></div>';
+  var A=(D.propositions&&D.propositions.aAppeler)||[];
+  A.forEach(function(a){c+='<div class="item"><div class="txt">📞 <b>Appeler '+e(a.client)+'</b>'+(a.tel?' – <a href="tel:'+e(a.tel)+'">'+e(a.tel)+'</a>':'')+
+    '<div class="sous">Pas de réponse à la proposition du '+e(a.envoyee)+' pour le '+e(a.date)+'</div><button class="btn petit" style="margin-top:6px" onclick="annulerProp(\''+e(a.id)+'\',this)">Annuler la proposition</button></div>'+croix(a.cle,'Appeler '+a.client)+'</div>';});
+  if(!L.length&&!A.length) c+=vide('Aucune tâche ajoutée.');
+  L.forEach(function(t){
+    c+='<div class="item"><div class="txt">'+e(t.texte)+(t.pour?'<div class="sous'+(t.retard?' retard':'')+'">Pour le '+e(t.pour)+'</div>':'')+'</div><button class="btn vert petit" onclick="terminer('+t.l+',this)">✔ Fait</button></div>';
+  });
+  return carte('📝 Mes tâches',L.length+A.length,c);
+}
+
+function carteRdv(){
+  var J=D.rdv||[];if(!J.length) return carte('🗓️ Rendez-vous',null,vide('Agenda non lu.'));
+  var j=J[jourRdv]||J[0],c='<div class="onglets-j">'+J.map(function(x,i){return '<button class="'+(i==jourRdv?'on':'')+'" onclick="jourRdv='+i+';afficher()">'+(i==0?'Aujourd\'hui':e(x.jour))+'</button>';}).join('')+'</div>';
+  c+='<div class="sous" style="text-transform:capitalize">'+e(j.jour)+'</div>';
+  var total=0;
+  j.groupes.forEach(function(g){
+    total+=g.rdv.length;
+    c+='<div class="tech"><div class="nom"><span class="pastille" style="background:'+(COULEURS[g.couleur]||'#999')+'"></span>'+e(g.tech)+' <span class="sous">('+g.rdv.length+')</span></div>'+
+      (g.rdv.length?g.rdv.map(function(r){return '<div class="rdv"><span class="h">'+e(r.h)+'</span>'+e(r.t)+(r.perso?' <span class="sous">(agenda perso)</span>':'')+(r.lieu?'<div class="sous" style="padding-left:96px">'+e(r.lieu)+'</div>':'')+'</div>';}).join(''):'<div class="rdv sous">Pas de rendez-vous</div>')+'</div>';
+  });
+  return carte('🗓️ Rendez-vous par technicien',total,c);
+}
+
+function carteReponses(){
+  var L=(D.propositions&&D.propositions.acceptees)||[];if(!L.length)return '';
+  var c='';L.forEach(function(a){c+='<div class="item"><div class="txt">✅ <b>'+e(a.client)+'</b> ('+e(a.ville)+') a choisi le <b>'+e(a.date)+'</b><div class="sous">'+e(a.h)+' · '+e(a.tech)+' · déjà dans le planning et passé en « Prévu »</div></div>'+croix(a.cle,a.client)+'</div>';});
+  return carte('✅ Clients qui ont choisi leur créneau',L.length,c);
+}
+function carteAjouts(){
+  var L=D.ajouts||[],c='';
+  if(!L.length) c=vide('Aucun ajout des techniciens ces 7 derniers jours.');
+  L.forEach(function(a){c+='<div class="item"><div class="txt"><b>'+e(a.quand)+'</b> – '+e(a.t)+'<div class="sous">Ajouté par '+e(a.par)+(a.lieu?' · '+e(a.lieu):'')+'</div></div>'+croix(a.cle,a.t)+'</div>';});
+  return carte('👷 Ajouté au planning par les techniciens',L.length,c);
+}
+
+function carteCompleter(){
+  var L=D.aCompleter||[],c='';
+  if(!L.length) c=vide('Toutes les journées commencées sont complètes.');
+  L.forEach(function(a){c+='<div class="item"><div class="txt"><b>'+e(a.tech)+'</b> – '+e(a.date)+'<div class="sous">'+a.n+' RDV sur '+a.max+' · reste '+(a.max-a.n)+' place(s)'+(a.secteur?' · secteur : '+e(a.secteur):'')+'</div><button class="btn petit" style="margin-top:6px" data-iso="'+e(a.iso)+'" data-tech="'+e(a.tech)+'" onclick="allerCompleter(this)">🧩 Compléter cette journée</button></div>'+croix(a.cle,a.tech+' '+a.date)+'</div>';});
+  return carte('➕ Journées à compléter',L.length,c);
+}
+
+function carteOuverts(){
+  var O=D.ouverts||{liste:[]},c='';
+  if(!O.liste.length) c=vide('Aucun jour ouvert à la prise de RDV en ligne.');
+  O.liste.forEach(function(o){
+    c+='<div class="item"><div class="txt"><b>'+e(o.date)+'</b> <span class="sous">'+e(o.types)+'</span><div class="sous">'+o.techs.map(function(t){return e(t.tech)+' ('+e(t.creneau)+') <span class="places'+(t.places?'':' plein')+'">'+(t.bloque?'indisponible':t.places?t.places+' place(s)':'complet')+'</span>';}).join(' · ')+'</div></div></div>';
+  });
+  return carte('🌐 Jours ouverts en ligne',O.libres,c);
+}
+
+function carteInstallations(){
+  var L=D.installations||[],c='';
+  if(!L.length) c=vide('Aucune installation en attente avec poêle en stock.');
+  L.forEach(function(a){c+='<div class="item"><div class="txt"><b>'+e(a.client)+'</b> '+(a.cp?'<span class="sous">('+e(a.cp)+')</span>':'')+'<div class="sous">'+e(a.poele)+' · vente '+e(a.vente)+' · onglet '+e(a.mois)+'</div></div>'+croix(a.cle,a.client)+'</div>';});
+  return carte('🔥 Installations à programmer (poêle en stock)',L.length,c);
+}
+
+function carteSansDate(){
+  var L=D.sansDate||[],c;
+  if(!L.length) c=vide('Toutes les interventions ont une date.');
+  else c='<table><tr><th>Client</th><th>Raison</th><th>Technicien</th><th></th></tr>'+L.map(function(a){return '<tr><td><b>'+e(a.client)+'</b><div class="sous">'+e(a.ville)+(a.tel?' · <a href="tel:'+e(a.tel)+'">'+e(a.tel)+'</a>':'')+'</div></td><td>'+e(a.raison)+'</td><td>'+e(a.tech)+'</td><td>'+croix(a.cle,a.client)+'</td></tr>';}).join('')+'</table>';
+  return carte('🔧 Interventions à planifier (sans date)',L.length,c,true);
+}
+
+function carteMails(){
+  var M=D.mails||{liste:[],devis:[]},c='';
+  if(M.campagne) c+='<div class="sous" style="margin:6px 0">📣 '+e(M.campagne)+'</div>';
+  if(!M.liste.length&&!M.devis.length) c+=vide('Aucun mail automatique prévu dans les 7 jours.');
+  if(M.liste.length) c+='<table><tr><th>Envoi</th><th>Mail</th><th>Client</th><th>Détail</th></tr>'+M.liste.map(function(m){return '<tr><td>'+e(m.quand)+'</td><td>'+e(m.type)+'</td><td><b>'+e(m.client)+'</b></td><td class="sous">'+e(m.detail)+'</td></tr>';}).join('')+'</table>';
+  if(M.devis.length) c+='<div style="margin-top:10px"><b>Relances de devis</b></div>'+M.devis.map(function(d){return '<div class="item"><div class="txt"><b>'+e(d.client)+'</b><div class="sous">'+e(d.detail)+'</div></div></div>';}).join('');
+  return carte('✉️ Mails automatiques des 7 prochains jours',M.liste.length+M.devis.length,c,true);
+}
+
+function cartePieces(){
+  var L=D.pieces||[],c;
+  if(!L.length) c=vide('Aucune pièce sous le seuil.');
+  else c='<table><tr><th>Réf.</th><th>Pièce</th><th>Stock</th><th>Attendu</th><th>Seuil</th></tr>'+L.map(function(p){return '<tr><td>'+e(p.ref)+'</td><td>'+e(p.des)+'</td><td>'+e(p.reste)+'</td><td>'+e(p.attendu)+'</td><td>'+e(p.seuil)+'</td></tr>';}).join('')+'</table>';
+  return carte('📦 Pièces à commander',L.length,c,true);
+}
+
+/* ---------- Actions ---------- */
+function occupe(b,t){b.disabled=true;b.dataset.txt=b.textContent;b.textContent=t||'…';}
+function libere(b){b.disabled=false;b.textContent=b.dataset.txt;}
+function echec(b){return function(err){if(b)libere(b);msg('Erreur : '+err.message);};}
+function masquer(b){
+  var cle=b.dataset.c,t=b.dataset.t||'';occupe(b);gs().withSuccessHandler(function(){msg('Tâche supprimée');charger();}).withFailureHandler(echec(b)).andreaMasquer(cle,t);
+}
+function ajouterTache(){
+  var t=document.getElementById('tTexte').value.trim(),d=document.getElementById('tDate').value;
+  if(!t){msg('Écrivez la tâche');return;}
+  gs().withSuccessHandler(function(){msg('Tâche ajoutée');charger();}).withFailureHandler(echec()).andreaAjouterTache(t,d);
+}
+function terminer(l,b){occupe(b);gs().withSuccessHandler(function(){msg('Bravo, tâche faite ✔');charger();}).withFailureHandler(echec(b)).andreaTerminerTache(l);}
+function confirmer(l,forcer,b){
+  occupe(b,'Confirmation…');
+  gs().withSuccessHandler(function(r){
+    if(r&&r.conflit){libere(b);if(confirm('Attention : '+r.conflit+'.\n\nConfirmer quand même ?'))confirmer(l,true,b);return;}
+    msg(r&&r.deja?'Demande déjà traitée':'Rendez-vous confirmé, le client a reçu son mail');charger();
+  }).withFailureHandler(echec(b)).andreaConfirmer(l,forcer);
+}
+function refuser(l,b){
+  if(!confirm('Refuser cette demande ? Le client recevra un mail lui disant que nous allons le rappeler.'))return;
+  occupe(b,'Refus…');
+  gs().withSuccessHandler(function(r){msg(r&&r.deja?'Demande déjà traitée':'Demande refusée, pensez à appeler le client');charger();}).withFailureHandler(echec(b)).andreaRefuser(l);
+}
+/* ================= Onglet 2 : Entretiens & interventions ================= */
+function chargerE(){
+  var ch=document.getElementById('chargement');ch.innerHTML='Chargement des entretiens…';ch.style.display='block';
+  document.getElementById('entretiens').style.display='none';
+  var att=2,fin=function(){if(--att==0)afficherE();};
+  if(D) att--; else gs().withSuccessHandler(function(d){D=d;fin();}).withFailureHandler(function(){fin();}).andreaJournee();
+  gs().withSuccessHandler(function(d){E2=d;fin();})
+    .withFailureHandler(function(err){ch.innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="chargerE()">Réessayer</button>';}).andreaDonneesEntretiens();
+}
+function optsTech(sel){return E2.techs.map(function(t){return '<option'+(t==sel?' selected':'')+'>'+e(t)+'</option>';}).join('');}
+function optsHeure(){return '<option value="">— sans heure —</option>'+E2.horaires.map(function(h){return '<option value="'+e(h)+'">Arrivée '+e(h.replace('-',' – '))+'</option>';}).join('')+'<option value="matin">Matin</option><option value="après-midi">Après-midi</option>';}
+function techDefaut(){return E2.techs.filter(function(t){return /c[ée]dric/i.test(t);})[0]||E2.techs[0]||'';}
+function afficherE(){
+  if(ONG!='entretiens'||!E2)return;
+  document.getElementById('chargement').style.display='none';
+  var h='<div class="barre"><span class="sous">'+E2.clients.length+' clients dans l\'onglet Entretiens</span><button class="btn" onclick="charger()">↻ Actualiser</button></div><div class="grille">';
+  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteOuvrir();
+  h+='</div>';
+  var z=document.getElementById('entretiens');z.innerHTML=h;z.style.display='block';
+  majType();if(PANNEAU)dessinerPanneau();chargerOuv();
+}
+function carteSaisie(){
+  var c='<div class="form">'+
+   '<div class="plein2 rech"><label>Client : tapez le début du nom (ou un nouveau client)</label><input id="fNom" autocomplete="off" oninput="chercher()" onfocus="chercher()"><div id="sugg"></div></div>'+
+   '<div class="plein2 sous" id="fInfo"></div>'+
+   '<div class="plein2" id="fSug" style="display:none"></div>'+
+   '<div><label>Adresse</label><input id="fAdr"></div><div><label>Code postal</label><input id="fCp" oninput="majSugR()"></div><div><label>Commune</label><input id="fVille" oninput="majSugR()"></div>'+
+   '<div><label>Téléphone</label><input id="fTel"></div><div><label>E-mail</label><input id="fMail"></div>'+
+   '<div><label>Intervention</label><select id="fType" onchange="majType();majSugR()">'+E2.types.map(function(t){return '<option>'+e(t)+'</option>';}).join('')+'</select></div>'+
+   '<div id="bRaison" style="display:none"><label>Raison de l\'intervention</label><input id="fRaison" placeholder="ex. circulateur, sonde…"></div>'+
+   '<div><label>Technicien</label><select id="fTech">'+optsTech(techDefaut())+'</select></div>'+
+   '<div><label>Date (facultatif)</label><input type="date" id="fDate"></div>'+
+   '<div><label>Heure d\'arrivée</label><select id="fHeure">'+optsHeure()+'</select></div>'+
+   '<div class="plein2"><label>Notes</label><input id="fNotes"></div></div>'+
+   '<div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn rouge" onclick="enregistrer(false,this)">✔ Enregistrer</button>'+
+   '<button class="btn" onclick="voirJourneeForm()">👀 Voir la journée de ce technicien</button><button class="btn" onclick="viderForm()">Effacer</button></div>'+
+   '<div class="sous" style="margin-top:8px">Sans date : l\'entretien est noté « À prévoir », l\'intervention part dans « À planifier ». Avec une date : le rendez-vous est ajouté au planning à la couleur du technicien et le client reçoit la confirmation.</div>';
+  return carte('➕ Nouveau rendez-vous',null,c,true);
+}
+var SUG_T=0,SUG_N=0;
+function majSugR(){clearTimeout(SUG_T);SUG_T=setTimeout(majSug,600);}
+function majSug(){
+  var box=document.getElementById('fSug');if(!box)return;var cp=val('fCp'),n=++SUG_N;
+  if(!/^\d{5}$/.test(cp)){box.style.display='none';return;}
+  gs().withSuccessHandler(function(r){
+    if(n!==SUG_N)return;
+    if(!r||!r.ok||(!r.proches.length&&!r.demis.length)){box.style.display='none';return;}
+    var h='<div style="background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 12px"><b>⭐ Jours les plus proches de ce client</b> <span class="sous">(15 prochains jours, tous les techniciens)</span>';
+    r.proches.forEach(function(c){h+=ligneSug(c,false);});
+    if(r.demis.length){h+='<div style="border-top:1px dashed #f0d9a8;margin-top:6px;padding-top:4px"><b>🕐 Première demi-journée libre de chaque technicien</b>';r.demis.forEach(function(c){h+=ligneSug(c,true);});h+='</div>';}
+    h+='<div class="sous" style="margin-top:6px">'+(r.limite?'Entretien / ramonage : jours avec 3 interventions prévues au maximum pour le technicien. ':'Dépannage / autre : tous les jours sont proposés, même chargés. ')+'Simple suggestion : touchez une ligne pour remplir la date et le technicien, vous restez libre d\'en choisir une autre.</div></div>';
+    box.innerHTML=h;box.style.display='block';
+  }).withFailureHandler(function(){box.style.display='none';}).andreaJoursProches(cp,val('fVille'),val('fType'));
+}
+function ligneSug(c,demi){
+  var dist=c.km==null?'':' · vous serez à <b>'+(c.km<1?'moins de 1 km':'≈ '+c.km+' km')+' (≈ '+c.min+' min)</b> de ce client'+(c.ville?' (RDV à '+e(c.ville)+')':'');
+  return '<div style="padding:6px 0;cursor:pointer" onclick="prendreJour(\''+c.iso+'\',\''+e(c.tech)+'\')">'+(demi?'🕐 ':'')+'<b>'+e(c.jour)+'</b> · '+e(c.tech)+(demi?' : rien de prévu '+e(c.lib):'')+dist+
+    (!demi&&c.nb>=4?'<br><span style="color:#b45309;font-weight:600;font-size:13px">⚠️ jour le plus proche, mais déjà bien rempli ('+c.nb+' rendez-vous)</span>':'')+'</div>';
+}
+function prendreJour(iso,tech){document.getElementById('fDate').value=iso;var s=document.getElementById('fTech');if(s)s.value=tech;msg('Date et technicien remplis : choisissez l\'heure');}
+function majType(){var t=document.getElementById('fType');if(!t)return;document.getElementById('bRaison').style.display=/Intervention|Autre/.test(t.value)?'block':'none';}
+function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function chercher(){
+  var q=nrm(document.getElementById('fNom').value).trim(),s=document.getElementById('sugg');CHOIX=null;document.getElementById('fInfo').textContent='';
+  if(q.length<2){s.style.display='none';return;}
+  var L=E2.clients.filter(function(c){return nrm(c.n).indexOf(q)>=0;}).slice(0,10);
+  if(!L.length){s.innerHTML='<div class="sous">Aucun client trouvé : il sera ajouté comme nouveau client.</div>';s.style.display='block';return;}
+  s.innerHTML=L.map(function(c,i){return '<div onmousedown="choisir('+E2.clients.indexOf(c)+')"><b>'+e(c.n)+'</b> <span class="sous">'+e(c.c)+' '+e(c.v)+(c.s?' · '+e(c.s):'')+'</span></div>';}).join('');
+  s.style.display='block';
+}
+function choisir(i){
+  var c=E2.clients[i];CHOIX=c;
+  document.getElementById('fNom').value=c.n;document.getElementById('fAdr').value=c.a;document.getElementById('fCp').value=c.c;
+  document.getElementById('fVille').value=c.v;document.getElementById('fTel').value=c.t;document.getElementById('fMail').value=c.m;
+  if(c.ty){var ty=/ramonage seul/i.test(c.ty)?'Ramonage':/\+/.test(c.ty)?'Entretien + ramonage':'Entretien seul';document.getElementById('fType').value=ty;majType();}
+  document.getElementById('sugg').style.display='none';
+  majSugR();document.getElementById('fInfo').innerHTML='Client trouvé dans Entretiens'+(c.s?' · statut : <b>'+e(c.s)+'</b>':'')+(c.d?' · date : '+e(c.d):'');
+}
+document.addEventListener('click',function(ev){var s=document.getElementById('sugg');if(s&&!ev.target.closest('.rech'))s.style.display='none';});
+function viderForm(){['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
+function val(i){return document.getElementById(i).value.trim();}
+function enregistrer(forcer,b){
+  var f={ligne:CHOIX?CHOIX.l:0,nom:val('fNom'),adr:val('fAdr'),cp:val('fCp'),ville:val('fVille'),tel:val('fTel'),mail:val('fMail'),type:val('fType'),
+    raison:val('fRaison'),tech:val('fTech'),date:val('fDate'),heure:val('fHeure'),notes:val('fNotes'),forcer:forcer};
+  if(!f.nom){msg('Indiquez le client');return;}
+  occupe(b,'Enregistrement…');
+  gs().withSuccessHandler(function(r){
+    libere(b);
+    if(r.conflit){if(confirm('Attention : '+r.conflit+'.\n\nEnregistrer quand même ?'))enregistrer(true,b);return;}
+    if(r.erreur){msg(r.erreur);return;}
+    msg(r.texte);viderForm();charger();
+  }).withFailureHandler(echec(b)).andreaEnregistrer(f);
+}
+function voirJourneeForm(){var d=val('fDate'),t=val('fTech');if(!d){msg('Choisissez d\'abord une date');return;}ouvrirPanneau(d,t);}
+
+/* --- Compléter une journée --- */
+function allerCompleter(b){PANNEAU={iso:b.dataset.iso,tech:b.dataset.tech,data:null};onglet('entretiens');if(E2)ouvrirPanneau(PANNEAU.iso,PANNEAU.tech);}
+function cartePanneau(){
+  var iso=PANNEAU?PANNEAU.iso:'',t=PANNEAU?PANNEAU.tech:techDefaut();
+  return '<div class="carte large" id="cPanneau"><h2>🧩 Compléter une journée</h2><div class="corps" style="max-height:none">'+
+    '<div class="mini"><input type="date" id="pDate" value="'+e(iso)+'"><select id="pTech">'+optsTech(t)+'</select><button class="btn rouge" onclick="ouvrirPanneau(val(\'pDate\'),val(\'pTech\'))">Afficher</button></div>'+
+    '<div id="pCorps" class="sous" style="margin-top:8px">Choisissez une date et un technicien : vous verrez sa journée, les heures encore libres et les clients du secteur à qui proposer ce jour-là.</div></div></div>';
+}
+function ouvrirPanneau(iso,tech){
+  if(!iso||!tech){msg('Date et technicien');return;}
+  PANNEAU={iso:iso,tech:tech,data:null};
+  var c=document.getElementById('pCorps');if(c){c.innerHTML='Chargement…';document.getElementById('pDate').value=iso;document.getElementById('pTech').value=tech;document.getElementById('cPanneau').scrollIntoView({behavior:'smooth'});}
+  gs().withSuccessHandler(function(r){PANNEAU.data=r;dessinerPanneau();}).withFailureHandler(echec()).andreaJourneeTech(iso,tech);
+}
+function dessinerPanneau(){
+  var c=document.getElementById('pCorps');if(!c||!PANNEAU||!PANNEAU.data)return;var r=PANNEAU.data;
+  if(r.erreur){c.textContent=r.erreur;return;}
+  var h='<div style="text-transform:capitalize;font-weight:bold;color:var(--txt);margin:6px 0">'+e(r.jour)+' – '+e(r.tech)+'</div>';
+  h+='<div class="info"><b>Déjà prévu :</b><br>'+(r.rdv.length?r.rdv.map(function(x){return e(x.h)+' – '+e(x.t)+(x.lieu?' <span class="sous">('+e(x.lieu)+')</span>':'');}).join('<br>'):'<i>rien</i>')+'</div>';
+  h+='<div><b>Heures d\'arrivée encore libres :</b> '+(r.libres.length?r.libres.map(function(x){return '<span class="chip">'+e(x.h.replace('-',' – '))+'</span>';}).join(''):'<span class="retard">aucune</span>')+'</div>';
+  if(r.sansRdv) h+='<div class="sous" style="margin-top:8px">Aucun rendez-vous ce jour-là : impossible de calculer le secteur. Enregistrez d\'abord un premier rendez-vous.</div>';
+  else if(!r.clients.length) h+='<div class="sous" style="margin-top:8px">Aucun client à proposer dans le secteur (rayon des entretiens à proposer).</div>';
+  else h+='<table style="margin-top:10px"><tr><th>Client</th><th>Km</th><th>Dernier entretien</th><th></th></tr>'+r.clients.map(function(x,i){
+    if(x.cache)return '';
+    return '<tr><td><b>'+e(x.nom)+'</b><div class="sous">'+e(x.cp)+' '+e(x.ville)+' · '+e(x.st)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div></td><td>'+x.km+'</td><td>'+e(x.dernier||'—')+'<div class="sous">échéance '+e(x.ech||'—')+'</div></td><td>'+
+      (x.proposee?'<span class="st att">déjà proposé</span>':x.mail?'<button class="btn rouge petit" onclick="proposer('+i+',this)" '+(r.libres.length?'':'disabled')+'>✉ Proposer</button>':'<span class="sous">pas de mail : appeler</span>')+
+      '<br><button class="x" onclick="nePlusProposer('+i+',this)">✕ Ne plus proposer</button></td></tr>';
+  }).join('')+'</table><div class="sous" style="margin-top:6px">Seuls les clients dont le dernier entretien date de 10 à 24 mois sont proposés. Le client reçoit un mail avec un bouton par heure libre : il choisit, c\'est confirmé et rangé tout seul. Sans réponse sous 2 jours, une tâche « appeler » apparaît dans Ma journée.</div>';
+  c.innerHTML=h;
+}
+function nePlusProposer(i,b){
+  var x=PANNEAU.data.clients[i];
+  if(!confirm('Ne plus proposer '+x.nom+' dans cette liste ? (Il reste dans l\'onglet Entretiens du tableau des ventes.)'))return;
+  occupe(b,'…');
+  gs().withSuccessHandler(function(){x.cache=true;dessinerPanneau();msg(x.nom+' ne sera plus proposé');}).withFailureHandler(echec(b))
+    .andreaMasquer('nepas|'+nrm(x.nom).replace(/[^a-z0-9]/g,''),'Ne plus proposer '+x.nom);
+}
+function proposer(i,b){
+  var x=PANNEAU.data.clients[i];
+  if(!confirm('Envoyer à '+x.nom+' ('+x.mail+') la proposition du '+PANNEAU.data.jour+' avec '+PANNEAU.data.libres.length+' heure(s) au choix ?'))return;
+  occupe(b,'Envoi…');
+  gs().withSuccessHandler(function(r){if(r.erreur){libere(b);msg(r.erreur);return;}msg(r.texte);x.proposee=true;dessinerPanneau();E2=null;})
+    .withFailureHandler(echec(b)).andreaProposer(PANNEAU.iso,PANNEAU.tech,x);
+}
+
+/* --- Interventions à planifier --- */
+function carteAPlanifier(){
+  var L=E2.interventions||[],c='';
+  if(!L.length) c=vide('Aucune intervention sans date.');
+  L.forEach(function(a){
+    c+='<div class="item"><div class="txt"><b>'+e(a.client)+'</b> – '+e(a.raison)+'<div class="sous">'+e(a.ville)+(a.tel?' · <a href="tel:'+e(a.tel)+'">'+e(a.tel)+'</a>':'')+'</div>'+
+      '<div class="mini"><input type="date" id="iD'+a.l+'"><select id="iH'+a.l+'">'+optsHeure()+'</select><select id="iT'+a.l+'">'+optsTech(a.tech||techDefaut())+'</select>'+
+      '<button class="btn vert petit" onclick="planifier('+a.l+',false,this)">Planifier</button></div></div></div>';
+  });
+  return carte('🔧 Interventions à planifier',L.length,c);
+}
+function planifier(l,forcer,b){
+  var d=val('iD'+l),h=val('iH'+l),t=val('iT'+l);if(!d){msg('Choisissez une date');return;}
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){libere(b);
+    if(r.conflit){if(confirm('Attention : '+r.conflit+'.\n\nPlanifier quand même ?'))planifier(l,true,b);return;}
+    if(r.erreur){msg(r.erreur);return;}msg(r.texte);charger();
+  }).withFailureHandler(echec(b)).andreaPlanifierIntervention(l,t,d,h,forcer);
+}
+
+/* --- Propositions envoyées --- */
+function cartePropositions(){
+  var L=E2.propositions||[],c;
+  if(!L.length) c=vide('Aucune proposition en cours.');
+  else c='<table><tr><th>Client</th><th>Jour proposé</th><th>Statut</th><th></th></tr>'+L.map(function(x){
+    var st=x.statut=='Acceptée'?'<span class="st ok">✅ '+e(x.choisi.replace(/^arrivée du technicien /,''))+'</span>':x.statut=='En attente'?'<span class="st att">en attente'+(x.attente>=48?' – à appeler':'')+'</span>':'<span class="st">'+e(x.statut)+'</span>';
+    return '<tr><td><b>'+e(x.client)+'</b><div class="sous">envoyée '+e(x.envoyee)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div></td><td>'+e(x.date)+'<div class="sous">'+e(x.tech)+'</div></td><td>'+st+'</td><td>'+
+      (x.statut=='En attente'?'<button class="x" onclick="annulerProp(\''+e(x.id)+'\',this)">Annuler</button>':'')+'</td></tr>';
+  }).join('')+'</table>';
+  return carte('✉️ Propositions envoyées',L.length,c);
+}
+function annulerProp(id,b){if(!confirm('Annuler cette proposition ? Le lien du client ne fonctionnera plus.'))return;occupe(b);
+  gs().withSuccessHandler(function(){msg('Proposition annulée');charger();}).withFailureHandler(echec(b)).andreaAnnulerProposition(id);}
+
+/* ================= Onglet 3 : Ventes ================= */
+function eur(n){return (Number(n)||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
+function chargerV(){
+  var ch=document.getElementById('chargement');ch.innerHTML='Chargement des ventes…';ch.style.display='block';
+  document.getElementById('ventes').style.display='none';
+  gs().withSuccessHandler(function(d){V3=d;afficherV();})
+    .withFailureHandler(function(err){ch.innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="chargerV()">Réessayer</button>';}).andreaDonneesVentes();
+}
+function afficherV(){
+  if(ONG!='ventes'||!V3)return;
+  document.getElementById('chargement').style.display='none';
+  var h='<div class="barre"><span class="sous">Ventes de '+e(V3.mois)+' : <b>'+V3.total.nb+'</b> · '+eur(V3.total.ttc)+' TTC · '+eur(V3.total.ht)+' HT</span><button class="btn" onclick="charger()">↻ Actualiser</button></div><div class="grille">';
+  h+=carteNouvelleVente()+carteDevis()+carteVentesMois()+'</div>';
+  var z=document.getElementById('ventes');z.innerHTML=h;z.style.display='block';
+}
+function optsVendeur(){return V3.vendeurs.map(function(v,i){return '<option'+(i==0?' selected':'')+'>'+e(v)+'</option>';}).join('');}
+function carteDevis(){
+  var L=V3.devis||[],c;
+  if(!L.length) c=vide('Aucun devis en attente.');
+  else c='<div class="sous" style="margin:4px 0 8px">'+L.length+' client(s) · montant en attente : <b>'+eur(L.reduce(function(a,g){return a+g.devis[0].ttc;},0))+' TTC</b> (dernier devis de chaque client)</div>'+
+    L.map(function(g,i){
+      var choix=g.devis.length>1?'<div class="mini"><label class="sous">Devis :</label><select id="dS'+i+'" onchange="detailDevis('+i+')">'+g.devis.map(function(d,k){
+        return '<option value="'+k+'">'+e(d.date)+' – '+e(d.poele||'devis')+' – '+eur(d.ttc)+(d.numero?' ('+e(d.numero)+')':'')+'</option>';}).join('')+'</select></div>':'';
+      return '<div class="item"><div class="txt"><b>'+e(g.client)+'</b>'+(g.total>1?' <span class="st att">'+g.total+' devis</span>':'')+
+        '<div class="sous">'+(g.ville?e(g.ville):'')+(g.tel?' · <a href="tel:'+e(g.tel)+'">'+e(g.tel)+'</a>':'')+'</div>'+choix+'<div id="dD'+i+'">'+htmlDevis(g.devis[0])+'</div>'+
+        '<div class="mini"><select id="dV'+i+'">'+optsVendeur()+'</select><button class="btn vert petit" onclick="validerDevis('+i+',this)">✔ Accepté : créer la vente</button>'+
+        '<button class="btn petit" onclick="refuserDevis('+i+',this)">✖ Refusé</button></div></div></div>';}).join('');
+  return carte('📄 Devis en cours',L.length,c);
+}
+function htmlDevis(d){return '<div class="sous" style="margin-top:4px">'+(d.poele?e(d.poele)+' · ':'')+'<b>'+eur(d.ttc)+' TTC</b> · devis du '+e(d.date)+(d.numero?' ('+e(d.numero)+')':'')+
+  (d.pdf?' · <a href="'+e(d.pdf)+'" target="_blank">📄 Voir le devis</a>':'')+'</div>'+(d.suivi?'<div class="sous">✉️ '+e(d.suivi)+'</div>':'');}
+function devisChoisi(i){var s=document.getElementById('dS'+i);return V3.devis[i].devis[s?Number(s.value):0];}
+function detailDevis(i){document.getElementById('dD'+i).innerHTML=htmlDevis(devisChoisi(i));
+}
+function carteNouvelleVente(){
+  var auj=new Date(),iso=auj.getFullYear()+'-'+String(auj.getMonth()+1).padStart(2,'0')+'-'+String(auj.getDate()).padStart(2,'0');
+  var c='<div class="form">'+
+    '<div class="plein2"><label>Client *</label><input id="vClient"></div>'+
+    '<div><label>Code postal</label><input id="vCp"></div><div><label>E-mail</label><input id="vMail"></div>'+
+    '<div class="plein2"><label>Poêle / produit</label><input id="vPoele" list="lPoeles" placeholder="tapez ou choisissez un poêle en stock"><datalist id="lPoeles">'+(V3.poeles||[]).map(function(p){return '<option value="'+e(p)+'">';}).join('')+'</datalist></div>'+
+    '<div><label>Prix TTC (€)</label><input id="vTtc" inputmode="decimal"></div>'+
+    '<div><label>TVA</label><select id="vTva"><option value="0.055">5,5 %</option><option value="0.1">10 %</option><option value="0.2">20 %</option><option value="0">0 %</option></select></div>'+
+    '<div><label>Acompte (€)</label><input id="vAcompte" inputmode="decimal"></div>'+
+    '<div><label>Source</label><select id="vSource"><option value=""></option>'+V3.sources.map(function(s){return '<option>'+e(s)+'</option>';}).join('')+'</select></div>'+
+    '<div><label>Vendeur</label><select id="vVendeur">'+optsVendeur()+'</select></div>'+
+    '<div><label>Date de vente</label><input type="date" id="vDate" value="'+iso+'"></div>'+
+    '<div class="plein2"><label>Notes</label><input id="vNotes"></div></div>'+
+    '<div style="margin-top:12px"><button class="btn rouge" onclick="enregistrerVente(this)">✔ Enregistrer la vente</button></div>'+
+    '<div class="sous" style="margin-top:8px">La vente est rangée dans l\'onglet du mois de la date de vente. Le coût du poêle, les conduits et la pose se complètent ensuite dans le tableau.</div>';
+  return carte('➕ Nouvelle vente',null,c,true);
+}
+function carteVentesMois(){
+  var L=V3.ventes||[],c;
+  if(!L.length) c=vide('Aucune vente ce mois-ci.');
+  else c='<table><tr><th>Date</th><th>Client</th><th>TTC</th><th>Pose</th></tr>'+L.map(function(v){
+    return '<tr><td>'+e(v.date)+'</td><td><b>'+e(v.client)+'</b><div class="sous">'+e(v.poele)+(v.vendeur?' · '+e(v.vendeur):'')+'</div></td><td>'+eur(v.ttc)+'</td><td><span class="st'+(/^programmé$|^fait$|^posé$/i.test(v.statut)?' ok':' att')+'">'+e(v.statut)+'</span>'+(v.stock?'<div class="sous">'+e(v.stock)+'</div>':'')+'</td></tr>';}).join('')+
+    '<tr><td></td><td><b>Total ('+L.length+')</b></td><td><b>'+eur(V3.total.ttc)+'</b></td><td class="sous">'+eur(V3.total.ht)+' HT</td></tr></table>';
+  return carte('📊 Ventes de '+e(V3.mois),L.length,c,true);
+}
+function enregistrerVente(b){
+  var f={client:val('vClient'),cp:val('vCp'),email:val('vMail'),poele:val('vPoele'),ttc:val('vTtc'),tva:val('vTva'),acompte:val('vAcompte'),
+    source:val('vSource'),vendeur:val('vVendeur'),date:val('vDate'),notes:val('vNotes')};
+  if(!f.client){msg('Indiquez le client');return;}
+  occupe(b,'Enregistrement…');
+  gs().withSuccessHandler(function(r){libere(b);if(r.erreur){msg(r.erreur);return;}msg(r.texte);D=null;chargerV();})
+    .withFailureHandler(echec(b)).andreaEnregistrerVente(f);
+}
+function validerDevis(i,b){
+  var g=V3.devis[i],d=devisChoisi(i);
+  if(!confirm('Le client a accepté le devis du '+d.date+' ('+(d.poele||'devis')+', '+eur(d.ttc)+') ? La vente sera créée dans le mois en cours.'+(g.devis.length>1?'\n\nSes '+(g.devis.length-1)+' autre(s) devis passeront en « Refusé ».':'')))return;
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){libere(b);if(r.erreur){msg(r.erreur);return;}msg(r.texte);D=null;chargerV();})
+    .withFailureHandler(echec(b)).andreaValiderDevis(d.ligne,val('dV'+i),g.devis.map(function(x){return x.ligne;}));
+}
+function refuserDevis(i,b){
+  var g=V3.devis[i];
+  if(!confirm(g.devis.length>1?'Noter les '+g.devis.length+' devis de '+g.client+' comme refusés ? Les relances s\'arrêtent.':'Noter ce devis comme refusé ? Les relances s\'arrêtent.'))return;
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){libere(b);if(r.erreur){msg(r.erreur);return;}msg(r.texte);chargerV();})
+    .withFailureHandler(echec(b)).andreaRefuserDevis(g.devis.map(function(x){return x.ligne;}));
+}
+
+/* --- Ouvrir des jours à la prise de RDV en ligne --- */
+var OUV=null,OUV_ALLER=false;
+function carteOuvrir(){return '<div class="carte large" id="cOuv"><h2>🌐 Ouvrir des jours à la prise de RDV en ligne</h2><div class="corps" id="ouvCorps" style="max-height:460px">Chargement…</div></div>';}
+function chargerOuv(){
+  gs().withSuccessHandler(function(r){OUV=r;dessinerOuv();if(OUV_ALLER){OUV_ALLER=false;document.getElementById('cOuv').scrollIntoView({behavior:'smooth'});}})
+    .withFailureHandler(function(err){var c=document.getElementById('ouvCorps');if(c)c.textContent='Erreur : '+err.message;}).andreaOuvertures();
+}
+function dessinerOuv(){
+  var c=document.getElementById('ouvCorps');if(!c||!OUV)return;
+  var opt=function(liste,v){return liste.map(function(x){return '<option value="'+e(x[0])+'"'+(x[0]==v?' selected':'')+'>'+e(x[1])+'</option>';}).join('');};
+  var T=[['','— fermé —'],['Journée','Journée'],['Matin','Matin'],['Après-midi','Après-midi']],TY=[['','Tous types'],['Entretiens','Entretiens'],['Ramonages','Ramonages']];
+  var h='<div class="sous" style="margin-bottom:6px">Choisissez pour chaque technicien : c\'est enregistré tout de suite dans l\'onglet Ouvertures. Les clients ne voient que les jours ouverts.</div>'+
+    '<table><tr><th>Jour</th><th>Interventions</th>'+OUV.techs.map(function(t){return '<th>'+e(t.nom)+'</th>';}).join('')+'</tr>';
+  OUV.jours.forEach(function(j,i){
+    var ven=/^vendredi/.test(j.jour);
+    h+='<tr><td style="text-transform:capitalize;white-space:nowrap"><b>'+e(j.jour)+'</b></td><td><select onchange="ouvrir('+i+',\'types\',this)">'+opt(TY,j.types=='Tous types'?'':j.types)+'</select></td>'+
+      j.techs.map(function(x,k){var t=OUV.techs[k];
+        if(t.col<0)return '<td class="sous">colonne absente</td>';
+        return '<td><select onchange="ouvrir('+i+','+k+',this)" style="'+(x.v?'background:#e8f5e9':'')+'">'+opt(T,x.v)+'</select><div class="sous">'+(x.bloque?'⛔ indisponible':x.n+' RDV')+(ven&&/journ|apr/i.test(x.v)?' · pas l\'après-midi':'')+'</div></td>';}).join('')+'</tr>';
+  });
+  c.innerHTML=h+'</table>';
+}
+function ouvrir(i,k,sel){
+  var j=OUV.jours[i],champ=k==='types'?'types':OUV.techs[k].nom,v=sel.value;
+  sel.disabled=true;
+  gs().withSuccessHandler(function(r){sel.disabled=false;
+    if(r.erreur){msg(r.erreur);return;}
+    if(k==='types')j.types=v;else{j.techs[k].v=v;sel.style.background=v?'#e8f5e9':'';}
+    msg(v?'Ouvert : '+j.jour+(k==='types'?' ('+v+')':' – '+champ+' ('+v+')'):'Fermé : '+j.jour+(k==='types'?'':' – '+champ));D=null;
+  }).withFailureHandler(function(err){sel.disabled=false;msg('Erreur : '+err.message);}).andreaOuvrir(j.iso,champ,v);
+}
+
+charger();
+</script>
+</body>
+</html>
