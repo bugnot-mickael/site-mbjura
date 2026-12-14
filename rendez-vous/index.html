@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prendre rendez-vous – MB Énergie</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#B3121B">
+<style>body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f1ee;color:#222}
+.b{max-width:520px;margin:0 auto;padding:60px 22px;text-align:center}h1{color:#B3121B;font-size:24px}
+.r{width:34px;height:34px;border:4px solid #e6e1dc;border-top-color:#B3121B;border-radius:50%;margin:20px auto;animation:t 1s linear infinite}@keyframes t{to{transform:rotate(360deg)}}
+a{color:#B3121B}</style></head>
+<body><div class="b"><h1>MB Énergie</h1><div class="r" id="r"></div><p id="m">Chargement de la prise de rendez-vous…</p></div>
+<script>
+// Page de RDV des clients sur www.mbjura.fr : le contenu vient de Google (même page qu'avant),
+// mais elle s'ouvre ici, sans le blocage de Google quand on est connecté à plusieurs comptes.
+var API='https://script.google.com/macros/s/AKfycbwPs_dcH0EnvFzK19_6ODV-rAYs91uT3hYUeqJFK9hGCHHwsfN4IJPodgLld8fwP8uPCg/exec';
+function erreur(){document.getElementById('r').style.display='none';document.getElementById('m').innerHTML='La page ne répond pas pour le moment.<br>Réessayez dans un instant ou appelez-nous au <a href="tel:0384440838">03 84 44 08 38</a>.'}
+// Remplace google.script.run : chaque demande de la page passe par le site
+var RELAIS="<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><script>(function(){var API='"+API+"';"+
+ "function run(){var ok=null,ko=null,p=new Proxy({},{get:function(t,nom){if(nom==='withSuccessHandler')return function(f){ok=f;return p};if(nom==='withFailureHandler')return function(f){ko=f;return p};"+
+ "return function(){var a=Array.prototype.slice.call(arguments);fetch(API,{method:'POST',body:JSON.stringify({action:'public',nom:String(nom),args:a})}).then(function(r){return r.json()}).then(function(r){"+
+ "if(r.erreur){if(ko)ko(new Error(r.erreur));else console.error(r.erreur);return}if(ok)ok(r.res)}).catch(function(){if(ko)ko(new Error('Pas de réseau, merci de réessayer.'))})}}});return p}"+
+ "window.google={script:{get run(){return run()}}}})();<\/script>";
+var q=new URLSearchParams(location.search),d={action:'page'};['t','p','h'].forEach(function(k){if(q.get(k))d[k]=q.get(k)});
+fetch(API,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(r){
+  if(!r.ok||!r.html){erreur();return}
+  var h=r.html,i=h.search(/<head[^>]*>/i);
+  h=i>=0?h.replace(/<head[^>]*>/i,function(m){return m+RELAIS}):RELAIS+h;
+  document.open();document.write(h);document.close();
+}).catch(erreur);
+</script></body></html>
