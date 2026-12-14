@@ -417,7 +417,7 @@ function cartePanneau(){
 }
 function ouvrirPanneau(iso,tech){
   if(!iso||!tech){msg('Date et technicien');return;}
-  PANNEAU={iso:iso,tech:tech,data:null};
+  PANNEAU={iso:iso,tech:tech,data:null,choix:null};
   var c=document.getElementById('pCorps');if(c){c.innerHTML='Chargement…';document.getElementById('pDate').value=iso;document.getElementById('pTech').value=tech;document.getElementById('cPanneau').scrollIntoView({behavior:'smooth'});}
   gs().withSuccessHandler(function(r){PANNEAU.data=r;dessinerPanneau();}).withFailureHandler(echec()).andreaJourneeTech(iso,tech);
 }
@@ -426,7 +426,9 @@ function dessinerPanneau(){
   if(r.erreur){c.textContent=r.erreur;return;}
   var h='<div style="text-transform:capitalize;font-weight:bold;color:var(--txt);margin:6px 0">'+e(r.jour)+' – '+e(r.tech)+'</div>';
   h+='<div class="info"><b>Déjà prévu :</b><br>'+(r.rdv.length?r.rdv.map(function(x){return e(x.h)+' – '+e(x.t)+(x.lieu?' <span class="sous">('+e(x.lieu)+')</span>':'');}).join('<br>'):'<i>rien</i>')+'</div>';
-  h+='<div><b>Heures d\'arrivée encore libres :</b> '+(r.libres.length?r.libres.map(function(x){return '<span class="chip">'+e(x.h.replace('-',' – '))+'</span>';}).join(''):'<span class="retard">aucune</span>')+'</div>';
+  if(!PANNEAU.choix)PANNEAU.choix=r.libres.map(function(x){return x.h;});
+  h+='<div><b>Heures d\'arrivée encore libres</b> <span class="sous">(cochez celles à proposer au client)</span> : '+(r.libres.length?r.libres.map(function(x){var on=PANNEAU.choix.indexOf(x.h)>=0;
+    return '<label class="chip" style="cursor:pointer;'+(on?'':'opacity:.45;text-decoration:line-through')+'"><input type="checkbox" '+(on?'checked':'')+' onchange="choixHeure(\''+e(x.h)+'\',this.checked)" style="margin:0 5px 0 0;vertical-align:middle">'+e(x.h.replace('-',' – '))+'</label>';}).join(''):'<span class="retard">aucune</span>')+'</div>';
   if(r.sansRdv) h+='<div class="sous" style="margin-top:8px">Aucun rendez-vous ce jour-là : impossible de calculer le secteur. Enregistrez d\'abord un premier rendez-vous.</div>';
   else if(!r.clients.length) h+='<div class="sous" style="margin-top:8px">Aucun client à proposer dans le secteur (rayon des entretiens à proposer).</div>';
   else h+='<table style="margin-top:10px"><tr><th>Client</th><th>Km</th><th>Dernier entretien</th><th></th></tr>'+r.clients.map(function(x,i){
@@ -434,7 +436,7 @@ function dessinerPanneau(){
     return '<tr><td><b>'+e(x.nom)+'</b><div class="sous">'+e(x.cp)+' '+e(x.ville)+' · '+e(x.st)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div></td><td>'+x.km+'</td><td>'+e(x.dernier||'—')+'<div class="sous">échéance '+e(x.ech||'—')+'</div></td><td>'+
       (x.proposee?'<span class="st att">déjà proposé</span>':x.mail?'<button class="btn rouge petit" onclick="proposer('+i+',this)" '+(r.libres.length?'':'disabled')+'>✉ Proposer</button>':'<span class="sous">pas de mail : appeler</span>')+
       '<br><button class="x" onclick="nePlusProposer('+i+',this)">✕ Ne plus proposer</button></td></tr>';
-  }).join('')+'</table><div class="sous" style="margin-top:6px">Seuls les clients dont le dernier entretien date de 10 à 24 mois sont proposés. Le client reçoit un mail avec un bouton par heure libre : il choisit, c\'est confirmé et rangé tout seul. Sans réponse sous 2 jours, une tâche « appeler » apparaît dans Ma journée.</div>';
+  }).join('')+'</table><div class="sous" style="margin-top:6px">Seuls les clients dont le dernier entretien date de 10 à 24 mois sont proposés. Le client reçoit un mail avec un bouton par heure cochée : il choisit, c\'est confirmé et rangé tout seul. Sans réponse sous 2 jours, une tâche « appeler » apparaît dans Ma journée.</div>';
   c.innerHTML=h;
 }
 function nePlusProposer(i,b){
@@ -444,9 +446,12 @@ function nePlusProposer(i,b){
   gs().withSuccessHandler(function(){x.cache=true;dessinerPanneau();msg(x.nom+' ne sera plus proposé');}).withFailureHandler(echec(b))
     .andreaMasquer('nepas|'+nrm(x.nom).replace(/[^a-z0-9]/g,''),'Ne plus proposer '+x.nom);
 }
+function choixHeure(h,on){var c=PANNEAU.choix||[];c=c.filter(function(x){return x!==h;});if(on)c.push(h);PANNEAU.choix=c;dessinerPanneau();}
 function proposer(i,b){
-  var x=PANNEAU.data.clients[i];
-  if(!confirm('Envoyer à '+x.nom+' ('+x.mail+') la proposition du '+PANNEAU.data.jour+' avec '+PANNEAU.data.libres.length+' heure(s) au choix ?'))return;
+  var x=PANNEAU.data.clients[i],ch=(PANNEAU.choix||[]).filter(function(h){return PANNEAU.data.libres.some(function(l){return l.h===h;});});
+  if(!ch.length){msg('Cochez au moins une heure à proposer');return;}
+  ch.sort();x.choix=ch;
+  if(!confirm('Envoyer à '+x.nom+' ('+x.mail+') la proposition du '+PANNEAU.data.jour+' avec '+(ch.length>1?ch.length+' heures au choix':'1 seule heure')+' : '+ch.map(function(h){return h.replace('-',' – ');}).join(', ')+' ?'))return;
   occupe(b,'Envoi…');
   gs().withSuccessHandler(function(r){if(r.erreur){libere(b);msg(r.erreur);return;}msg(r.texte);x.proposee=true;dessinerPanneau();E2=null;})
     .withFailureHandler(echec(b)).andreaProposer(PANNEAU.iso,PANNEAU.tech,x);
