@@ -57,6 +57,10 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 .login h1{font-size:26px;margin:0 0 6px}.login p{color:#d9d3cc;margin:0 0 18px}
 .login input{text-align:center;font-size:34px;letter-spacing:14px;background:#2a2826;color:#fff;border-color:#444;min-height:64px}
 .login button{width:100%;margin-top:14px;background:var(--red);color:#fff;font-size:19px;min-height:56px}.login .err{color:#ffb4b4;min-height:24px;margin-top:10px}
+.ap-it{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.ap-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ap-bt a,.ap-bt button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;height:38px;padding:0 14px;border-radius:9px;font-size:15px;font-weight:600;text-decoration:none;line-height:1}
+.ap-tel{background:var(--ok);color:#fff}.ap-fix{background:var(--red);color:#fff}.ap-sup{width:38px;padding:0!important}
 </style></head><body>
 <div class="login" id="login" hidden><div class="in"><img id="logo2" alt="MB Énergie"><h1>Rendez-vous MB Énergie</h1><p>Code du technicien (4 chiffres)</p>
 <input id="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code à 4 chiffres"><button id="btnCode">Entrer</button><div class="err" id="codeErr"></div>
@@ -228,7 +232,7 @@ $('#go').addEventListener('click',enregistrer);
 $('#nouv').addEventListener('click',()=>{apEdit=null;$('#sansDate').checked=false;fill(null);$('#notes').value='';heureH=null;mins='00';$('#doneBox').hidden=true;drawHours();check();window.scrollTo({top:0,behavior:'smooth'})});
 function telAP(t){let d=String(t||'').replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=10?d:''}
 function drawAP(){$('#secAP').hidden=!aPrevoir.length;$('#nbAP').textContent=aPrevoir.length?'('+aPrevoir.length+')':'';
- $('#listeAP').innerHTML=aPrevoir.map(a=>'<div class="it"><span><b>'+esc(a.c[0])+'</b> · '+esc(a.type)+'<br><small class="note" style="margin:0">'+esc([[a.c[2],a.c[3]].filter(Boolean).join(' '),a.c[4],a.notes].filter(Boolean).join(' · '))+' · noté le '+new Date(a.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</small></span><span style="display:flex;gap:6px;flex:none">'+(telAP(a.c[4])?'<a href="tel:'+telAP(a.c[4])+'" style="display:inline-flex;align-items:center;gap:6px;background:var(--ok);color:#fff;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;text-decoration:none">📞 Appeler</a>':'')+'<button data-fix="'+a.id+'" style="background:var(--red);color:#fff;min-height:44px">Fixer la date</button><button data-sup="'+a.id+'" class="ghost" style="min-height:44px" aria-label="Retirer">✕</button></span></div>').join('')}
+ $('#listeAP').innerHTML=aPrevoir.map(a=>'<div class="ap-it"><div><b>'+esc(a.c[0])+'</b> · '+esc(a.type)+'<br><small class="note" style="margin:0">'+esc([[a.c[2],a.c[3]].filter(Boolean).join(' '),a.c[4],a.notes].filter(Boolean).join(' · '))+' · noté le '+new Date(a.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</small></div><div class="ap-bt">'+(telAP(a.c[4])?'<a class="ap-tel" href="tel:'+telAP(a.c[4])+'">📞 Appeler</a>':'')+'<button class="ap-fix" data-fix="'+a.id+'">Fixer la date</button><button class="ap-sup ghost" data-sup="'+a.id+'" aria-label="Retirer">✕</button></div></div>').join('')}
 $('#listeAP').addEventListener('click',e=>{const f=e.target.closest('[data-fix]'),d=e.target.closest('[data-sup]');
  if(d){const a=aPrevoir.find(x=>x.id===d.dataset.sup);if(a&&confirm('Retirer '+a.c[0]+' de la liste « À prévoir » ?')){aPrevoir=aPrevoir.filter(x=>x!==a);store.set('mbr_aprevoir',aPrevoir);drawAP();majSync()}return}
  if(f){const a=aPrevoir.find(x=>x.id===f.dataset.fix);if(!a)return;apEdit=a.id;$('#doneBox').hidden=true;$('#sansDate').checked=false;fill(a.c);type=a.type;drawTypes();$('#notes').value=a.notes||'';heureH=null;drawHours();check();
