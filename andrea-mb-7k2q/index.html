@@ -328,10 +328,10 @@ function afficherE(){
   if(ONG!='entretiens'||!E2)return;
   document.getElementById('chargement').style.display='none';
   var h='<div class="barre"><span class="sous">'+E2.clients.length+' clients dans l\'onglet Entretiens</span><button class="btn" onclick="charger()">↻ Actualiser</button></div><div class="grille">';
-  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteOuvrir();
+  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteOuvrir()+carteTablettes();
   h+='</div>';
   var z=document.getElementById('entretiens');z.innerHTML=h;z.style.display='block';
-  majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();
+  majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();chargerTablettes();
 }
 function carteSaisie(){
   var c='<div class="form">'+
@@ -591,6 +591,19 @@ function refuserDevis(i,b){
 
 /* --- Ouvrir des jours à la prise de RDV en ligne --- */
 var OUV=null,OUV_ALLER=false;
+function carteTablettes(){return '<div class="carte large"><h2>📲 À prévoir sur les tablettes <span class="sous" style="font-weight:400">(clients dont la date reste à fixer)</span></h2><div class="corps" id="tabCorps">Chargement…</div></div>';}
+function chargerTablettes(){
+  gs().withSuccessHandler(function(r){
+    var z=document.getElementById('tabCorps');if(!z)return;r=r||{techs:[],recents:[]};
+    var lig=function(x,avecTech){return '<div style="padding:7px 0;border-top:1px solid #eee"><b>'+e(x.client)+'</b> · '+e(x.type)+(avecTech?' · '+e(x.tech):'')+
+      '<br><span class="sous">'+e([x.commune,x.tel,x.notes].filter(Boolean).join(' · '))+'</span><br><span class="sous">'+
+      (x.par==='Tablette'?'✍️ noté sur la tablette le '+e(x.le):'📨 envoyé par Andrea le '+e(x.le)+(x.recu?' · 👀 reçu le '+e(x.recu):' · ⏳ pas encore reçu'))+
+      (x.fin?' · '+(/^Fait/.test(x.statut)?'✅ date fixée le ':'✕ retiré le ')+e(x.fin):'')+'</span></div>';};
+    var h=r.techs.length?r.techs.map(function(t){return '<div style="margin-bottom:10px"><b style="color:#b45309">'+e(t.tech)+' : '+t.liste.length+' à prévoir</b>'+t.liste.map(function(x){return lig(x,false);}).join('')+'</div>';}).join(''):vide('Rien en attente sur les tablettes.');
+    if(r.recents.length)h+='<details style="margin-top:8px"><summary class="sous" style="cursor:pointer">Fixés ou retirés ces 7 derniers jours ('+r.recents.length+')</summary>'+r.recents.map(function(x){return lig(x,true);}).join('')+'</details>';
+    z.innerHTML=h;
+  }).withFailureHandler(function(){var z=document.getElementById('tabCorps');if(z)z.innerHTML=vide('Liste indisponible pour le moment.');}).andreaAPrevoirTablettes();
+}
 function carteOuvrir(){return '<div class="carte large" id="cOuv"><h2>🌐 Ouvrir des jours à la prise de RDV en ligne</h2><div class="corps" id="ouvCorps" style="max-height:460px">Chargement…</div></div>';}
 function chargerOuv(){
   gs().withSuccessHandler(function(r){OUV=r;dessinerOuv();if(OUV_ALLER){OUV_ALLER=false;document.getElementById('cOuv').scrollIntoView({behavior:'smooth'});}})

@@ -126,7 +126,7 @@ let apFile=store.get('mbr_ap_file',[]);   // [{id,statut}] à signaler au tablea
 function apSignaler(a,statut){if(!a||!a.srv)return;apFile.push({id:a.id,statut});store.set('mbr_ap_file',apFile)}
 function apFusion(L){if(!Array.isArray(L))return;const ids=L.map(x=>x.id),attente=apFile.map(x=>x.id);
  aPrevoir=aPrevoir.filter(a=>!a.srv||ids.includes(a.id));
- L.forEach(x=>{if(attente.includes(x.id)||aPrevoir.some(a=>a.id===x.id))return;aPrevoir.unshift({id:x.id,c:x.c,type:x.type,notes:x.notes,cree:x.cree||Date.now(),srv:true})});
+ L.forEach(x=>{if(attente.includes(x.id)||aPrevoir.some(a=>a.id===x.id))return;aPrevoir.unshift({id:x.id,c:x.c,type:x.type,notes:x.notes,cree:x.cree||Date.now(),srv:true,par:x.par||'Andrea'})});
  store.set('mbr_aprevoir',aPrevoir);drawAP();majSync()}   // clients enregistrés sans date (gardés sur la tablette)
 $('#logo').src=LOGO;$('#logo2').src=LOGO;$('#today').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 // --- type
@@ -225,7 +225,7 @@ async function enregistrer(){const c=F.map(k=>$('#c_'+k).value.trim()),h=heure()
  if($('#sansDate').checked){const it={id:apEdit||'A'+Date.now().toString(36),c,type,notes:$('#notes').value.trim(),cree:Date.now()};{const av=aPrevoir.find(x=>x.id===it.id);if(av&&av.srv){it.srv=true;it.cree=av.cree}}
   aPrevoir=aPrevoir.filter(x=>x.id!==it.id);aPrevoir.unshift(it);store.set('mbr_aprevoir',aPrevoir);apEdit=null;
   $('#doneT').textContent='Client mis « À prévoir »';$('#doneTxt').textContent=c[0]+' · '+type+'. Il reste dans la liste « À prévoir » jusqu\'à ce que vous fixiez la date.';
-  $('#doneBox').hidden=false;$('#go').disabled=true;drawAP();majSync();$('#doneBox').scrollIntoView({behavior:'smooth'});return}
+  $('#doneBox').hidden=false;$('#go').disabled=true;drawAP();majSync();envoyer();$('#doneBox').scrollIntoView({behavior:'smooth'});return}
  if(heureH!=null&&pris(heureH,mins)&&!confirm('Il y a déjà un rendez-vous à cette heure-là. Enregistrer quand même ?'))return;
  const r={id:'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:jour,heure:h,type,c,notes:$('#notes').value.trim(),mail:$('#mail').checked&&!!c[5],cree:Date.now(),
   titre:[c[0],c[3],type].filter(Boolean).join(' – '),env:false};
@@ -238,7 +238,7 @@ $('#go').addEventListener('click',enregistrer);
 $('#nouv').addEventListener('click',()=>{apEdit=null;$('#sansDate').checked=false;fill(null);$('#notes').value='';heureH=null;mins='00';$('#doneBox').hidden=true;drawHours();check();window.scrollTo({top:0,behavior:'smooth'})});
 function telAP(t){let d=String(t||'').replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=10?d:''}
 function drawAP(){$('#secAP').hidden=!aPrevoir.length;$('#nbAP').textContent=aPrevoir.length?'('+aPrevoir.length+')':'';
- $('#listeAP').innerHTML=aPrevoir.map(a=>'<div class="ap-it"><div><b>'+esc(a.c[0])+'</b> · '+esc(a.type)+(a.srv?' <span style="background:#eef3ff;color:#2d4fa3;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600">📨 Andrea</span>':'')+'<br><small class="note" style="margin:0">'+esc([[a.c[2],a.c[3]].filter(Boolean).join(' '),a.c[4],a.notes].filter(Boolean).join(' · '))+' · noté le '+new Date(a.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</small></div><div class="ap-bt">'+(telAP(a.c[4])?'<a class="ap-tel" href="tel:'+telAP(a.c[4])+'">📞 Appeler</a>':'')+'<button class="ap-fix" data-fix="'+a.id+'">Fixer la date</button><button class="ap-sup ghost" data-sup="'+a.id+'" aria-label="Retirer">✕</button></div></div>').join('')}
+ $('#listeAP').innerHTML=aPrevoir.map(a=>'<div class="ap-it"><div><b>'+esc(a.c[0])+'</b> · '+esc(a.type)+(a.par==='Andrea'?' <span style="background:#eef3ff;color:#2d4fa3;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600">📨 Andrea</span>':'')+'<br><small class="note" style="margin:0">'+esc([[a.c[2],a.c[3]].filter(Boolean).join(' '),a.c[4],a.notes].filter(Boolean).join(' · '))+' · noté le '+new Date(a.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</small></div><div class="ap-bt">'+(telAP(a.c[4])?'<a class="ap-tel" href="tel:'+telAP(a.c[4])+'">📞 Appeler</a>':'')+'<button class="ap-fix" data-fix="'+a.id+'">Fixer la date</button><button class="ap-sup ghost" data-sup="'+a.id+'" aria-label="Retirer">✕</button></div></div>').join('')}
 $('#listeAP').addEventListener('click',e=>{const f=e.target.closest('[data-fix]'),d=e.target.closest('[data-sup]');
  if(d){const a=aPrevoir.find(x=>x.id===d.dataset.sup);if(a&&confirm('Retirer '+a.c[0]+' de la liste « À prévoir » ?')){apSignaler(a,'Retiré');aPrevoir=aPrevoir.filter(x=>x!==a);store.set('mbr_aprevoir',aPrevoir);drawAP();majSync();envoyer()}return}
  if(f){const a=aPrevoir.find(x=>x.id===f.dataset.fix);if(!a)return;apEdit=a.id;$('#doneBox').hidden=true;$('#sansDate').checked=false;fill(a.c);type=a.type;drawTypes();$('#notes').value=a.notes||'';heureH=null;drawHours();check();
@@ -248,7 +248,8 @@ function drawListe(){$('#liste').innerHTML=liste.length?liste.slice(0,30).map(r=
 const appel=q=>fetch(API,{method:'POST',body:JSON.stringify(q)}).then(r=>r.json());
 let enCours=false;
 async function envoyer(){if(enCours||!SES||!navigator.onLine)return;enCours=true;let err='',ok=0;
- try{while(apFile.length){try{const x=await appel({action:'apStatut',token:SES.token,id:apFile[0].id,statut:apFile[0].statut});if(!x.ok)break;apFile.shift();store.set('mbr_ap_file',apFile)}catch(e){break}}
+ try{for(const a of aPrevoir.filter(x=>!x.srv)){try{const x=await appel({action:'apAjout',token:SES.token,item:{id:a.id,c:a.c,type:a.type,notes:a.notes,cree:a.cree}});if(!x.ok)break;a.srv=true;a.par=a.par||'Tablette';store.set('mbr_aprevoir',aPrevoir)}catch(e){break}}
+ while(apFile.length){try{const x=await appel({action:'apStatut',token:SES.token,id:apFile[0].id,statut:apFile[0].statut});if(!x.ok)break;apFile.shift();store.set('mbr_ap_file',apFile)}catch(e){break}}
  for(const r of liste.filter(x=>!x.env).reverse()){try{const x=await appel({action:'rdv',token:SES.token,rdv:r});
   if(x.ok){r.env=true;r.mailOk=!!x.mail;ok++;store.set('mbr_liste',liste)}else if(x.erreur==='session'){err='code à ressaisir';deconnecter(true);break}else{err=x.message||x.erreur;break}}catch(e){err='réseau';break}}}
  finally{enCours=false}drawListe();majSync(err);if(ok){if(!$('#doneBox').hidden)$('#doneTxt').textContent=$('#doneTxt').textContent.replace(/Envoi en cours…|Pas de réseau[^.]*\./,'Ajouté au planning ✔');synchro(true)}}
