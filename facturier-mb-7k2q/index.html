@@ -73,7 +73,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 .rdv button{text-align:left;background:var(--bg);border:1.5px solid var(--line);padding:10px 14px;font-weight:500}
 .rdv button.on{border-color:var(--red);background:var(--redl)}
 .rdv small{display:block;color:var(--mut);font-size:14px}
-.sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;max-height:300px;overflow:auto}
+.sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;max-height:300px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow:auto}
 .sugg li{padding:11px 12px;border-radius:8px;cursor:pointer}.sugg li:hover,.sugg li.act{background:var(--redl)}
 .sugg li small{color:var(--mut);display:block;font-size:14px}
 .sugg li .p{float:right;font-weight:600;margin-left:10px;white-space:nowrap}
@@ -286,7 +286,8 @@ function sugg(inp,ul,find,render,pick){let items=[],act=-1;
  const show=()=>{const q=inp.value.trim().toLowerCase();items=q?find(q).slice(0,8):[];act=-1;ul.hidden=!items.length;ul.innerHTML=items.map((it,i)=>'<li data-i="'+i+'">'+render(it)+'</li>').join('')};
  inp.addEventListener('input',show);
  inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;[...ul.children].forEach((l,i)=>l.classList.toggle('act',i===act))}if(e.key==='Enter'&&items[act<0?0:act]){e.preventDefault();pick(items[act<0?0:act]);inp.value='';ul.hidden=true}if(e.key==='Escape')ul.hidden=true});
- ul.addEventListener('pointerdown',e=>{const li=e.target.closest('li');if(!li)return;e.preventDefault();pick(items[+li.dataset.i]);inp.value='';ul.hidden=true});
+ ul.addEventListener('pointerdown',e=>e.preventDefault());
+ ul.addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;pick(items[+li.dataset.i]);inp.value='';ul.hidden=true});
  inp.addEventListener('blur',()=>setTimeout(()=>ul.hidden=true,150));}
 sugg($('#qc'),$('#lc'),q=>{const n=norm(q);return CLI.filter(c=>norm(c[0]).includes(n)||norm(c[3]).startsWith(n))},c=>esc(c[0])+'<small>'+esc(c[1]+', '+c[2]+' '+c[3])+'</small>',c=>fill(c));
 sugg($('#qa'),$('#la'),q=>{const n=norm(q);const sc=t=>{const d=norm(t[1]);return d.startsWith(n)?0:d.split(/[^a-z0-9]+/).some(w=>w.startsWith(n))?1:2};return TAR.filter(t=>norm(t[1]+' '+t[0]).includes(n)).map((t,i)=>[sc(t),i,t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])},t=>'<span class="p">'+esc(eur(t[2]))+'</span>'+esc(t[1])+'<small>'+esc(t[0])+'</small>',t=>{const ex=lines.find(l=>l.r===t[0]);if(ex)ex.q++;else lines.push({r:t[0],d:t[1],p:t[2],v:t[3],cat:t[4]||'',q:1});if(/ramonage/i.test(t[1])&&!/suppl/i.test(t[1])){const ty=$('#type').value;$('#type').value=(t[0]==='ENT-RAM'||/^Entretien/.test(ty))?'Entretien + ramonage':'Ramonage'}drawLines()});
