@@ -1,5 +1,5 @@
 // Rendez-vous MB Énergie – fonctionnement sans réseau
-const V='rendezvous-v7';
+const V='rendezvous-v8';
 const FICHIERS=['./','./index.html','./manifest.webmanifest','./icone-192.png','./icone-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(FICHIERS.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'cors':'same-origin'})).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('rendezvous-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

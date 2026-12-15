@@ -331,7 +331,7 @@ function afficherE(){
   h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteOuvrir();
   h+='</div>';
   var z=document.getElementById('entretiens');z.innerHTML=h;z.style.display='block';
-  majType();if(PANNEAU)dessinerPanneau();chargerOuv();
+  majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();
 }
 function carteSaisie(){
   var c='<div class="form">'+
@@ -342,10 +342,11 @@ function carteSaisie(){
    '<div><label>Téléphone</label><input id="fTel"></div><div><label>E-mail</label><input id="fMail"></div>'+
    '<div><label>Intervention</label><select id="fType" onchange="majType();majSugR()">'+E2.types.map(function(t){return '<option>'+e(t)+'</option>';}).join('')+'</select></div>'+
    '<div id="bRaison" style="display:none"><label>Raison de l\'intervention</label><input id="fRaison" placeholder="ex. circulateur, sonde…"></div>'+
-   '<div><label>Technicien</label><select id="fTech">'+optsTech(techDefaut())+'</select></div>'+
-   '<div><label>Date (facultatif)</label><input type="date" id="fDate"></div>'+
+   '<div><label>Technicien</label><select id="fTech" onchange="majTab()">'+optsTech(techDefaut())+'</select></div>'+
+   '<div><label>Date (facultatif)</label><input type="date" id="fDate" onchange="majTab()" oninput="majTab()"></div>'+
    '<div><label>Heure d\'arrivée</label><select id="fHeure">'+optsHeure()+'</select></div>'+
-   '<div class="plein2"><label>Notes</label><input id="fNotes"></div></div>'+
+   '<div class="plein2"><label>Notes</label><input id="fNotes"></div>'+
+   '<div class="plein2"><button type="button" id="bTab" class="btn" style="width:100%;text-align:left;border-radius:12px;padding:10px 14px" onclick="basculeTab()"></button></div></div>'+
    '<div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn rouge" onclick="enregistrer(false,this)">✔ Enregistrer</button>'+
    '<button class="btn" onclick="voirJourneeForm()">👀 Voir la journée de ce technicien</button><button class="btn" onclick="viderForm()">Effacer</button></div>'+
    '<div class="sous" style="margin-top:8px">Sans date : l\'entretien est noté « À prévoir », l\'intervention part dans « À planifier ». Avec une date : le rendez-vous est ajouté au planning à la couleur du technicien et le client reçoit la confirmation.</div>';
@@ -391,8 +392,23 @@ function choisir(i){
   majSugR();document.getElementById('fInfo').innerHTML='Client trouvé dans Entretiens'+(c.s?' · statut : <b>'+e(c.s)+'</b>':'')+(c.d?' · date : '+e(c.d):'');
 }
 document.addEventListener('click',function(ev){var s=document.getElementById('sugg');if(s&&!ev.target.closest('.rech'))s.style.display='none';});
-function viderForm(){['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
+function viderForm(){ENV_TAB=false;setTimeout(majTab,0);['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
 function val(i){return document.getElementById(i).value.trim();}
+/* --- Envoyer aussi le client dans « À prévoir » sur la tablette du technicien (appli Rendez-vous) --- */
+var ENV_TAB=false;
+function majTab(){var b=document.getElementById('bTab');if(!b)return;var p=(val('fTech')||'du technicien').split(' ')[0];
+  if(val('fDate')){b.disabled=true;b.style.opacity=.5;b.style.background='';b.style.color='';b.style.borderColor='';
+    b.innerHTML='📲 Envoyer à la tablette de '+e(p)+' <span class="sous">— inutile avec une date : le RDV est déjà dans son planning</span>';return;}
+  b.disabled=false;b.style.opacity=1;
+  if(ENV_TAB){b.style.background='#1f7a1f';b.style.color='#fff';b.style.borderColor='#1f7a1f';
+    b.innerHTML='✅ Sera aussi envoyé sur la tablette de <b>'+e(p)+'</b>, dans « À prévoir » <span style="opacity:.8;font-size:13px">(toucher pour annuler)</span>';}
+  else{b.style.background='';b.style.color='';b.style.borderColor='';b.innerHTML='📲 Envoyer aussi sur la tablette de <b>'+e(p)+'</b> <span class="sous">(liste « À prévoir », pour qu\'il fixe la date)</span>';}
+}
+function basculeTab(){ENV_TAB=!ENV_TAB;majTab();}
+function envoyerTablette(f){
+  gs().withSuccessHandler(function(x){if(x&&x.texte)msg(x.texte);else if(x&&x.erreur)msg('Tablette : '+x.erreur);})
+    .withFailureHandler(function(){msg('Le client est enregistré, mais l\'envoi sur la tablette n\'a pas marché : réessayez.');}).andreaEnvoyerTablette(f);
+}
 function enregistrer(forcer,b){
   var f={ligne:CHOIX?CHOIX.l:0,nom:val('fNom'),adr:val('fAdr'),cp:val('fCp'),ville:val('fVille'),tel:val('fTel'),mail:val('fMail'),type:val('fType'),
     raison:val('fRaison'),tech:val('fTech'),date:val('fDate'),heure:val('fHeure'),notes:val('fNotes'),forcer:forcer};
@@ -402,7 +418,7 @@ function enregistrer(forcer,b){
     libere(b);
     if(r.conflit){if(confirm('Attention : '+r.conflit+'.\n\nEnregistrer quand même ?'))enregistrer(true,b);return;}
     if(r.erreur){msg(r.erreur);return;}
-    msg(r.texte);viderForm();charger();
+    var tab=ENV_TAB&&!f.date;msg(r.texte);viderForm();charger();if(tab)envoyerTablette(f);
   }).withFailureHandler(echec(b)).andreaEnregistrer(f);
 }
 function voirJourneeForm(){var d=val('fDate'),t=val('fTech');if(!d){msg('Choisissez d\'abord une date');return;}ouvrirPanneau(d,t);}
