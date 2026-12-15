@@ -215,12 +215,12 @@ async function enregistrer(){const c=F.map(k=>$('#c_'+k).value.trim()),h=heure()
  if($('#sansDate').checked){const it={id:apEdit||'A'+Date.now().toString(36),c,type,notes:$('#notes').value.trim(),cree:Date.now()};
   aPrevoir=aPrevoir.filter(x=>x.id!==it.id);aPrevoir.unshift(it);store.set('mbr_aprevoir',aPrevoir);apEdit=null;
   $('#doneT').textContent='Client mis « À prévoir »';$('#doneTxt').textContent=c[0]+' · '+type+'. Il reste dans la liste « À prévoir » jusqu\'à ce que vous fixiez la date.';
-  $('#doneBox').hidden=false;$('#go').disabled=true;drawAP();$('#doneBox').scrollIntoView({behavior:'smooth'});return}
+  $('#doneBox').hidden=false;$('#go').disabled=true;drawAP();majSync();$('#doneBox').scrollIntoView({behavior:'smooth'});return}
  if(heureH!=null&&pris(heureH,mins)&&!confirm('Il y a déjà un rendez-vous à cette heure-là. Enregistrer quand même ?'))return;
  const r={id:'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:jour,heure:h,type,c,notes:$('#notes').value.trim(),mail:$('#mail').checked&&!!c[5],cree:Date.now(),
   titre:[c[0],c[3],type].filter(Boolean).join(' – '),env:false};
  liste.unshift(r);liste=liste.slice(0,80);store.set('mbr_liste',liste);
- if(apEdit){aPrevoir=aPrevoir.filter(x=>x.id!==apEdit);store.set('mbr_aprevoir',aPrevoir);apEdit=null;drawAP()}
+ if(apEdit){aPrevoir=aPrevoir.filter(x=>x.id!==apEdit);store.set('mbr_aprevoir',aPrevoir);apEdit=null;drawAP();majSync()}
  $('#doneT').textContent='Rendez-vous enregistré';
  $('#doneTxt').textContent=c[0]+' · '+frJ(jour)+' à '+h.replace(':',' h ')+' · '+type+'. '+(navigator.onLine?'Envoi en cours…':'Pas de réseau : il partira tout seul dès que la tablette retrouve du réseau.');
  $('#doneBox').hidden=false;$('#go').disabled=true;drawListe();drawDays();drawHours();drawJour();majSync();envoyer();$('#doneBox').scrollIntoView({behavior:'smooth'})}
@@ -229,7 +229,7 @@ $('#nouv').addEventListener('click',()=>{apEdit=null;$('#sansDate').checked=fals
 function drawAP(){$('#secAP').hidden=!aPrevoir.length;$('#nbAP').textContent=aPrevoir.length?'('+aPrevoir.length+')':'';
  $('#listeAP').innerHTML=aPrevoir.map(a=>'<div class="it"><span><b>'+esc(a.c[0])+'</b> · '+esc(a.type)+'<br><small class="note" style="margin:0">'+esc([[a.c[2],a.c[3]].filter(Boolean).join(' '),a.c[4],a.notes].filter(Boolean).join(' · '))+' · noté le '+new Date(a.cree).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+'</small></span><span style="display:flex;gap:6px;flex:none"><button data-fix="'+a.id+'" style="background:var(--red);color:#fff;min-height:44px">Fixer la date</button><button data-sup="'+a.id+'" class="ghost" style="min-height:44px" aria-label="Retirer">✕</button></span></div>').join('')}
 $('#listeAP').addEventListener('click',e=>{const f=e.target.closest('[data-fix]'),d=e.target.closest('[data-sup]');
- if(d){const a=aPrevoir.find(x=>x.id===d.dataset.sup);if(a&&confirm('Retirer '+a.c[0]+' de la liste « À prévoir » ?')){aPrevoir=aPrevoir.filter(x=>x!==a);store.set('mbr_aprevoir',aPrevoir);drawAP()}return}
+ if(d){const a=aPrevoir.find(x=>x.id===d.dataset.sup);if(a&&confirm('Retirer '+a.c[0]+' de la liste « À prévoir » ?')){aPrevoir=aPrevoir.filter(x=>x!==a);store.set('mbr_aprevoir',aPrevoir);drawAP();majSync()}return}
  if(f){const a=aPrevoir.find(x=>x.id===f.dataset.fix);if(!a)return;apEdit=a.id;$('#doneBox').hidden=true;$('#sansDate').checked=false;fill(a.c);type=a.type;drawTypes();$('#notes').value=a.notes||'';heureH=null;drawHours();check();
   $('#secDate').scrollIntoView({behavior:'smooth'});$('#msg').innerHTML='Choisissez la date et l\'heure pour '+esc(a.c[0])+', puis Enregistrer.'}});
 $('#sansDate').addEventListener('change',check);
@@ -242,6 +242,7 @@ async function envoyer(){if(enCours||!SES||!navigator.onLine)return;enCours=true
  finally{enCours=false}drawListe();majSync(err);if(ok){if(!$('#doneBox').hidden)$('#doneTxt').textContent=$('#doneTxt').textContent.replace(/Envoi en cours…|Pas de réseau[^.]*\./,'Ajouté au planning ✔');synchro(true)}}
 function majSync(err){const n=liste.filter(r=>!r.env).length,on=navigator.onLine;$('#dot').className='dot '+(on?'on':'off');
  $('#syncT').textContent=(SES?SES.tech+' · ':'')+(n?n+' rendez-vous en attente d\'envoi':'Tout est envoyé');
+ {const k=(typeof aPrevoir!=='undefined'?aPrevoir:[]).length;if(k)$('#syncT').textContent+=' · '+k+' client'+(k>1?'s':'')+' à prévoir (date à fixer)'}
  $('#syncS').textContent=(on?'Réseau OK':'Pas de réseau – tout reste sur la tablette')+(DATA.maj?' · planning du '+new Date(DATA.maj).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+(err?' · envoi bloqué : '+err:'');
  $('#btnEnv').hidden=!n||!on;$('#btnEnv').classList.toggle('att',!!n);$('#nbCli').textContent=(DATA.clients||[]).length?(DATA.clients.length+' clients dans la tablette'):'Fichier client vide : touchez « Mettre à jour » avec du réseau.'}
 async function synchro(silence){if(!SES||!navigator.onLine){if(!silence)majSync('pas de réseau');return}$('#btnSync').textContent='Mise à jour…';
