@@ -492,7 +492,7 @@ function afficherRdv(){
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
-  if(RAPIDE){el.innerHTML=h+'</div>';majBouton();chargerClients();return}
+  if(RAPIDE){h+=carte('📅 Mon planning',null,'<div id="planning"></div>',true);el.innerHTML=h+'</div>';majBouton();chargerClients();dessinerPlanning();chargerSemaine();return}
   var ligne=function(x,actions){return '<div class="item"><div class="txt">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
     '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date&&x.statut==='Pris'?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
