@@ -29,6 +29,7 @@ main{max-width:1200px;margin:0 auto;padding:14px}
 .badge{background:var(--rouge);color:#fff;border-radius:20px;padding:1px 9px;font-size:12px}
 .badge.zero{background:#c9c3bd}
 .corps{padding:6px 14px 12px;max-height:560px;overflow:auto}
+.corps:has(.form){max-height:none}
 .vide{color:var(--gris);font-style:italic;padding:8px 0}
 .item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--ligne)}
 .item:last-child{border-bottom:0}
@@ -233,13 +234,16 @@ function charger(){
   ].concat(MOIS_SAISON.map(function(m){return {op:'lire',f:'ventes',plage:"'"+m+"'!A5:AB64"}})).concat([
     {op:'lire',f:'ventes',plage:"'Devis'!A8:X307"},
     {op:'lire',f:'ventes',plage:"'Mail'!A1:B90",affiche:true},
-    {op:'lire',f:'rdv',plage:"'"+ONGLET_JOURNAL+"'!A2:E3000"}]);
+    {op:'lire',f:'rdv',plage:"'"+ONGLET_JOURNAL+"'!A2:E3000"},
+    {op:'lire',f:'ventes',plage:"'Interventions'!T14:T80"},
+    {op:'lire',f:'ventes',plage:"'Techniciens'!A4:A23"}]);
   lot(ops).then(function(r){
     var errs=r.filter(function(x){return x.erreur}).map(function(x){return x.erreur});
     D={techs:val(r[0],[]),demandes:val(r[1],[]),props:val(r[2],[]),taches:val(r[3],[]),tablette:val(r[4],[]),ouv:val(r[5],[]),
        mesRdv:val(r[6],[]),recap:val(r[7],[]),interv:val(r[8],[]),mois:{},erreurs:errs};
     MOIS_SAISON.forEach(function(m,i){D.mois[m]=val(r[9+i],[])});
     var k=9+MOIS_SAISON.length;D.devis=val(r[k],[]);D.mail=val(r[k+1],[]);D.journal=val(r[k+2],[]);
+    D.raisons=val(r[k+3],[]).map(function(x){return txt(x[0])}).filter(Boolean);D.techsVente=val(r[k+4],[]).map(function(x){return txt(x[0])}).filter(Boolean);
     TECHS=D.techs.filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
     afficherBonjour();chargerSemaine();
   }).catch(function(e){document.getElementById('bonjour').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
@@ -425,29 +429,39 @@ function boutonsAP(x){var n=telNum(x.tel);
     '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
 
 /* ======================= Onglet Rendez-vous ======================= */
-var TYPE='Devis',SRC='Mickael',CHOIX_CLIENT=null;
+var TYPE='Devis',SRC='Mickael',DEST=null,CHOIX_CLIENT=null;
 function afficherRdv(){
   var el=document.getElementById('rdv');
+  if(D&&DEST===null){var c=TECHS.filter(function(t){return /^c[eé]dric/i.test(t.prenom)})[0]||TECHS[0];DEST=c?c.nom:'andrea'}
   if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
   var R=mesRdv(),aP=R.filter(function(x){return x.statut==='À prendre'||!x.statut}),pris=R.filter(function(x){return x.statut==='Pris'}).sort(function(a,b){return (a.date||0)-(b.date||0)});
   var h='<div class="grille">';
   var f='<div class="form"><div class="plein ac"><label>Client (tape le nom : je le cherche dans le fichier clients)</label><input id="fNom" autocomplete="off" oninput="chercher()" onkeydown="clavier(event)"><div class="sugg" id="sugg" hidden></div></div>'+
-    '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','SAV','Autre'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+t+'</button>'}).join('')+'</div></div>'+
+    '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','Intervention','Autre'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+(t==='Intervention'?'🔧 Intervention / SAV':t)+'</button>'}).join('')+'</div></div>'+
+    '<div class="plein" id="blocInterv"'+(TYPE==='Intervention'?'':' hidden')+'><label>Raison de l\'intervention</label><input id="fRaison" list="raisons" placeholder="Ex. : carte électronique, bougie d\'allumage…"><datalist id="raisons">'+(D.raisons||[]).map(function(r){return '<option value="'+esc(r)+'">'}).join('')+'</datalist>'+
+      '<label style="margin-top:8px">Envoyer à</label><div class="types" id="fDest">'+TECHS.map(function(t){return '<button type="button" class="'+(DEST===t.nom?'on':'')+'" onclick="choisirDest(this,\''+esc(t.nom)+'\')">Andrea + '+esc(t.prenom)+'</button>'}).join('')+
+      '<button type="button" class="'+(DEST==='andrea'?'on':'')+'" onclick="choisirDest(this,\'andrea\')">Andrea seulement</button></div>'+
+      '<div class="sous" style="margin-top:6px">L\'intervention va dans le tableau (Interventions, « À prévoir ») pour qu\'Andrea la planifie'+'<span id="destTxt">'+(DEST!=='andrea'?', et sur la tablette du technicien (« À prévoir »)':'')+'</span>.</div></div>'+
     '<div class="plein"><label>Source</label><div class="types" id="fSrc">'+['Mickael','Magasin','Telephone','Site'].map(function(t){return '<button type="button" class="'+(SRC===t?'on':'')+'" onclick="SRC=\''+t+'\';choisirType(this,null)">'+SOURCES[t]+'</button>'}).join('')+'</div></div>'+
     '<div class="plein"><label>Adresse</label><input id="fAdr"></div><div><label>Code postal</label><input id="fCp" inputmode="numeric"></div><div><label>Commune</label><input id="fVille"></div>'+
     '<div><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div><label>E-mail</label><input id="fMail" type="email"></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
-    '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter aux RDV à prendre</button></div></div>';
+    '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f);
   var ligne=function(x,actions){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
     '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
-  el.innerHTML=h+'</div>';
+  el.innerHTML=h+'</div>';majBouton();
   if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     CLIENTS=val(r[0],[]).filter(function(c){return c[0]}).map(function(c){return {nom:c[0],adr:c[1],cp:c[2],ville:c[3],tel:c[4],mail:c[5],k:sansAcc(c[0])}})}).catch(function(){})}
-function choisirType(b,t){if(t)TYPE=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
+function choisirDest(b,t){DEST=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+  document.getElementById('destTxt').textContent=t!=='andrea'?', et sur la tablette du technicien (« À prévoir »)':'';majBouton()}
+function majBouton(){var b=document.getElementById('fOk');if(!b)return;
+  if(TYPE!=='Intervention'){b.textContent='Ajouter à mes RDV à prendre';return}
+  var t=TECHS.filter(function(x){return x.nom===DEST})[0];b.textContent=t?'Envoyer à Andrea et '+t.prenom:'Envoyer à Andrea'}
+function choisirType(b,t){if(t){TYPE=t;var bi=document.getElementById('blocInterv');if(bi&&b.parentNode.parentNode.querySelector('label').textContent==='Pour'){bi.hidden=t!=='Intervention';majBouton()}}b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
 var SUGG=[],SEL=-1;
 function chercher(){
   var q=sansAcc(document.getElementById('fNom').value).trim(),s=document.getElementById('sugg');CHOIX_CLIENT=null;
@@ -466,13 +480,31 @@ function prendre(i){var c=SUGG[i];CHOIX_CLIENT=c;
 function enregistrerRdv(){
   var g=function(id){return document.getElementById(id).value.trim()},nom=g('fNom');
   if(!nom){msg('Indique le nom du client.');return}
-  var b=document.getElementById('fOk');b.disabled=true;b.textContent='Enregistrement…';
+  var b=document.getElementById('fOk');b.disabled=true;var lib=b.textContent;b.textContent='Envoi…';
+  if(TYPE==='Intervention'){envoyerIntervention(g,nom).then(function(t){msg(t);afficherRdv();charger()}).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)});return}
   var id='M'+Date.now().toString(36);
   var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE,g('fNotes'),'À prendre','','',SRC];
   lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');afficherRdv();afficherBonjour();resumeJour()
-  }).catch(function(e){b.disabled=false;b.textContent='Ajouter aux RDV à prendre';msg('Erreur : '+e.message)})}
+  }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
+// Intervention : ligne « À prévoir » dans l'onglet Interventions du tableau des ventes (comme Bonjour Andrea),
+// + fiche « À faire » dans « À prévoir tablette » pour le technicien choisi (comme le bouton 📲 d'Andrea)
+function envoyerIntervention(g,nom){
+  var raison=g('fRaison')||'Intervention',t=TECHS.filter(function(x){return x.nom===DEST})[0];
+  var notes=[g('fNotes'),'Envoyé par Mickael'+(SRC!=='Mickael'?' ('+SOURCES[SRC]+')':'')].filter(Boolean).join(' · ');
+  var nomVente=function(){if(!t)return '';var p=sansAcc(t.prenom).toUpperCase();var v=(D.techsVente||[]).filter(function(n){return sansAcc(n).toUpperCase().split(/\s+/)[0]===p})[0];
+    return v||(p+(t.nom.split(/\s+/)[1]?' '+sansAcc(t.nom.split(/\s+/)[1]).charAt(0).toUpperCase():''))};
+  return lot([{op:'lire',f:'ventes',plage:"'Interventions'!A14:A313"}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);
+    var i=r[0].v.findIndex(function(x){return !txt(x[0])});if(i<0&&r[0].v.length<300)i=r[0].v.length;if(i<0)throw new Error('Plus de ligne libre dans Interventions.');var l=14+i;
+    var ops=[{op:'ecrire',f:'ventes',plage:"'Interventions'!A"+l+":H"+l,valeurs:[[nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),raison,'À prévoir']]},
+             {op:'ecrire',f:'ventes',plage:"'Interventions'!N"+l,valeurs:[[notes]]}];
+    if(t){ops.push({op:'ecrire',f:'ventes',plage:"'Interventions'!Q"+l,valeurs:[[nomVente()]]});
+      ops.push({op:'ajouter',f:'rdv',onglet:'À prévoir tablette',ligne:['AP'+Date.now().toString(36),{$d:new Date().toISOString()},t.nom,nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),'Intervention – '+raison,g('fNotes'),'À faire','','','Mickael']})}
+    return lot(ops)
+  }).then(function(r){var e=r.filter(function(x){return x.erreur});if(e.length)throw new Error(e[0].erreur);
+    return t?'Envoyé à Andrea (Interventions à planifier) et sur la tablette de '+t.prenom+'.':'Envoyé à Andrea : l\'intervention est dans « À planifier ».'})}
 function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);
   box.innerHTML='<input type="date" class="pd" value="'+d.toISOString().slice(0,10)+'"><input type="time" class="ph" value="09:00">'+
     '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label><button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
