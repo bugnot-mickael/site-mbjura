@@ -320,12 +320,16 @@ function ouvertures(){
   var ouverts=jours.filter(function(j){return j.type&&j.techs.some(Boolean)});
   var dernier=null;R.slice(1).forEach(function(r){var d=enDate(r[0]);if(d&&d>=auj&&txt(r[1])&&r.slice(2).some(function(x){return txt(x)}))dernier=d});
   return {noms:noms,jours:jours,ouverts:ouverts,entretiens:ouverts.filter(function(j){return /entretien|tous/i.test(j.type)}).length,dernier:dernier}}
+function finJour(){return +plusJ(jour0(new Date()),1)}
+function estAPrendre(x){return x.statut==='À prendre'||!x.statut||(x.statut==='À rappeler'&&(!x.date||+x.date<finJour()))}
+function estPlusTard(x){return x.statut==='À rappeler'&&x.date&&+x.date>=finJour()}
+function rappelEtiq(x){return x.statut==='À rappeler'?'<span class="etiq" style="background:#fff4e5;color:#b25b00">🔔 rappel'+(x.date?' du '+dateCourte(x.date):'')+'</span>':''}
 function mesRdv(){return D.mesRdv.map(function(r,i){return {l:i+2,id:txt(r[0]),le:enDate(r[1]),client:txt(r[3]),adr:txt(r[4]),cp:txt(r[5]),ville:txt(r[6]),tel:r[7],mail:txt(r[8]),type:txt(r[9]),notes:txt(r[10]),statut:txt(r[11]),date:enDate(r[12]),par:txt(r[14])}}).filter(function(x){return x.client})}
 
 /* ---------- Affichage Bonjour ---------- */
 function afficherBonjour(){
   var A=aFaireAndrea(),T=aPlanifierTechs(),C=recapCA(),O=ouvertures(),R=mesRdv(),h='';
-  var aPrendre=R.filter(function(x){return x.statut==='À prendre'||!x.statut});
+  var aPrendre=R.filter(estAPrendre),plusTard=R.filter(estPlusTard);
   if(D.erreurs.length)h+='<div class="alerte">Certaines données n\'ont pas pu être lues : '+esc(D.erreurs.join(' · '))+'</div>';
   h+='<div class="grille">';
   // Résumé du jour
@@ -335,10 +339,11 @@ function afficherBonjour(){
   // Planning de la semaine
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
-  var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+
+  var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+
     '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
   var parSource={};aPrendre.forEach(function(x){var k=source(x.par);parSource[k]=(parSource[k]||0)+1});
   var src=Object.keys(parSource).map(function(k){return k+' : '+parSource[k]}).join(' · ');
+  if(plusTard.length)hr+='<div class="sous" style="margin-top:8px">🔔 '+plusTard.length+' prospect(s) à rappeler plus tard (prochain : '+esc(plusTard.sort(function(a,b){return a.date-b.date})[0].client)+' le '+dateCourte(plusTard[0].date)+')</div>';
   h+=carte('📞 RDV à prendre',aPrendre.length,(src?'<div class="sous" style="margin:4px 0 6px">Source : '+esc(src)+'</div>':'')+hr+'<div style="margin-top:8px"><button class="btn petit rouge" onclick="onglet(\'rdv\')">+ Nouveau / gérer</button></div>');
   // À prévoir Andrea
   var nA=A.demandes.length+A.installations.length+A.sansDate.length+A.aAppeler.length+A.taches.length,ha='';
@@ -437,11 +442,11 @@ function resumeJour(){
   var d1=+jour0(new Date()),d2=+plusJ(d1,1),d3=+plusJ(d1,2);
   var mien=A.evs.filter(function(e){return e.qui==='moi'}),auj=mien.filter(function(e){return e.d<d2&&e.f>d1}).sort(function(a,b){return a.d-b.d});
   var dem=mien.filter(function(e){return e.d<d3&&e.f>d2&&new Date(d2).getDay()!==0}).sort(function(a,b){return a.d-b.d});
-  var R=mesRdv(),nP=R.filter(function(x){return x.statut==='À prendre'||!x.statut}).length;
+  var R=mesRdv(),nP=R.filter(estAPrendre).length,nR=R.filter(function(x){return x.statut==='À rappeler'&&estAPrendre(x)}).length;
   var h='<div><span class="gros">'+(auj.length?auj.length+' rendez-vous aujourd\'hui':'Pas de rendez-vous aujourd\'hui')+'</span></div>';
   h+=auj.map(function(e){return '<div class="item"><div class="txt"><b>'+(e.j?'Journée':heure(e.d))+'</b> – '+esc(e.t)+(e.lieu?'<div class="sous">📍 <a target="_blank" href="https://maps.google.com/?q='+encodeURIComponent(e.lieu)+'">'+esc(e.lieu)+'</a></div>':'')+'</div></div>'}).join('');
   if(dem.length)h+='<div class="sous" style="margin-top:6px">Demain : '+dem.map(function(e){return (e.j?'journée':heure(e.d))+' '+esc(e.t)}).join(' · ')+'</div>';
-  h+='<div style="margin-top:8px">📞 <b>'+nP+'</b> rendez-vous à prendre</div>';
+  h+='<div style="margin-top:8px">📞 <b>'+nP+'</b> rendez-vous à prendre'+(nR?' dont <b>'+nR+'</b> 🔔 rappel(s) arrivé(s)':'')+'</div>';
   var A2=aFaireAndrea(),nA=A2.demandes.length+A2.installations.length+A2.sansDate.length+A2.aAppeler.length;
   h+='<div>👩‍💼 <b>'+nA+'</b> point(s) à prévoir chez Andrea</div>';
   if(AGMOI_KO)h+='<div class="alerte">Ton agenda privé n\'est pas encore relié.</div>';
@@ -450,7 +455,7 @@ function resumeJour(){
 function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=9?d:''}
 function boutonsAP(x){var n=telNum(x.tel);
   return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+
-    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
+    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
 
 /* ======================= Onglet Rendez-vous ======================= */
 var TYPE='Devis',SRC='Mickael',DEST=null,CHOIX_CLIENT=null,PROD={};
@@ -459,7 +464,7 @@ function afficherRdv(){
   var el=document.getElementById('rdv');
   if(D&&DEST===null){var c=TECHS.filter(function(t){return /^c[eé]dric/i.test(t.prenom)})[0]||TECHS[0];DEST=c?c.nom:'andrea'}
   if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
-  var R=mesRdv(),aP=R.filter(function(x){return x.statut==='À prendre'||!x.statut}),pris=R.filter(function(x){return x.statut==='Pris'}).sort(function(a,b){return (a.date||0)-(b.date||0)});
+  var R=mesRdv(),aP=R.filter(estAPrendre),tard=R.filter(estPlusTard).sort(function(a,b){return a.date-b.date}),pris=R.filter(function(x){return x.statut==='Pris'}).sort(function(a,b){return (a.date||0)-(b.date||0)});
   var h='<div class="grille">';
   var f='<div class="form'+(TYPE==='Perso'?' perso':'')+'" id="fForm"><div class="plein ac pro"><label>Client (tape le nom : je le cherche dans le fichier clients)</label><input id="fNom" autocomplete="off" oninput="chercher()" onkeydown="clavier(event)"><div class="sugg" id="sugg" hidden></div></div>'+
     '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','Intervention','Autre','Perso'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+(t==='Intervention'?'🔧 Intervention / SAV':t==='Perso'?'🏠 Perso':t)+'</button>'}).join('')+'</div></div>'+
@@ -478,15 +483,18 @@ function afficherRdv(){
     '<div class="pro"><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div class="pro"><label>E-mail</label><input id="fMail" type="email"></div>'+
     '<div class="plein pro" id="blocDate"'+(TYPE==='Intervention'?' hidden':'')+'><div id="sug" class="sugbox" hidden></div>'+
       '<label>Date du RDV (si tu la fixes maintenant, sinon il reste « à prendre »)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rDate" type="date" style="flex:1;min-width:140px" onchange="majBouton()"><input id="rHeure" type="time" value="09:00" style="width:110px">'+
-      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rAgenda" checked style="width:auto"> dans mon agenda</label></div></div>'+
+      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rAgenda" checked style="width:auto"> dans mon agenda</label></div>'+
+      '<label style="margin-top:10px">ou 🔔 Prospect à rappeler plus tard, le :</label><div class="types">'+rappelChoix().map(function(c){return '<button type="button" onclick="document.getElementById(\'rRappel\').value=\''+c[1]+'\';majBouton()">'+c[0]+'</button>'}).join('')+'</div>'+
+      '<input id="rRappel" type="date" style="margin-top:6px;max-width:200px" onchange="majBouton()"></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
   if(RAPIDE){el.innerHTML=h+'</div>';majBouton();chargerClients();return}
-  var ligne=function(x,actions){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
+  var ligne=function(x,actions){return '<div class="item"><div class="txt">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
-    '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
+    '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date&&x.statut==='Pris'?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
+  h+=carte('🔔 À rappeler plus tard',tard.length,tard.length?tard.map(function(x){return ligne(x,function(x){return '<div class="ap-bt"><button class="btn petit" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">Changer la date</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À prendre maintenant</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   el.innerHTML=h+'</div>';majBouton();
   chargerClients()}
@@ -509,7 +517,7 @@ function texteDest(){var seul=/^seul:/.test(DEST||'');
 function techDest(){var n=String(DEST||'').replace(/^seul:/,'');return TECHS.filter(function(x){return x.nom===n})[0]}
 function majBouton(){var b=document.getElementById('fOk');if(!b)return;
   if(TYPE==='Perso'){b.textContent='Ajouter à mon agenda (perso)';return}
-  if(TYPE!=='Intervention'){var rd=document.getElementById('rDate');b.textContent=rd&&rd.value?'Enregistrer le RDV':'Ajouter à mes RDV à prendre';return}
+  if(TYPE!=='Intervention'){var rd=document.getElementById('rDate'),rr=document.getElementById('rRappel');b.textContent=rd&&rd.value?'Enregistrer le RDV':rr&&rr.value?'🔔 Me le rappeler le '+jourCourt(new Date(rr.value+'T08:00:00')):'Ajouter à mes RDV à prendre';return}
   var t=techDest();b.textContent=!t?'Envoyer à Andrea':/^seul:/.test(DEST)?'Envoyer à '+t.prenom:'Envoyer à Andrea et '+t.prenom}
 function cocherProduit(b,t){PROD[t]=!PROD[t];b.classList.toggle('on',!!PROD[t]);b.textContent=(PROD[t]?'☑ ':'☐ ')+t}
 function choisirType(b,t){if(t){TYPE=t;var bi=document.getElementById('blocInterv');if(bi&&b.parentNode.parentNode.querySelector('label').textContent==='Pour'){bi.hidden=t!=='Intervention';
@@ -539,13 +547,14 @@ function enregistrerRdv(){
   var id='M'+Date.now().toString(36);
   var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE==='Devis'&&Object.keys(PROD).some(function(k){return PROD[k]})?'Devis – '+PRODUITS.filter(function(k){return PROD[k]}).join(', '):TYPE,g('fNotes'),'À prendre','','',SRC];
   var dj=g('rDate'),deb=dj?new Date(dj+'T'+(g('rHeure')||'09:00')+':00'):null;
-  if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}
+  var rap=!deb&&g('rRappel')?new Date(g('rRappel')+'T08:00:00'):null;
+  if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}else if(rap){ligne[11]='À rappeler';ligne[12]={$d:rap.toISOString()}}
   var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+3600000,lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
     description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
   Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev]).then(function(x){var r=x[0],e=x[1];
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));
-    msg(deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')):'Ajouté aux RDV à prendre.');
+    msg(rap?'🔔 Rappel noté pour le '+jourCourt(rap)+'.':deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')):'Ajouté aux RDV à prendre.');
     if(deb){delete AG[+lundi(deb)];AG15=null}PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
 // --- Suggestion (comme l'appli de Cédric) : sur les 15 prochains jours, les jours où j'ai déjà un RDV près de ce client
@@ -610,6 +619,18 @@ function envoyerIntervention(g,nom){
 function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);
   box.innerHTML='<input type="date" class="pd" value="'+d.toISOString().slice(0,10)+'"><input type="time" class="ph" value="09:00">'+
     '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label><button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
+function rappelChoix(){var a=jour0(new Date()),o=[],m0,iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
+  o.push(['Dans 1 semaine',iso(plusJ(a,7))]);o.push(['Dans 15 jours',iso(plusJ(a,15))]);o.push(['Dans 1 mois',iso(new Date(a.getFullYear(),a.getMonth()+1,a.getDate()))]);
+  var m=new Date(a.getFullYear(),a.getMonth()+1,m0=1);if(m.getMonth()===0||m.getMonth()===4)m=plusJ(m,1);while(m.getDay()===0||m.getDay()===6)m=plusJ(m,1);o.push(['Début '+MOIS[m.getMonth()].toLowerCase(),iso(m)]);
+  var m3=new Date(a.getFullYear(),a.getMonth()+3,1);o.push(['Dans 3 mois',iso(m3)]);return o}
+function ouvrirPlusTard(l,box){
+  box.innerHTML='<div style="width:100%"><div class="sous" style="margin-bottom:4px">🔔 Me le rappeler le :</div><div class="types">'+rappelChoix().map(function(c){return '<button type="button" onclick="this.parentNode.parentNode.querySelector(\'.rd\').value=\''+c[1]+'\'">'+c[0]+'</button>'}).join('')+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:6px;align-items:center"><input type="date" class="rd" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px"><button class="ap-fix" onclick="valPlusTard('+l+',this.parentNode.parentNode)">OK</button><button class="ap-sup" onclick="afficherRdv();if(!RAPIDE)afficherBonjour()">✕</button></div></div>'}
+function valPlusTard(l,box){var v=box.querySelector('.rd').value;if(!v){msg('Choisis une date.');return}
+  var d=new Date(v+'T08:00:00');
+  lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['À rappeler',{$d:d.toISOString()}]]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    D.mesRdv[l-2][11]='À rappeler';D.mesRdv[l-2][12]={$d:d.toISOString()};msg('🔔 Rappel le '+jourCourt(d)+' : il reviendra dans tes RDV à prendre ce jour-là.');
+    if(ONG==='rdv')afficherRdv();if(!RAPIDE){afficherBonjour();resumeJour()}}).catch(function(e){msg('Erreur : '+e.message)})}
 function valPris(l,box){
   var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
   if(!dj){msg('Choisis la date.');return}
