@@ -243,7 +243,7 @@ function onglet(o){ONG=o;document.querySelectorAll('nav button').forEach(functio
   if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis()}
 
 /* ======================= Chargement de la page Bonjour ======================= */
-var AGMOI_KO=false, D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE=ST.get('mickael_filtre')||'moi', CLIENTS=null;
+var AGMOI_KO=false, D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE='moi', CLIENTS=null;
 function charger(){
   document.getElementById('bonjour').innerHTML='<div class="vide">Chargement…</div>';
   var ops=[
@@ -416,7 +416,7 @@ function techDe(e){
   var m=(e.desc||'').match(/Technicien\s*:\s*([^\n]+)/);
   if(m){var n=sansAcc(m[1]).split(/\s+/)[0];for(var j=0;j<TECHS.length;j++)if(sansAcc(TECHS[j].prenom)===n)return TECHS[j].nom}
   return 'autre'}
-function filtrer(f){FILTRE=f;ST.set('mickael_filtre',f);dessinerPlanning()}
+function filtrer(f){FILTRE=f;dessinerPlanning()}
 function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);dessinerPlanning();chargerSemaine()}
 function dessinerPlanning(){
   var el=document.getElementById('planning');if(!el)return;
