@@ -91,6 +91,16 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .mini input{padding:6px;border:1px solid #ccc;border-radius:8px;font-size:14px}
 @media(max-width:560px){.form{grid-template-columns:1fr}.grille{grid-template-columns:1fr}.kpi .v{font-size:18px}}
+#fen{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:flex;align-items:flex-end;justify-content:center}
+.fen{background:#fff;border-radius:14px 14px 0 0;padding:16px;width:min(100%,760px);max-height:94vh;overflow:auto}
+.fen h3{margin:0 0 10px;color:var(--rouge)}
+#sPages canvas{width:100%;height:auto;display:block;margin-bottom:10px;box-shadow:0 2px 8px #0003;border-radius:4px}
+.chk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ligne);border-radius:10px;margin:8px 0;font-size:16px}
+.chk input{width:24px;height:24px;accent-color:var(--rouge)}
+.sig{position:relative;height:190px;border:2px dashed #ccc;border-radius:12px;background:#fff;touch-action:none;margin-top:6px}
+.sig canvas{position:absolute;inset:0;width:100%;height:100%}
+.sig span{position:absolute;left:14px;bottom:10px;color:#9a948d;font-size:15px;pointer-events:none}
+@media(min-width:760px){#fen{align-items:center}.fen{border-radius:14px}}
 #connexion[hidden]{display:none}
 #connexion{position:fixed;inset:0;background:var(--fond);display:flex;align-items:center;justify-content:center;z-index:20}
 #connexion .boite{background:#fff;border-radius:14px;padding:26px;width:min(92vw,380px);box-shadow:0 2px 10px rgba(0,0,0,.1)}
@@ -113,11 +123,13 @@ td.ouvert{color:var(--vert);font-weight:bold}
   <nav>
     <button class="on" data-o="bonjour" onclick="onglet('bonjour')">Bonjour</button>
     <button data-o="rdv" onclick="onglet('rdv')">Rendez-vous</button>
+    <button data-o="devis" onclick="onglet('devis')">Devis</button>
   </nav>
 </header>
 <main>
   <div id="bonjour"></div>
   <div id="rdv" style="display:none"></div>
+  <div id="devis" style="display:none"></div>
 </main>
 <div id="msg"></div>
 
@@ -128,6 +140,10 @@ var AGENDA_PLANNING = 'planning.mb39@gmail.com'; // agenda des RDV des technicie
 var AGENDA_MOI = 'mbenergiejura@gmail.com';      // mon agenda
 var COULEUR_MOI = '#B3121B';
 var ONGLET_RDV = 'À prévoir Mickael';
+var ONGLET_JOURNAL = 'Journal devis Mickael';
+var LIEN_CLAUDE = 'https://claude.ai/project/01a2612b-fd10-766b-bc58-3858bec7333e'; // projet Claude où envoyer la photo des notes
+var SIGNATURE_MAIL = 'Cordialement,\nMickael\nMB Énergie\n03.84.44.08.38';
+var SOURCES = {'Mickael':'Moi','Andrea':'Andrea','Magasin':'Demande au magasin','Telephone':'Téléphone','Site':'Site internet','Tablette':'Tablette'};
 var ENTETES_RDV = ['Id', 'Envoyé le', 'Pour', 'Client', 'Adresse', 'CP', 'Commune', 'Téléphone', 'E-mail', 'Type', 'Notes', 'Statut', 'Date RDV', 'Fait / retiré le', 'Par'];
 var MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 var MOIS_SAISON = ['Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Reprise'];
@@ -180,13 +196,14 @@ function sansAcc(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
 function tel(t){t=txt(t);return t?'<a href="tel:'+esc(t.replace(/[^\d+]/g,''))+'">'+esc(t)+'</a>':''}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display='none'},4000)}
 function carte(titre,n,corps,large,droite){return '<div class="carte'+(large?' large':'')+'"><h2>'+titre+(n!=null?' <span class="badge'+(n?'':' zero')+'">'+n+'</span>':'')+(droite?'<span class="droite">'+droite+'</span>':'')+'</h2><div class="corps">'+corps+'</div></div>'}
+function source(p){p=txt(p);return SOURCES[p]||p||'?'}
 function typeEtiq(t){t=txt(t);var c=/devis/i.test(t)?'devis':/visite/i.test(t)?'visite':/sav|dépann|panne/i.test(t)?'sav':'';return t?'<span class="etiq '+c+'">'+esc(t)+'</span>':''}
 
 /* ======================= Navigation ======================= */
 var ONG='bonjour';
 function onglet(o){ONG=o;document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.o===o)});
-  ['bonjour','rdv'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
-  if(o==='rdv')afficherRdv()}
+  ['bonjour','rdv','devis'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
+  if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis()}
 
 /* ======================= Chargement de la page Bonjour ======================= */
 var D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE=ST.get('mickael_filtre')||'moi', CLIENTS=null;
@@ -202,12 +219,16 @@ function charger(){
     {op:'lire',f:'rdv',plage:"'"+ONGLET_RDV+"'!A2:O1500"},
     {op:'lire',f:'ventes',plage:"'Récap'!A1:O40",affiche:true},
     {op:'lire',f:'ventes',plage:"'Interventions'!A14:Q313"}
-  ].concat(MOIS_SAISON.map(function(m){return {op:'lire',f:'ventes',plage:"'"+m+"'!A5:AB64"}}));
+  ].concat(MOIS_SAISON.map(function(m){return {op:'lire',f:'ventes',plage:"'"+m+"'!A5:AB64"}})).concat([
+    {op:'lire',f:'ventes',plage:"'Devis'!A8:X307"},
+    {op:'lire',f:'ventes',plage:"'Mail'!A1:B90",affiche:true},
+    {op:'lire',f:'rdv',plage:"'"+ONGLET_JOURNAL+"'!A2:E3000"}]);
   lot(ops).then(function(r){
     var errs=r.filter(function(x){return x.erreur}).map(function(x){return x.erreur});
     D={techs:val(r[0],[]),demandes:val(r[1],[]),props:val(r[2],[]),taches:val(r[3],[]),tablette:val(r[4],[]),ouv:val(r[5],[]),
        mesRdv:val(r[6],[]),recap:val(r[7],[]),interv:val(r[8],[]),mois:{},erreurs:errs};
     MOIS_SAISON.forEach(function(m,i){D.mois[m]=val(r[9+i],[])});
+    var k=9+MOIS_SAISON.length;D.devis=val(r[k],[]);D.mail=val(r[k+1],[]);D.journal=val(r[k+2],[]);
     TECHS=D.techs.filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
     afficherBonjour();chargerSemaine();
   }).catch(function(e){document.getElementById('bonjour').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
@@ -278,8 +299,8 @@ function afficherBonjour(){
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
   var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+
-    '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Envoyé par '+esc(x.par||'?')+(x.le?' le '+dateCourte(x.le):'')+'</div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
-  var parSource={};aPrendre.forEach(function(x){var k=x.par||'?';parSource[k]=(parSource[k]||0)+1});
+    '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
+  var parSource={};aPrendre.forEach(function(x){var k=source(x.par);parSource[k]=(parSource[k]||0)+1});
   var src=Object.keys(parSource).map(function(k){return k+' : '+parSource[k]}).join(' · ');
   h+=carte('📞 RDV à prendre',aPrendre.length,(src?'<div class="sous" style="margin:4px 0 6px">Source : '+esc(src)+'</div>':'')+hr+'<div style="margin-top:8px"><button class="btn petit rouge" onclick="onglet(\'rdv\')">+ Nouveau / gérer</button></div>');
   // À prévoir Andrea
@@ -393,7 +414,7 @@ function boutonsAP(x){var n=telNum(x.tel);
     '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
 
 /* ======================= Onglet Rendez-vous ======================= */
-var TYPE='Devis',CHOIX_CLIENT=null;
+var TYPE='Devis',SRC='Mickael',CHOIX_CLIENT=null;
 function afficherRdv(){
   var el=document.getElementById('rdv');
   if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
@@ -401,6 +422,7 @@ function afficherRdv(){
   var h='<div class="grille">';
   var f='<div class="form"><div class="plein ac"><label>Client (tape le nom : je le cherche dans le fichier clients)</label><input id="fNom" autocomplete="off" oninput="chercher()" onkeydown="clavier(event)"><div class="sugg" id="sugg" hidden></div></div>'+
     '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','SAV','Autre'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+t+'</button>'}).join('')+'</div></div>'+
+    '<div class="plein"><label>Source</label><div class="types" id="fSrc">'+['Mickael','Magasin','Telephone','Site'].map(function(t){return '<button type="button" class="'+(SRC===t?'on':'')+'" onclick="SRC=\''+t+'\';choisirType(this,null)">'+SOURCES[t]+'</button>'}).join('')+'</div></div>'+
     '<div class="plein"><label>Adresse</label><input id="fAdr"></div><div><label>Code postal</label><input id="fCp" inputmode="numeric"></div><div><label>Commune</label><input id="fVille"></div>'+
     '<div><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div><label>E-mail</label><input id="fMail" type="email"></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
@@ -408,13 +430,13 @@ function afficherRdv(){
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f);
   var ligne=function(x,actions){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
-    '<div class="sous">Par '+esc(x.par||'?')+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
+    '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   el.innerHTML=h+'</div>';
   if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     CLIENTS=val(r[0],[]).filter(function(c){return c[0]}).map(function(c){return {nom:c[0],adr:c[1],cp:c[2],ville:c[3],tel:c[4],mail:c[5],k:sansAcc(c[0])}})}).catch(function(){})}
-function choisirType(b,t){TYPE=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
+function choisirType(b,t){if(t)TYPE=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
 var SUGG=[],SEL=-1;
 function chercher(){
   var q=sansAcc(document.getElementById('fNom').value).trim(),s=document.getElementById('sugg');CHOIX_CLIENT=null;
@@ -435,7 +457,7 @@ function enregistrerRdv(){
   if(!nom){msg('Indique le nom du client.');return}
   var b=document.getElementById('fOk');b.disabled=true;b.textContent='Enregistrement…';
   var id='M'+Date.now().toString(36);
-  var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE,g('fNotes'),'À prendre','','','Mickael'];
+  var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE,g('fNotes'),'À prendre','','',SRC];
   lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');afficherRdv();afficherBonjour();resumeJour()
@@ -462,6 +484,141 @@ function statut(l,st){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]=v[0][0];D.mesRdv[l-2][12]=v[0][1];D.mesRdv[l-2][13]=v[0][2];msg('C\'est noté.');afficherRdv();afficherBonjour();resumeJour()
   }).catch(function(e){msg('Erreur : '+e.message)})}
+
+/* ======================= Onglet Devis ======================= */
+// Colonnes de l'onglet « Devis » (à partir de A) : 0 date · 1 client · 2 objet · 3 montant TTC · 4 statut · 5 e-mail · 9 1re relance · 10 2e relance
+// 11 converti le · 12 notes · 13 id PDF · 14 CP · 15 ville · 16 tél · 17 adresse · 20 n° · 21 relancer ? · 22 suivi
+function lesDevis(){return D.devis.map(function(r,i){return {l:8+i,date:enDate(r[0]),client:txt(r[1]),objet:txt(r[2]),ttc:nombre(r[3]),statut:txt(r[4]),mail:txt(r[5]),
+  r1:enDate(r[9]),r2:enDate(r[10]),notes:txt(r[12]),id:txt(r[13]),cp:txt(r[14]),ville:txt(r[15]),tel:r[16],adr:txt(r[17]),num:txt(r[20]),suivi:txt(r[22])}}).filter(function(d){return d.client})}
+function journal(num){return D.journal.filter(function(j){return txt(j[1])===num}).map(function(j){return {le:enDate(j[0]),action:txt(j[3]),detail:txt(j[4])}})}
+function noter(d,action,detail){var ligne=[{$d:new Date().toISOString()},d.num,d.client,action,detail||''];D.journal.push(ligne);
+  return {op:'ajouter',f:'rdv',onglet:ONGLET_JOURNAL,entetes:['Le','N° devis','Client','Action','Détail'],ligne:ligne}}
+function texteMail(label){for(var i=0;i<D.mail.length;i++)if(txt(D.mail[i][0])===label)return txt(D.mail[i][1]);return ''}
+function afficherDevis(){
+  var el=document.getElementById('devis');if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
+  var tous=lesDevis(),acceptes={};tous.forEach(function(d){if(/accept/i.test(d.statut)&&d.num)acceptes[d.num]=1});
+  var enCours=tous.filter(function(d){return !/accept|refus/i.test(d.statut)&&!acceptes[d.num]&&!/sign[ée]/i.test(d.client)});
+  var grp={},ordre=[];enCours.forEach(function(d){var k=sansAcc(d.client).split(/\s+/).sort().join(' ')+'|'+(d.mail||d.cp);if(!grp[k]){grp[k]=[];ordre.push(k)}grp[k].push(d)});
+  ordre.sort(function(a,b){return (Math.max.apply(null,grp[b].map(function(d){return +d.date||0})))-(Math.max.apply(null,grp[a].map(function(d){return +d.date||0})))});
+  var h='<div class="grille">';
+  h+=carte('📷 Nouveau devis',null,'<p style="margin:4px 0 10px">Prends tes notes en photo et envoie-les à Claude, comme d\'habitude. Le devis PDF est enregistré dans Drive et apparaît tout seul ici, dans « Devis en cours ».</p>'+
+    '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:16px;padding:12px 18px" href="'+LIEN_CLAUDE+'" target="_blank">📷 Faire un devis avec Claude</a>');
+  // devis validés ce mois-ci (onglet du mois du tableau des ventes)
+  var m=MOIS[new Date().getMonth()],ventes=(D.mois[m]||[]).filter(function(r){var c=txt(r[2]);return c&&c!=='TOTAL'});
+  var tHT=0,tM=0;ventes.forEach(function(r){tHT+=nombre(r[10]);tM+=nombre(r[16])});
+  var hv=ventes.length?'<div class="kpis"><div class="kpi"><div class="l">CA HT</div><div class="v">'+euros(tHT)+'</div></div><div class="kpi"><div class="l">Marge brute</div><div class="v">'+euros(tM)+'</div><div class="d">'+(tHT?Math.round(tM/tHT*1000)/10:0)+' %</div></div></div>'+
+    '<table><tr><th>Client</th><th>Poêle</th><th style="text-align:right">HT</th><th style="text-align:right">Marge</th></tr>'+ventes.map(function(r){return '<tr><td>'+esc(txt(r[2]))+'<div class="sous">'+dateCourte(enDate(r[0]))+'</div></td><td>'+esc(txt(r[3]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[10]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[16]))+'<div class="sous">'+esc(txt(r[17]))+'</div></td></tr>'}).join('')+'</table>'
+    :'<div class="vide">Aucun devis validé ce mois-ci.</div>';
+  h+=carte('✅ Devis validés en '+m.toLowerCase(),ventes.length,hv);
+  // devis en cours
+  var hc=ordre.length?ordre.map(function(k){var g=grp[k],c=g[0],n=telNum(g.map(function(d){return d.tel}).filter(Boolean)[0]);
+    return '<div class="item"><div class="txt"><b>'+esc(c.client)+'</b> '+esc(c.cp+' '+c.ville)+'<div class="sous">'+(n?tel(n):'pas de n°')+(c.mail?' · '+esc(c.mail):' · pas d\'e-mail')+'</div>'+
+      g.map(function(d){var J=journal(d.num),age=d.date?Math.round((jour0(new Date())-jour0(d.date))/864e5):null;
+        return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC<div class="sous">'+esc(d.objet||'')+'</div>'+
+          '<div class="sous">Devis du '+dateCourte(d.date)+(age!=null?' ('+age+' j)':'')+(d.r1?' · 1re relance '+dateCourte(d.r1):'')+(d.r2?' · 2e relance '+dateCourte(d.r2):'')+'</div>'+
+          J.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
+          '<div class="ap-bt">'+(d.id?'<a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+esc(d.id)+'/view">📄 Ouvrir</a><button class="ap-fix" onclick="signer('+d.l+')">✍️ Faire signer</button>':'')+
+          '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button><button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'relance\')">🔁 Relancer</button></div></div>'}).join('')+
+      '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+'</div></div></div>'}).join(''):'<div class="vide">Aucun devis en cours.</div>';
+  h+=carte('📋 Devis en cours',ordre.length,hc,true);
+  el.innerHTML=h+'</div>'}
+function devisLigne(l){return lesDevis().filter(function(d){return d.l===l})[0]}
+
+/* ---------- Mail (envoi du devis, relance, devis signé) ---------- */
+function fenetre(titre,corps){fermer();var f=document.createElement('div');f.id='fen';f.onclick=function(e){if(e.target===f)fermer()};
+  f.innerHTML='<div class="fen"><h3>'+titre+'<button class="ap-sup" style="float:right" onclick="fermer()">✕</button></h3><div id="fenCorps">'+corps+'</div></div>';document.body.appendChild(f)}
+function fermer(){var f=document.getElementById('fen');if(f)f.remove()}
+function composer(l,genre,pjSigne){
+  var d=devisLigne(l),objet,texte,r2=genre==='relance'&&d.r1;
+  var nom=d.client.split(/\s+/)[0];
+  if(genre==='relance'){objet=texteMail(r2?'Objet — 2e relance devis':'Objet — relance devis')||'Votre devis MB énergie';
+    texte=(texteMail(r2?'Message — 2e relance devis':'Message — relance devis')||'Bonjour Monsieur/Madame {client},\n\nAvez-vous pu consulter notre devis ?').replace(/\{client\}/g,nom).replace(/\{poele\}/g,d.objet||'votre projet de chauffage')}
+  else if(genre==='signe'){objet='Votre devis signé '+d.num+' – MB Énergie';texte='Bonjour Monsieur/Madame '+nom+',\n\nVeuillez trouver ci-joint votre devis '+d.num+' signé. Merci pour votre confiance !\n\nNous revenons vers vous pour fixer la date d\'installation.\n\n'+SIGNATURE_MAIL}
+  else{objet='Votre devis '+d.num+' – MB Énergie';texte='Bonjour Monsieur/Madame '+nom+',\n\nVeuillez trouver ci-joint votre devis '+d.num+(d.objet?' pour '+d.objet:'')+'.\n\nNous restons à votre disposition pour toute question.\n\n'+SIGNATURE_MAIL}
+  fenetre(genre==='relance'?(r2?'🔁 2e relance':'🔁 Relance')+' – '+esc(d.client):'✉️ Envoyer le devis'+(genre==='signe'?' signé':'')+' – '+esc(d.client),
+    '<div class="form"><div class="plein"><label>À</label><input id="mA" type="email" value="'+esc(d.mail)+'"></div><div class="plein"><label>Objet</label><input id="mO" value="'+esc(objet)+'"></div>'+
+    '<div class="plein"><label>Message</label><textarea id="mT" rows="10">'+esc(texte)+'</textarea></div>'+
+    ((pjSigne||d.id)?'<div class="plein"><label style="font-size:14px;color:#222"><input type="checkbox" id="mP" '+(genre==='relance'?'':'checked')+' style="width:auto"> Joindre le PDF du devis'+(pjSigne?' signé':'')+'</label></div>':'')+
+    '<div class="plein"><button class="btn rouge" id="mGo" onclick="envoyerMail('+l+',\''+genre+'\',\''+esc(pjSigne||d.id)+'\')">Envoyer</button></div></div>')}
+function envoyerMail(l,genre,pj){
+  var d=devisLigne(l),a=document.getElementById('mA').value.trim(),b=document.getElementById('mGo');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)){msg('Adresse mail invalide.');return}
+  b.disabled=true;b.textContent='Envoi…';
+  var joint=document.getElementById('mP')&&document.getElementById('mP').checked;
+  var ops=[{op:'mail',a:a,objet:document.getElementById('mO').value,texte:document.getElementById('mT').value,pj:joint&&pj?[pj]:[]}];
+  if(genre==='relance'){var c=d.r1?'K':'J';ops.push({op:'ecrire',f:'ventes',plage:"'Devis'!"+c+l,valeurs:[[{$d:new Date().toISOString()}]]})}
+  ops.push(noter(d,genre==='relance'?(d.r1?'2e relance par mail':'Relance par mail'):genre==='signe'?'Devis signé envoyé par mail':'Envoyé par mail',a));
+  lot(ops).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    if(genre==='relance'){var k=d.r1?10:9;D.devis[l-8][k]={$d:new Date().toISOString()}}
+    fermer();msg('Mail envoyé à '+a+'.');afficherDevis()
+  }).catch(function(e){b.disabled=false;b.textContent='Envoyer';msg('Erreur : '+e.message)})}
+
+/* ---------- Signature du devis sur l'écran ---------- */
+// Cadre « Bon pour commande » du modèle MB Énergie (points PDF, origine en bas à gauche) — même réglage que la page Signature devis
+var BOX={oui1:[109.4,77.4],oui2:[125.5,64.9],date:[30.6,43.0],sig:[81.7,39.4,175.1,60.7],mention:[13.9,31.5]};
+var SIG={};
+function charge(src){return new Promise(function(ok,ko){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+function libsPdf(){if(window.PDFLib&&window.pdfjsLib)return Promise.resolve();
+  return Promise.all([charge('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'),charge('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js')]).then(function(){
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'})}
+function b64(u8){var s='',n=0x8000;for(var i=0;i<u8.length;i+=n)s+=String.fromCharCode.apply(null,u8.subarray(i,i+n));return btoa(s)}
+function deB64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function aujFr(){return new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function signer(l){
+  var d=devisLigne(l);SIG={l:l,d:d,src:null,signe:false,lieu:d.ville?'client':'magasin'};
+  fenetre('✍️ Signature – '+esc(d.client)+' · '+esc(d.num),'<div class="vide">Chargement du devis…</div>');
+  Promise.all([libsPdf(),lot([{op:'fichierLire',id:d.id}])]).then(function(x){var r=x[1][0];if(r.erreur)throw new Error(r.erreur);
+    SIG.src=deB64(r.v.b64);SIG.nom=r.v.nom.replace(/\.pdf$/i,'');SIG.dossier=r.v.dossier;formSignature()
+  }).catch(function(e){document.getElementById('fenCorps').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
+function formSignature(){
+  var d=SIG.d;
+  document.getElementById('fenCorps').innerHTML='<div id="sPages"></div>'+
+    '<label class="chk"><input type="checkbox" id="c1" onchange="okSig()"> Bon pour commande</label><label class="chk"><input type="checkbox" id="c2" onchange="okSig()"> J\'ai lu et j\'accepte les CGV</label>'+
+    '<div class="sous" style="margin-top:8px">Fait à</div><div class="types" id="sLieu">'+(d.ville?'<button type="button" data-l="client">'+esc(d.ville)+'</button>':'')+'<button type="button" data-l="magasin">Bletterans (magasin)</button><button type="button" data-l="autre">Autre</button></div>'+
+    '<input id="sAutre" placeholder="Lieu" style="display:none;margin-top:6px;width:100%;padding:9px;border:1px solid #ccc;border-radius:8px" oninput="okSig()">'+
+    '<div class="sous" style="margin-top:8px">Le</div><input id="sDate" value="'+aujFr()+'" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px" oninput="okSig()">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b>Signature du client</b><button class="btn petit" onclick="effacer()">Effacer</button></div>'+
+    '<div class="sig"><canvas id="cv"></canvas><span id="hint">Le client signe ici avec le doigt</span></div>'+
+    '<div class="ap-bt"><button class="ap-fix" id="sGo" disabled onclick="poserSignature()">Signer le devis</button><span class="sous" id="sMsg"></span></div>';
+  document.querySelectorAll('#sLieu button').forEach(function(b){b.onclick=function(){SIG.lieu=b.dataset.l;document.querySelectorAll('#sLieu button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('sAutre').style.display=SIG.lieu==='autre'?'':'none';okSig()};b.classList.toggle('on',b.dataset.l===SIG.lieu)});
+  pdfjsLib.getDocument({data:SIG.src.slice(0)}).promise.then(function(doc){var box=document.getElementById('sPages'),i=1;
+    (function page(){if(i>doc.numPages)return;doc.getPage(i++).then(function(pg){var vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;box.appendChild(c);pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(page)})})()});
+  var cv=document.getElementById('cv'),cx=cv.getContext('2d'),trace=false;
+  SIG.taille=function(){var r=cv.getBoundingClientRect(),k=window.devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0);cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1c2a80';SIG.signe=false;SIG.b=[1e9,1e9,-1e9,-1e9];document.getElementById('hint').hidden=false;okSig()};
+  setTimeout(SIG.taille,30);
+  var pos=function(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]},grow=function(p){SIG.b=[Math.min(SIG.b[0],p[0]),Math.min(SIG.b[1],p[1]),Math.max(SIG.b[2],p[0]),Math.max(SIG.b[3],p[1])]};
+  cv.onpointerdown=function(e){trace=true;cv.setPointerCapture(e.pointerId);var p=pos(e);cx.beginPath();cx.moveTo(p[0],p[1]);grow(p)};
+  cv.onpointermove=function(e){if(!trace)return;var p=pos(e);cx.lineTo(p[0],p[1]);cx.stroke();grow(p);if(!SIG.signe){SIG.signe=true;document.getElementById('hint').hidden=true;okSig()}};
+  cv.onpointerup=cv.onpointercancel=function(){trace=false}}
+function effacer(){SIG.taille()}
+function lieuSig(){return SIG.lieu==='client'?SIG.d.ville:SIG.lieu==='magasin'?'Bletterans':(document.getElementById('sAutre').value||'').trim()}
+function okSig(){var m=[];if(!document.getElementById('c1').checked)m.push('« Bon pour commande »');if(!document.getElementById('c2').checked)m.push('les CGV');if(!lieuSig())m.push('le lieu');if(!SIG.signe)m.push('la signature');
+  document.getElementById('sGo').disabled=!!m.length;document.getElementById('sMsg').textContent=m.length?'Il manque : '+m.join(', '):'Prêt à signer.'}
+function poserSignature(){
+  var b=document.getElementById('sGo');b.disabled=true;document.getElementById('sMsg').textContent='Signature en cours…';
+  var P=PDFLib,cv=document.getElementById('cv'),k=window.devicePixelRatio||1,p=6;
+  var x=Math.max(0,(SIG.b[0]-p)*k),y=Math.max(0,(SIG.b[1]-p)*k),w=Math.min(cv.width-x,(SIG.b[2]-SIG.b[0]+2*p)*k),h=Math.min(cv.height-y,(SIG.b[3]-SIG.b[1]+2*p)*k);
+  var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv,x,y,w,h,0,0,w,h);
+  var lieu=lieuSig(),dt=document.getElementById('sDate').value.trim(),heure=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),out;
+  P.PDFDocument.load(SIG.src).then(function(doc){var pg=doc.getPage(0);
+    return Promise.all([doc.embedFont(P.StandardFonts.HelveticaBold),doc.embedFont(P.StandardFonts.Helvetica),doc.embedPng(c.toDataURL('image/png'))]).then(function(f){
+      var bleu=P.rgb(.11,.16,.5);
+      pg.drawText('Oui',{x:BOX.oui1[0],y:BOX.oui1[1],size:9,font:f[0],color:bleu});pg.drawText('Oui',{x:BOX.oui2[0],y:BOX.oui2[1],size:9,font:f[0],color:bleu});
+      pg.drawText(dt,{x:BOX.date[0],y:BOX.date[1],size:8.5,font:f[1],color:bleu});
+      var lx='Fait à '+lieu,ls=8;while(ls>5&&f[1].widthOfTextAtSize(lx,ls)>66)ls-=.25;pg.drawText(lx,{x:13.9,y:52,size:ls,font:f[1],color:bleu});
+      var s=BOX.sig,bw=s[2]-s[0],bh=s[3]-s[1],r=Math.min(bw/w,bh/h);pg.drawImage(f[2],{x:s[0]+(bw-w*r)/2,y:s[1]+(bh-h*r)/2,width:w*r,height:h*r});
+      pg.drawText('Signé sur écran à '+lieu+' le '+aujFr()+' à '+heure,{x:BOX.mention[0],y:BOX.mention[1],size:5,font:f[1],color:P.rgb(.45,.45,.45)});
+      return doc.save()})
+  }).then(function(o){out=o;document.getElementById('sMsg').textContent='Enregistrement dans Drive…';
+    return lot([{op:'fichierCreer',dossier:SIG.dossier,nom:SIG.nom+' signé.pdf',b64:b64(out)}])
+  }).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);var id=r[0].v,d=SIG.d;
+    lot([noter(d,'Signé par le client',id)]).catch(function(){});
+    var url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+    document.getElementById('fenCorps').innerHTML='<div class="resume"><span class="gros">✅ Devis signé</span><br>'+esc(d.num)+' signé à '+esc(lieu)+' le '+aujFr()+' à '+heure+'. Le PDF signé est enregistré dans Drive, à côté du devis.</div>'+
+      '<div class="ap-bt"><button class="ap-fix" onclick="composer('+d.l+',\'signe\',\''+id+'\')">✉️ Envoyer au client</button><a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+id+'/view">📄 Voir dans Drive</a><a class="btn" style="background:#eee;color:#222" download="'+esc(SIG.nom)+' signé.pdf" href="'+url+'">⬇️ Télécharger</a></div>'+
+      '<div class="alerte">Pense à passer le devis en « Accepté » (Bonjour Andrea → Ventes) pour créer la vente.</div>';
+    afficherDevis()
+  }).catch(function(e){b.disabled=false;document.getElementById('sMsg').textContent='Erreur : '+e.message})}
 
 /* ======================= Démarrage ======================= */
 document.getElementById('date').textContent=jourLong(new Date())+' '+new Date().getFullYear();
