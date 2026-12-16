@@ -87,6 +87,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 <div id="p-fic" class="sugg" hidden><input id="qc" placeholder="Tapez le début du nom…" autocomplete="off"><ul id="lc" hidden></ul></div>
 <p id="p-new" class="note" hidden>Remplissez les champs ci-dessous à la main.</p>
 <div class="grid">
+<div id="alerte" hidden style="grid-column:1/-1;background:#fff7ed;border:2px solid #c2410c;border-radius:12px;padding:10px 12px;color:#7c2d12;line-height:1.4"></div>
 <div><label for="c_nom">Nom du client</label><input id="c_nom"></div>
 <div><label for="c_tel">Téléphone</label><input id="c_tel" inputmode="tel"></div>
 <div><label for="c_adr">Adresse</label><input id="c_adr"></div>
@@ -310,7 +311,8 @@ cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pos(e);cx.li
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>drawing=false));
 $('#clr').addEventListener('click',sizeCv);
 F.forEach(f=>$('#c_'+f).addEventListener('input',check));
-function check(){const miss=[];if(!$('#c_nom').value.trim())miss.push('le client');if(!lines.length)miss.push('au moins une ligne');if(!signed&&mode==='F')miss.push('la signature');$('#go').disabled=!!miss.length;$('#msg').textContent=miss.length?'Il manque : '+miss.join(', ')+'.':'Prêt : '+curNum()+' · '+eur(totals().ttc)}
+function alerteFac(){const n=norm($('#c_nom').value).trim(),a=n?(DATA.alertes||[]).find(x=>norm(x.nom).trim()===n):null,b=$('#alerte');if(!b)return;if(!a){b.hidden=true;return}b.hidden=false;b.innerHTML='<b>⚠️ Client à surveiller'+(a.motif?' – '+esc(a.motif):'')+'</b><br>'+esc(a.message||'Contacter le secrétariat.')}
+function check(){alerteFac();const miss=[];if(!$('#c_nom').value.trim())miss.push('le client');if(!lines.length)miss.push('au moins une ligne');if(!signed&&mode==='F')miss.push('la signature');$('#go').disabled=!!miss.length;$('#msg').textContent=miss.length?'Il manque : '+miss.join(', ')+'.':'Prêt : '+curNum()+' · '+eur(totals().ttc)}
 // PDF
 function pdf(f){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;const d=new J({unit:'mm',format:'a4'});const R=[179,18,27];
  d.addImage(LOGO,'JPEG',12,10,88,27);d.setFont('helvetica','bold');d.setFontSize(12);d.text('EURL MB ENERGIE',150,14,{align:'center'});

@@ -28,6 +28,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 .dot{width:12px;height:12px;border-radius:50%;background:#999;flex:none}.dot.on{background:var(--ok)}.dot.off{background:var(--warn)}
 .ghost{background:var(--bg);border:1.5px solid var(--line)}
 .att{background:var(--warn)!important;color:#fff;border-color:var(--warn)!important}
+#alerte{background:#fee2e2;border:2px solid #b91c1c;border-radius:12px;padding:10px 12px;margin:8px 0;color:#7f1d1d;line-height:1.4}#alerte button{margin-top:8px;width:auto;padding:8px 14px;background:#fff;color:#b91c1c;border:1.5px solid #b91c1c}
 .sugg{position:relative}.sugg ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;max-height:340px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow:auto}
 .sugg li{padding:11px 12px;border-radius:8px;cursor:pointer}.sugg li:hover,.sugg li.act{background:var(--redl)}.sugg li small{color:var(--mut);display:block;font-size:14px}
 .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;margin-bottom:12px}
@@ -75,6 +76,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 <div class="tabs"><button data-t="fic" class="on">Fichier client</button><button data-t="new">Nouveau client</button></div>
 <div id="p-fic" class="sugg"><input id="qc" placeholder="Début du nom ou code postal…" autocomplete="off"><ul id="lc" hidden></ul></div>
 <p class="note" id="nbCli"></p>
+<div id="alerte" hidden></div>
 <div class="grid">
 <div><label for="c_nom">Nom du client</label><input id="c_nom"></div>
 <div><label for="c_tel">Téléphone</label><input id="c_tel" inputmode="tel"></div>
@@ -170,11 +172,20 @@ $('#mins').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function drawJour(){const L=evJour().sort((a,b)=>(a.h||'').localeCompare(b.h||''));
  $('#jour').innerHTML=L.length?L.map(e=>'<div class="ev'+(SES&&e.tech===SES.tech?' moi':'')+'">'+esc((e.h?e.h+(e.f?'–'+e.f:''):'Journée')+' · '+e.t)+'<small>'+esc(e.tech||'')+'</small></div>').join(''):'<p class="note">Rien dans le planning ce jour-là (selon la dernière mise à jour).</p>'}
 const heure=()=>heureH==null?'':String(heureH).padStart(2,'0')+':'+mins;
-function check(){const sd=$('#sansDate').checked;$('#secDate').style.opacity=sd?.35:1;$('#go').textContent=sd?'Enregistrer à prévoir (sans date)':'Enregistrer le RDV';
+function check0(){const sd=$('#sansDate').checked;$('#secDate').style.opacity=sd?.35:1;$('#go').textContent=sd?'Enregistrer à prévoir (sans date)':'Enregistrer le RDV';
  if(sd){const ok=!!$('#c_nom').value.trim();$('#go').disabled=!ok;$('#msg').innerHTML=ok?'Le client ira dans « À prévoir » : pensez à fixer la date.':'Il manque : le client.';return}
  const miss=[];if(!$('#c_nom').value.trim())miss.push('le client');if(!jour)miss.push('la date');if(heureH==null)miss.push("l'heure");
  $('#go').disabled=!!miss.length;const conflit=heureH!=null&&pris(heureH,mins);
  $('#msg').innerHTML=miss.length?'Il manque : '+miss.join(', ')+'.':esc(frJ(jour)+' à '+heure().replace(':',' h '))+(conflit?' · <b style="color:var(--warn)">déjà un RDV à cette heure</b>':'')}
+// --- clients à surveiller (onglet du tableau des ventes, tenu par Andrea) : RDV bloqué, sauf « Forcer » (mail à Andrea)
+let forceNom='';
+function alerteDe(){const n=norm($('#c_nom').value).trim();if(!n)return null;return (DATA.alertes||[]).find(a=>norm(a.nom).trim()===n)||null}
+function drawAlerte(){const a=alerteDe(),box=$('#alerte');if(!a){box.hidden=true;return null}box.hidden=false;const f=forceNom===norm(a.nom).trim();
+ box.innerHTML='<b>⛔ Client à surveiller'+(a.motif?' – '+esc(a.motif):'')+'</b><br>'+esc(a.message||'Contacter le secrétariat.')+(f?'<br><small><b>Rendez-vous forcé</b> : Andrea sera prévenue par mail.</small>':'<br><button type="button" id="btnForce">Forcer le rendez-vous</button>');return a}
+function check(){check0();const a=drawAlerte();if(a&&forceNom!==norm(a.nom).trim()){$('#go').disabled=true;$('#msg').innerHTML='<b style="color:#b91c1c">⛔ Rendez-vous bloqué : '+esc(a.message||'contacter le secrétariat')+'</b>'}}
+document.addEventListener('click',e=>{if(!e.target.closest('#btnForce'))return;const a=alerteDe();if(!a)return;
+ if(confirm('Forcer le rendez-vous pour '+a.nom+' ?\nAndrea recevra un mail.')){forceNom=norm(a.nom).trim();check()}});
+const forcage=()=>{const a=alerteDe();return a&&forceNom===norm(a.nom).trim()?{nom:a.nom,motif:a.motif||'',message:a.message||''}:null};
 // --- suggestion : les 2 jours (15 prochains jours) où le technicien a déjà un rendez-vous le plus près de ce client
 const GEO=store.get('mbr_geo',{});
 async function geo(cp,ville){const k=cp?'cp'+cp:'v'+norm(ville);if(k in GEO)return GEO[k];if(!navigator.onLine)return undefined;
@@ -222,20 +233,20 @@ async function suggerer(){const box=$('#sug'),n=++sugN,cp=$('#c_cp').value.trim(
 $('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;jour=b.dataset.j;drawDays();drawHours();drawJour();check()});
 // --- enregistrement (boîte d'envoi)
 async function enregistrer(){const c=F.map(k=>$('#c_'+k).value.trim()),h=heure();
- if($('#sansDate').checked){const it={id:apEdit||'A'+Date.now().toString(36),c,type,notes:$('#notes').value.trim(),cree:Date.now()};{const av=aPrevoir.find(x=>x.id===it.id);if(av&&av.srv){it.srv=true;it.cree=av.cree}}
+ if($('#sansDate').checked){const it={id:apEdit||'A'+Date.now().toString(36),c,type,notes:$('#notes').value.trim(),cree:Date.now(),forcage:forcage()};{const av=aPrevoir.find(x=>x.id===it.id);if(av&&av.srv){it.srv=true;it.cree=av.cree}}
   aPrevoir=aPrevoir.filter(x=>x.id!==it.id);aPrevoir.unshift(it);store.set('mbr_aprevoir',aPrevoir);apEdit=null;
   $('#doneT').textContent='Client mis « À prévoir »';$('#doneTxt').textContent=c[0]+' · '+type+'. Il reste dans la liste « À prévoir » jusqu\'à ce que vous fixiez la date.';
   $('#doneBox').hidden=false;$('#go').disabled=true;drawAP();majSync();envoyer();$('#doneBox').scrollIntoView({behavior:'smooth'});return}
  if(heureH!=null&&pris(heureH,mins)&&!confirm('Il y a déjà un rendez-vous à cette heure-là. Enregistrer quand même ?'))return;
  const r={id:'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:jour,heure:h,type,c,notes:$('#notes').value.trim(),mail:$('#mail').checked&&!!c[5],cree:Date.now(),
-  titre:[c[0],c[3],type].filter(Boolean).join(' – '),env:false};
+  titre:[c[0],c[3],type].filter(Boolean).join(' – '),env:false,forcage:forcage()};
  liste.unshift(r);liste=liste.slice(0,80);store.set('mbr_liste',liste);
  if(apEdit){apSignaler(aPrevoir.find(x=>x.id===apEdit),'Fait');aPrevoir=aPrevoir.filter(x=>x.id!==apEdit);store.set('mbr_aprevoir',aPrevoir);apEdit=null;drawAP();majSync()}
  $('#doneT').textContent='Rendez-vous enregistré';
  $('#doneTxt').textContent=c[0]+' · '+frJ(jour)+' à '+h.replace(':',' h ')+' · '+type+'. '+(navigator.onLine?'Envoi en cours…':'Pas de réseau : il partira tout seul dès que la tablette retrouve du réseau.');
  $('#doneBox').hidden=false;$('#go').disabled=true;drawListe();drawDays();drawHours();drawJour();majSync();envoyer();$('#doneBox').scrollIntoView({behavior:'smooth'})}
 $('#go').addEventListener('click',enregistrer);
-$('#nouv').addEventListener('click',()=>{apEdit=null;$('#sansDate').checked=false;fill(null);$('#notes').value='';heureH=null;mins='00';$('#doneBox').hidden=true;drawHours();check();window.scrollTo({top:0,behavior:'smooth'})});
+$('#nouv').addEventListener('click',()=>{apEdit=null;forceNom='';$('#sansDate').checked=false;fill(null);$('#notes').value='';heureH=null;mins='00';$('#doneBox').hidden=true;drawHours();check();window.scrollTo({top:0,behavior:'smooth'})});
 function telUn(t){t=String(t||'');const m=t.match(/(?:\+33\s*\(?0?\)?|0)\s*[1-9](?:[\s.\-\/]*\d{2}){4}/);if(m)return m[0].replace(/[^\d+]/g,'');let d=t.replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=10&&d.length<=12?d:''}
 function telAP(t,a){let d=telUn(t);if(!d&&a){const n=norm(a.c[0]||'').trim(),cp=String(a.c[2]||'');const k=(DATA.clients||[]).find(c=>norm(c[0]||'').trim()===n&&(!cp||String(c[2]||'')===cp))||(DATA.clients||[]).find(c=>norm(c[0]||'').trim()===n);if(k)d=telUn(k[4])}return d}
 function drawAP(){$('#secAP').hidden=!aPrevoir.length;$('#nbAP').textContent=aPrevoir.length?'('+aPrevoir.length+')':'';
@@ -249,7 +260,7 @@ function drawListe(){$('#liste').innerHTML=liste.length?liste.slice(0,30).map(r=
 const appel=q=>fetch(API,{method:'POST',body:JSON.stringify(q)}).then(r=>r.json());
 let enCours=false;
 async function envoyer(){if(enCours||!SES||!navigator.onLine)return;enCours=true;let err='',ok=0;
- try{for(const a of aPrevoir.filter(x=>!x.srv)){try{const x=await appel({action:'apAjout',token:SES.token,item:{id:a.id,c:a.c,type:a.type,notes:a.notes,cree:a.cree}});if(!x.ok)break;a.srv=true;a.par=a.par||'Tablette';store.set('mbr_aprevoir',aPrevoir)}catch(e){break}}
+ try{for(const a of aPrevoir.filter(x=>!x.srv)){try{const x=await appel({action:'apAjout',token:SES.token,item:{id:a.id,c:a.c,type:a.type,notes:a.notes,cree:a.cree,forcage:a.forcage||null}});if(!x.ok)break;a.srv=true;a.par=a.par||'Tablette';store.set('mbr_aprevoir',aPrevoir)}catch(e){break}}
  while(apFile.length){try{const x=await appel({action:'apStatut',token:SES.token,id:apFile[0].id,statut:apFile[0].statut});if(!x.ok)break;apFile.shift();store.set('mbr_ap_file',apFile)}catch(e){break}}
  for(const r of liste.filter(x=>!x.env).reverse()){try{const x=await appel({action:'rdv',token:SES.token,rdv:r});
   if(x.ok){r.env=true;r.mailOk=!!x.mail;ok++;store.set('mbr_liste',liste)}else if(x.erreur==='session'){err='code à ressaisir';deconnecter(true);break}else{err=x.message||x.erreur;break}}catch(e){err='réseau';break}}}

@@ -1,5 +1,5 @@
 // Facturier MB Énergie – fonctionnement sans réseau
-const V='facturier-v4';
+const V='facturier-v5';
 const FICHIERS=['./','./index.html','./manifest.webmanifest','./icone-192.png','./icone-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(FICHIERS.map(u=>c.add(new Request(u,{mode:u.startsWith('http')?'cors':'same-origin'})).catch(()=>{})))).then(()=>self.skipWaiting())));
