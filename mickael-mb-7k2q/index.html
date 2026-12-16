@@ -164,7 +164,7 @@ var ONGLET_RDV = 'À prévoir Mickael';
 var ONGLET_JOURNAL = 'Journal devis Mickael';
 var LIEN_CLAUDE = 'https://claude.ai/project/01a2612b-fd10-766b-bc58-3858bec7333e'; // projet Claude où envoyer la photo des notes
 var SIGNATURE_MAIL = 'Cordialement,\nMickael\nMB Énergie\n03.84.44.08.38';
-var SOURCES = {'Mickael':'Moi','Andrea':'Andrea','Magasin':'Demande au magasin','Telephone':'Téléphone','Site':'Site internet','Tablette':'Tablette'};
+var SOURCES = {'Mickael':'Moi','Andrea':'Andrea','Magasin':'Demande au magasin','Telephone':'Téléphone','Site':'Site internet','WhatsApp':'WhatsApp','Tablette':'Tablette'};
 var ENTETES_RDV = ['Id', 'Envoyé le', 'Pour', 'Client', 'Adresse', 'CP', 'Commune', 'Téléphone', 'E-mail', 'Type', 'Notes', 'Statut', 'Date RDV', 'Fait / retiré le', 'Par'];
 var MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 var MOIS_SAISON = ['Septembre', 'Octobre', 'Novembre', 'Décembre', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Reprise'];
@@ -558,7 +558,7 @@ function enregistrerRdv(){
     if(deb){delete AG[+lundi(deb)];AG15=null}PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
 // --- Demandes de devis du site (mails Web3Forms, même tombés dans les spams) → RDV à prendre, source « Site internet »
-var CHAMPS_SITE=['Prénom','Nom','Téléphone','email','Code postal','Ville','Chauffage actuel','Projet','Délai','Message'];
+var CHAMPS_SITE=['Prénom','Nom','Téléphone','email','Code postal','Ville','Chauffage actuel','Projet','Surface','Délai','Message'];
 function lireMailSite(t){
   var lignes=String(t||'').replace(/\r/g,'').split('\n').map(function(x){return x.replace(/\*/g,'').trim()}),v={};
   var cle=function(x){return sansAcc(x).replace(/[:\s]+$/,'').trim()};
@@ -576,8 +576,9 @@ function importerSite(){
     if(!nouveaux.length)return;
     var ops=nouveaux.map(function(m){var f=lireMailSite(m.texte),mail=f.email||(m.repondreA.match(/[^<\s]+@[^>\s]+/)||[''])[0];
       var nom=[f.Nom,f['Prénom']].filter(Boolean).join(' ')||mail||'Demande du site';
-      var notes=[f['Chauffage actuel']?'Chauffage actuel : '+f['Chauffage actuel']:'',f['Délai']?'Délai : '+f['Délai']:'',f.Message||'',m.spam?'(mail trouvé dans les spams)':''].filter(Boolean).join(' · ');
-      var ligne=['W'+m.id,{$d:new Date(m.date).toISOString()},'Mickael',nom,'',f['Code postal']?"'"+f['Code postal']:'',f.Ville||'',f['Téléphone']?"'"+f['Téléphone']:'',mail,'Devis'+(f.Projet?' – '+f.Projet:''),notes,'À prendre','','','Site'];
+      var wa=/whatsapp/i.test(m.sujet+' '+m.de);
+      var notes=[wa?'📱 Demande WhatsApp':'',f['Chauffage actuel']?'Chauffage actuel : '+f['Chauffage actuel']:'',f.Surface?'Surface : '+f.Surface:'',f['Délai']?'Délai : '+f['Délai']:'',(f.Message&&!/^Demande envoyée par WhatsApp$/.test(f.Message)?f.Message:''),m.spam?'(mail trouvé dans les spams)':''].filter(Boolean).join(' · ');
+      var ligne=['W'+m.id,{$d:new Date(m.date).toISOString()},'Mickael',nom,'',f['Code postal']?"'"+f['Code postal']:'',f.Ville||'',f['Téléphone']?"'"+f['Téléphone']:'',mail,'Devis'+(f.Projet?' – '+f.Projet:''),notes,'À prendre','','',wa?'WhatsApp':'Site'];
       D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));
       return {op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}});
     lot(ops).then(function(){var n=nouveaux.length;msg('📩 '+(n>1?n+' demandes de devis du site ajoutées':'1 demande de devis du site ajoutée')+' à tes RDV à prendre'+(spams?' (dont '+spams+' trouvée'+(spams>1?'s':'')+' dans les spams)':'')+'.');

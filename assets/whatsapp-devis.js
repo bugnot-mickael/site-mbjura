@@ -1,5 +1,7 @@
 (function () {
   var PHONE = '33682301961';
+  // Copie de la demande envoyée aussi par mail (même boîte que le formulaire de devis) : « Demande WhatsApp »
+  var WEB3FORMS_KEY = '89c6cf85-7311-4d56-b4c8-b324303f5b3d';
 
   var css = '' +
     '.wd-overlay{position:fixed;inset:0;background:rgba(23,22,20,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;padding:0}' +
@@ -44,7 +46,9 @@
       '<div class="wd-box">' +
       '<div class="wd-head"><p class="wd-title" id="wd-title">Demande de devis</p>' +
       '<button type="button" class="wd-close" aria-label="Fermer">&times;</button></div>' +
-      '<p class="wd-sub">5 questions rapides, puis WhatsApp s\'ouvre avec votre message prêt à envoyer.</p>' +
+      '<p class="wd-sub">Quelques questions rapides, puis WhatsApp s\'ouvre avec votre message prêt à envoyer.</p>' +
+      '<label for="wd-nom">Votre nom</label><input id="wd-nom" type="text" autocomplete="name" placeholder="Nom et prénom"><div class="wd-err" id="wd-nom-err"></div>' +
+      '<label for="wd-tel">Votre téléphone</label><input id="wd-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78"><div class="wd-err" id="wd-tel-err"></div>' +
       '<label for="wd-projet">Votre projet</label>' +
       select('wd-projet', ['Poêle à granulés', 'Poêle à bois', 'Chaudière granulés', 'Chaudière bois', 'Entretien / ramonage']) +
       '<label for="wd-chauffage">Chauffage actuel</label>' +
@@ -81,7 +85,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.style.display !== 'none') close(); });
     ov.querySelector('.wd-skip').addEventListener('click', close);
 
-    ['wd-projet', 'wd-chauffage', 'wd-surface', 'wd-delai'].forEach(function (id) {
+    ['wd-nom', 'wd-tel', 'wd-projet', 'wd-chauffage', 'wd-surface', 'wd-delai'].forEach(function (id) {
       ov.querySelector('#' + id).addEventListener('input', function () { ov.querySelector('#' + id + '-err').textContent = ''; });
     });
 
@@ -127,22 +131,31 @@
 
     ov.querySelector('.wd-send').addEventListener('click', function () {
       var v = {}, ok = true;
-      ['wd-projet', 'wd-chauffage', 'wd-surface', 'wd-ville', 'wd-delai'].forEach(function (id) {
+      ['wd-nom', 'wd-tel', 'wd-projet', 'wd-chauffage', 'wd-surface', 'wd-ville', 'wd-delai'].forEach(function (id) {
         v[id] = ov.querySelector('#' + id).value.trim();
         if (id === 'wd-ville' && cp.value.length !== 5) v[id] = '';
+        if (id === 'wd-tel' && v[id].replace(/\D/g, '').length < 9) v[id] = '';
         if (!v[id]) {
-          ov.querySelector('#' + id + '-err').textContent = id === 'wd-ville' ? (cp.value.length !== 5 ? 'Indiquez votre code postal' : 'Choisissez votre commune') : 'Choisissez une réponse';
+          ov.querySelector('#' + id + '-err').textContent = id === 'wd-ville' ? (cp.value.length !== 5 ? 'Indiquez votre code postal' : 'Choisissez votre commune') :
+            id === 'wd-nom' ? 'Indiquez votre nom' : id === 'wd-tel' ? 'Indiquez votre numéro' : 'Choisissez une réponse';
           ok = false;
         }
       });
       if (!ok) return;
-      var msg = 'Bonjour MB Énergie, je souhaiterais un devis.\n' +
+      var msg = 'Bonjour MB Énergie, je suis ' + v['wd-nom'] + ' et je souhaiterais un devis.\n' +
         '• Projet : ' + v['wd-projet'] + '\n' +
         '• Chauffage actuel : ' + v['wd-chauffage'] + '\n' +
         '• Surface : ' + v['wd-surface'] + '\n' +
         '• Commune : ' + v['wd-ville'] + ' (' + cp.value + ')' + '\n' +
         '• Délai : ' + v['wd-delai'];
       window.open(waUrl(msg), '_blank', 'noopener');
+      // copie par mail, pour qu'elle arrive aussi dans les RDV à prendre de Bonjour Mickael
+      try {
+        fetch('https://api.web3forms.com/submit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject: 'Nouvelle demande de devis – WhatsApp', from_name: 'Site mbjura.fr (WhatsApp)',
+            'Nom': v['wd-nom'], 'Téléphone': v['wd-tel'], 'Code postal': cp.value, 'Ville': v['wd-ville'], 'Chauffage actuel': v['wd-chauffage'],
+            'Projet': v['wd-projet'], 'Surface': v['wd-surface'], 'Délai': v['wd-delai'], 'Message': 'Demande envoyée par WhatsApp' }) }).catch(function () {});
+      } catch (e) {}
       close();
     });
 
