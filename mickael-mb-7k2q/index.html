@@ -101,6 +101,10 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .sig canvas{position:absolute;inset:0;width:100%;height:100%}
 .sig span{position:absolute;left:14px;bottom:10px;color:#9a948d;font-size:15px;pointer-events:none}
 @media(min-width:760px){#fen{align-items:center}.fen{border-radius:14px}}
+.tdev td{vertical-align:middle}.tdev td.act{white-space:nowrap;text-align:right;width:1%}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;border:0;background:#eee;font-size:17px;text-decoration:none;margin-left:4px;cursor:pointer}
+.ico.vert{background:var(--vert)}.ico.off{opacity:.3}
+.tdev tr.det td{background:#faf8f6}
 #connexion[hidden]{display:none}
 #connexion{position:fixed;inset:0;background:var(--fond);display:flex;align-items:center;justify-content:center;z-index:20}
 #connexion .boite{background:#fff;border-radius:14px;padding:26px;width:min(92vw,380px);box-shadow:0 2px 10px rgba(0,0,0,.1)}
@@ -510,18 +514,26 @@ function afficherDevis(){
     '<table><tr><th>Client</th><th>Poêle</th><th style="text-align:right">HT</th><th style="text-align:right">Marge</th></tr>'+ventes.map(function(r){return '<tr><td>'+esc(txt(r[2]))+'<div class="sous">'+dateCourte(enDate(r[0]))+'</div></td><td>'+esc(txt(r[3]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[10]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[16]))+'<div class="sous">'+esc(txt(r[17]))+'</div></td></tr>'}).join('')+'</table>'
     :'<div class="vide">Aucun devis validé ce mois-ci.</div>';
   h+=carte('✅ Devis validés en '+m.toLowerCase(),ventes.length,hv);
-  // devis en cours
-  var hc=ordre.length?ordre.map(function(k){var g=grp[k],c=g[0],n=telNum(g.map(function(d){return d.tel}).filter(Boolean)[0]);
-    return '<div class="item"><div class="txt"><b>'+esc(c.client)+'</b> '+esc(c.cp+' '+c.ville)+'<div class="sous">'+(n?tel(n):'pas de n°')+(c.mail?' · '+esc(c.mail):' · pas d\'e-mail')+'</div>'+
-      g.map(function(d){var J=journal(d.num),age=d.date?Math.round((jour0(new Date())-jour0(d.date))/864e5):null;
-        return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC<div class="sous">'+esc(d.objet||'')+'</div>'+
-          '<div class="sous">Devis du '+dateCourte(d.date)+(age!=null?' ('+age+' j)':'')+(d.r1?' · 1re relance '+dateCourte(d.r1):'')+(d.r2?' · 2e relance '+dateCourte(d.r2):'')+'</div>'+
-          J.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
+  // devis en cours : une ligne par client (relance / appel à droite), détail des devis en dépliant
+  var hc=ordre.length?'<input id="dFiltre" placeholder="🔍 Chercher un client" oninput="filtrerDevis()" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;margin:6px 0 4px;font-size:15px">'+
+    '<table class="tdev"><tr><th>Client</th><th>Dernier devis</th><th></th></tr>'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)}),d=g[0],c=g[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
+      var age=d.date?Math.round((jour0(new Date())-jour0(d.date))/864e5):null,J=[];g.forEach(function(x){J=J.concat(journal(x.num))});
+      var rel=d.r2?'2e relance '+dateCourte(d.r2):d.r1?'1re relance '+dateCourte(d.r1):'pas encore relancé';
+      return '<tr class="dl" data-k="'+esc(sansAcc(c.client+' '+c.ville))+'"><td><b>'+esc(c.client)+'</b><div class="sous">'+esc(c.ville)+(g.length>1?' · '+g.length+' devis':'')+'</div></td>'+
+        '<td>'+euros(d.ttc)+'<div class="sous">'+dateCourte(d.date)+(age!=null?' ('+age+' j)':'')+' · '+rel+'</div></td>'+
+        '<td class="act">'+(n?'<a class="ico vert" href="tel:'+n+'" title="Appeler">📞</a>':'<span class="ico off" title="Pas de n°">📞</span>')+
+        (c.mail?'<button class="ico" title="Relancer par mail" onclick="composer('+d.l+',\'relance\')">✉️</button>':'<span class="ico off" title="Pas d\'e-mail">✉️</span>')+
+        '<button class="ico" title="Voir les devis" onclick="deplier('+i+')">▾</button></td></tr>'+
+        '<tr class="det" id="det'+i+'" hidden><td colspan="3">'+(c.tel?tel(c.tel)+' · ':'')+esc(c.mail||'pas d\'e-mail')+
+        g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+
+          Jd.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
           '<div class="ap-bt">'+(d.id?'<a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+esc(d.id)+'/view">📄 Ouvrir</a><button class="ap-fix" onclick="signer('+d.l+')">✍️ Faire signer</button>':'')+
-          '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button><button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'relance\')">🔁 Relancer</button></div></div>'}).join('')+
-      '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+'</div></div></div>'}).join(''):'<div class="vide">Aucun devis en cours.</div>';
+          '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button></div></div>'}).join('')+'</td></tr>'}).join('')+'</table>'
+    :'<div class="vide">Aucun devis en cours.</div>';
   h+=carte('📋 Devis en cours',ordre.length,hc,true);
   el.innerHTML=h+'</div>'}
+function deplier(i){var t=document.getElementById('det'+i);t.hidden=!t.hidden}
+function filtrerDevis(){var q=sansAcc(document.getElementById('dFiltre').value).trim();document.querySelectorAll('.tdev tr.dl').forEach(function(tr){tr.hidden=q&&tr.dataset.k.indexOf(q)<0;if(tr.hidden)tr.nextSibling.hidden=true})}
 function devisLigne(l){return lesDevis().filter(function(d){return d.l===l})[0]}
 
 /* ---------- Mail (envoi du devis, relance, devis signé) ---------- */
