@@ -146,6 +146,10 @@ td.ouvert{color:var(--vert);font-weight:bold}
 <div id="msg"></div>
 
 <script>
+var RAPIDE=/[?&]rapide/.test(location.search);
+if(RAPIDE){document.querySelector('link[rel=manifest]').href='manifest-rapide.webmanifest';
+  document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(function(l){l.href='icone-rdv-192.png'});
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content='RDV rapide'}
 /* ======================= Réglages (Claude les modifie ici, sur GitHub) ======================= */
 var PORTE = ''; // adresse …/exec du script « Porte MB Énergie »
 var AGENDA_PLANNING = 'planning.mb39@gmail.com'; // agenda des RDV des techniciens
@@ -448,15 +452,25 @@ function afficherRdv(){
     '<div><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div><label>E-mail</label><input id="fMail" type="email"></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
-  h+=carte('➕ Nouveau rendez-vous à prendre',null,f);
+  h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
+  if(RAPIDE){el.innerHTML=h+'</div>';majBouton();chargerClients();return}
   var ligne=function(x,actions){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
     '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   el.innerHTML=h+'</div>';majBouton();
-  if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
+  chargerClients()}
+function chargerClients(){if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     CLIENTS=val(r[0],[]).filter(function(c){return c[0]}).map(function(c){return {nom:c[0],adr:c[1],cp:c[2],ville:c[3],tel:c[4],mail:c[5],k:sansAcc(c[0])}})}).catch(function(){})}
+// Mode « RDV rapide » (icône à part sur l'écran d'accueil : adresse …/mickael-mb-7k2q/?rapide)
+function chargerRapide(){
+  document.getElementById('rdv').innerHTML='<div class="vide">Chargement…</div>';
+  lot([{op:'lire',f:'rdv',plage:"'Techniciens'!A5:D20"},{op:'lire',f:'ventes',plage:"'Interventions'!T14:T80"},{op:'lire',f:'ventes',plage:"'Techniciens'!A4:A23"}]).then(function(r){
+    D={mesRdv:[],raisons:val(r[1],[]).map(function(x){return txt(x[0])}).filter(Boolean),techsVente:val(r[2],[]).map(function(x){return txt(x[0])}).filter(Boolean)};
+    TECHS=val(r[0],[]).filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
+    afficherRdv();setTimeout(function(){var n=document.getElementById('fNom');if(n)n.focus()},100)
+  }).catch(function(e){document.getElementById('rdv').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
 function choisirDest(b,t){DEST=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
   document.getElementById('destTxt').textContent=texteDest();majBouton()}
 function texteDest(){var seul=/^seul:/.test(DEST||'');
@@ -487,12 +501,12 @@ function enregistrerRdv(){
   var g=function(id){return document.getElementById(id).value.trim()},nom=g('fNom');
   if(!nom){msg('Indique le nom du client.');return}
   var b=document.getElementById('fOk');b.disabled=true;var lib=b.textContent;b.textContent='Envoi…';
-  if(TYPE==='Intervention'){envoyerIntervention(g,nom).then(function(t){msg(t);afficherRdv();charger()}).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)});return}
+  if(TYPE==='Intervention'){envoyerIntervention(g,nom).then(function(t){msg(t);afficherRdv();if(!RAPIDE)charger()}).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)});return}
   var id='M'+Date.now().toString(36);
   var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE,g('fNotes'),'À prendre','','',SRC];
   lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
-    D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');afficherRdv();afficherBonjour();resumeJour()
+    D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');afficherRdv();if(!RAPIDE){afficherBonjour();resumeJour()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
 // Intervention : ligne « À prévoir » dans l'onglet Interventions du tableau des ventes (comme Bonjour Andrea),
 // + fiche « À faire » dans « À prévoir tablette » pour le technicien choisi (comme le bouton 📲 d'Andrea)
@@ -682,7 +696,11 @@ function poserSignature(){
 
 /* ======================= Démarrage ======================= */
 document.getElementById('date').textContent=jourLong(new Date())+' '+new Date().getFullYear();
-charger();
+if(RAPIDE){
+  document.title='RDV rapide';document.querySelector('header h1').textContent='RDV rapide 📞';
+  document.querySelector('nav').innerHTML='<a href="./" style="color:#fff;opacity:.85;padding:10px 0 12px;display:inline-block;font-size:14px">← Ouvrir Bonjour Mickael</a>';
+  document.getElementById('bonjour').style.display='none';document.getElementById('rdv').style.display='';chargerRapide();
+}else charger();
 </script>
 </body>
 </html>
