@@ -150,7 +150,10 @@ td.ouvert{color:var(--vert);font-weight:bold}
 <div id="msg"></div>
 
 <script>
-var RAPIDE=/[?&]rapide/.test(location.search);
+var RAPIDE=/[?&]rapide/.test(location.search),DEVIS_VITE=/[?&]devis/.test(location.search);
+if(DEVIS_VITE){document.querySelector('link[rel=manifest]').href='manifest-devis.webmanifest';
+  document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(function(l){l.href='icone-devis-192.png'});
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content='Faire un devis'}
 if(RAPIDE){document.querySelector('link[rel=manifest]').href='manifest-rapide.webmanifest';
   document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(function(l){l.href='icone-rdv-192.png'});
   document.querySelector('meta[name=apple-mobile-web-app-title]').content='RDV rapide'}
@@ -696,13 +699,6 @@ function afficherDevis(){
   var h='<div class="grille">';
   h+=carte('📷 Nouveau devis',null,'<p style="margin:4px 0 10px">Prends tes notes en photo et envoie-les à Claude, comme d\'habitude. Le devis PDF est enregistré dans Drive et apparaît tout seul ici, dans « Devis en cours ».</p>'+
     '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:16px;padding:12px 18px" href="'+LIEN_CLAUDE+'" target="_blank">📷 Faire un devis avec Claude</a>');
-  // devis validés ce mois-ci (onglet du mois du tableau des ventes)
-  var m=MOIS[new Date().getMonth()],ventes=(D.mois[m]||[]).filter(function(r){var c=txt(r[2]);return c&&c!=='TOTAL'});
-  var tHT=0,tM=0;ventes.forEach(function(r){tHT+=nombre(r[10]);tM+=nombre(r[16])});
-  var hv=ventes.length?'<div class="kpis"><div class="kpi"><div class="l">CA HT</div><div class="v">'+euros(tHT)+'</div></div><div class="kpi"><div class="l">Marge brute</div><div class="v">'+euros(tM)+'</div><div class="d">'+(tHT?Math.round(tM/tHT*1000)/10:0)+' %</div></div></div>'+
-    '<table><tr><th>Client</th><th>Poêle</th><th style="text-align:right">HT</th><th style="text-align:right">Marge</th></tr>'+ventes.map(function(r){return '<tr><td>'+esc(txt(r[2]))+'<div class="sous">'+dateCourte(enDate(r[0]))+'</div></td><td>'+esc(txt(r[3]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[10]))+'</td><td style="text-align:right;white-space:nowrap">'+euros(nombre(r[16]))+'<div class="sous">'+esc(txt(r[17]))+'</div></td></tr>'}).join('')+'</table>'
-    :'<div class="vide">Aucun devis validé ce mois-ci.</div>';
-  h+=carte('✅ Devis validés en '+m.toLowerCase(),ventes.length,hv);
   // devis en cours : une ligne par client (relance / appel à droite), détail des devis en dépliant
   var hc=ordre.length?'<input id="dFiltre" placeholder="🔍 Chercher un client" oninput="filtrerDevis()" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;margin:6px 0 4px;font-size:15px">'+
     '<table class="tdev">'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)}),d=g[0],c=g[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
@@ -721,6 +717,18 @@ function afficherDevis(){
           '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button></div></div>'}).join('')+'</td></tr>'}).join('')+'</table>'
     :'<div class="vide">Aucun devis en cours.</div>';
   h+=carte('📋 Devis en cours',ordre.length,hc,true);
+  // devis validés ce mois-ci (ventes de l'onglet du mois) : même tableau que « Devis en cours »
+  var m=MOIS[new Date().getMonth()],ventes=(D.mois[m]||[]).filter(function(r){var c=txt(r[2]);return c&&c!=='TOTAL'}).sort(function(a,b){return (enDate(b[0])||0)-(enDate(a[0])||0)});
+  var tHT=0,tM=0;ventes.forEach(function(r){tHT+=nombre(r[10]);tM+=nombre(r[16])});
+  var accepte=function(client){var k=sansAcc(client);return tous.filter(function(d){return /accept/i.test(d.statut)&&sansAcc(d.client)===k}).sort(function(a,b){return (b.date||0)-(a.date||0)})[0]};
+  var hv=ventes.length?'<div class="sous" style="margin:6px 0">Total : <b>'+euros(tHT)+' HT</b> · marge <b>'+euros(tM)+'</b> ('+(tHT?Math.round(tM/tHT*1000)/10:0)+' %)</div>'+
+    '<table class="tdev">'+ventes.map(function(r){var c=txt(r[2]),dv=accepte(c),n=telNum(dv&&dv.tel);
+      return '<tr><td class="cli"><div class="l1"><b>'+esc(c)+'</b> <span class="sous">'+esc(txt(r[3]))+'</span></div>'+
+        '<div class="l2">'+euros(nombre(r[10]))+' HT · marge '+euros(nombre(r[16]))+(txt(r[17])?' · '+esc(txt(r[17]).replace(',0%','%')):'')+'</div></td>'+
+        '<td class="act">'+(dv&&dv.id?'<a class="ico" target="_blank" href="https://drive.google.com/file/d/'+esc(dv.id)+'/view"><span>📄</span><small>Devis</small></a>':'<span class="ico off"><span>📄</span><small>Devis</small></span>')+
+        (n?'<a class="ico vert" href="tel:'+n+'"><span>📞</span><small>Appeler</small></a>':'<span class="ico off"><span>📞</span><small>Appeler</small></span>')+'</td></tr>'}).join('')+'</table>'
+    :'<div class="vide">Aucun devis validé ce mois-ci.</div>';
+  h+=carte('✅ Devis validés en '+m.toLowerCase(),ventes.length,hv,true);
   el.innerHTML=h+'</div>'}
 function deplier(i){var t=document.getElementById('det'+i);t.hidden=!t.hidden}
 function filtrerDevis(){var q=sansAcc(document.getElementById('dFiltre').value).trim();document.querySelectorAll('.tdev tr.dl').forEach(function(tr){tr.hidden=q&&tr.dataset.k.indexOf(q)<0;if(tr.hidden)tr.nextSibling.hidden=true})}
@@ -824,7 +832,15 @@ function poserSignature(){
 
 /* ======================= Démarrage ======================= */
 document.getElementById('date').textContent=jourLong(new Date())+' '+new Date().getFullYear();
-if(RAPIDE){
+if(DEVIS_VITE){
+  // 3e icône « Faire un devis » : ouvre directement le projet Claude pour envoyer la photo des notes
+  document.title='Faire un devis';document.querySelector('header h1').textContent='Faire un devis 📷';
+  document.querySelector('nav').innerHTML='<a href="./" style="color:#fff;opacity:.85;padding:10px 0 12px;display:inline-block;font-size:14px">← Ouvrir Bonjour Mickael</a>';
+  document.getElementById('bonjour').innerHTML='<div class="carte"><div class="corps" style="padding:20px;text-align:center"><p>Ouverture de Claude…</p>'+
+    '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:17px;padding:14px 20px" href="'+LIEN_CLAUDE+'">📷 Faire un devis avec Claude</a>'+
+    '<p class="sous" style="margin-top:12px">Envoie la photo de tes notes : le devis arrive ensuite tout seul dans l\'onglet Devis.</p></div></div>';
+  setTimeout(function(){location.href=LIEN_CLAUDE},300);
+}else if(RAPIDE){
   document.title='RDV rapide';document.querySelector('header h1').textContent='RDV rapide 📞';
   document.querySelector('nav').innerHTML='<a href="./" style="color:#fff;opacity:.85;padding:10px 0 12px;display:inline-block;font-size:14px">← Ouvrir Bonjour Mickael</a>';
   document.getElementById('bonjour').style.display='none';document.getElementById('rdv').style.display='';chargerRapide();
