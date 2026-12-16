@@ -636,5 +636,59 @@ function ouvrir(i,k,sel){
 
 charger();
 </script>
+<!-- ===== Envoyer à Mickael (passe par la porte Google « Porte MB Énergie ») ===== -->
+<style>
+#vmBtn{position:fixed;right:16px;bottom:16px;z-index:15;background:var(--rouge);color:#fff;border:0;border-radius:24px;padding:12px 18px;font-size:15px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
+#vmFond{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:16;display:flex;align-items:flex-end;justify-content:center}
+#vmBoite{background:#fff;border-radius:14px 14px 0 0;padding:18px;width:min(100%,560px);max-height:92vh;overflow:auto}
+#vmBoite h3{margin:0 0 10px;color:var(--rouge)}
+#vmBoite label{font-size:12px;color:var(--gris);display:block;margin:8px 0 3px}
+#vmBoite input,#vmBoite textarea{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px;font-family:inherit}
+#vmBoite .ln{display:flex;gap:8px}#vmBoite .ln>div{flex:1}
+#vmTypes{display:flex;gap:6px;flex-wrap:wrap}#vmTypes button{border:1px solid #ccc;background:#fff;border-radius:18px;padding:7px 14px;cursor:pointer}
+#vmTypes button.on{background:var(--rouge);color:#fff;border-color:var(--rouge)}
+#vmSugg{border:1px solid #ddd;border-radius:8px;margin-top:4px;max-height:220px;overflow:auto}#vmSugg div{padding:7px 9px;border-bottom:1px solid #eee;cursor:pointer}#vmSugg div:hover{background:#fdecec}
+</style>
+<button id="vmBtn" onclick="vmOuvrir()">📨 Mickael</button>
+<script>
+function vmEsc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+var VM={porte:'',jeton:ST.get('porte_jeton_andrea'),clients:null,type:'Devis',sugg:[]};
+function vmOuvrir(){
+  if(!VM.porte){msg('L\'envoi à Mickael n\'est pas encore activé.');return}
+  var f=document.createElement('div');f.id='vmFond';f.onclick=function(e){if(e.target===f)f.remove()};
+  f.innerHTML='<div id="vmBoite"><h3>📨 Envoyer à Mickael</h3><div id="vmCorps"></div></div>';document.body.appendChild(f);
+  VM.jeton?vmForm():vmConnexion()}
+function vmConnexion(t){document.getElementById('vmCorps').innerHTML='<div class="sous">'+(t||'Une seule fois sur cet appareil : votre mot de passe Bonjour Andrea.')+'</div><input id="vmMdp" type="password" placeholder="Mot de passe"><div style="margin-top:10px"><button class="btn rouge" onclick="vmEntrer()">Valider</button></div>'}
+function vmEntrer(){fetch(VM.porte,{method:'POST',body:JSON.stringify({action:'connexion',mdp:document.getElementById('vmMdp').value})}).then(function(r){return r.json()}).then(function(r){
+  if(!r.ok){vmConnexion(r.message||'Mot de passe incorrect.');return}VM.jeton=r.jeton;ST.set('porte_jeton_andrea',r.jeton);vmForm()}).catch(function(){vmConnexion('Pas de réseau, réessayez.')})}
+function vmLot(ops){return fetch(VM.porte,{method:'POST',body:JSON.stringify({action:'lot',jeton:VM.jeton,ops:ops})}).then(function(r){return r.json()}).then(function(r){
+  if(r.erreur==='session'){VM.jeton=null;ST.set('porte_jeton_andrea',null);vmConnexion('Merci de saisir à nouveau le mot de passe.');throw new Error('session')}
+  if(r.erreur)throw new Error(r.erreur);return r.res})}
+function vmForm(){
+  var c=document.getElementById('vmCorps');
+  c.innerHTML='<label>Client (tapez le nom)</label><input id="vmNom" autocomplete="off" oninput="vmChercher()"><div id="vmSugg" hidden></div>'+
+    '<label>Pour</label><div id="vmTypes">'+['Devis','Visite client','SAV','Autre'].map(function(t){return '<button type="button" class="'+(VM.type===t?'on':'')+'" onclick="VM.type=\''+t+'\';vmForm2(this)">'+t+'</button>'}).join('')+'</div>'+
+    '<label>Adresse</label><input id="vmAdr"><div class="ln"><div><label>Code postal</label><input id="vmCp" inputmode="numeric"></div><div><label>Commune</label><input id="vmVille"></div></div>'+
+    '<div class="ln"><div><label>Téléphone</label><input id="vmTel" inputmode="tel"></div><div><label>E-mail</label><input id="vmMail" type="email"></div></div>'+
+    '<label>Message pour Mickael</label><textarea id="vmNotes" rows="3"></textarea>'+
+    '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn rouge" id="vmOk" onclick="vmEnvoyer()">Envoyer</button><button class="btn" onclick="document.getElementById(\'vmFond\').remove()">Fermer</button></div>';
+  if(!VM.clients)vmLot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
+    VM.clients=(r[0].v||[]).filter(function(x){return x[0]}).map(function(x){return {nom:x[0],adr:x[1],cp:x[2],ville:x[3],tel:x[4],mail:x[5],k:x[0].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}})}).catch(function(){})}
+function vmForm2(b){b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
+function vmChercher(){var q=document.getElementById('vmNom').value.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(),s=document.getElementById('vmSugg');
+  if(!VM.clients||q.length<2){s.hidden=true;return}var m=q.split(/\s+/);
+  VM.sugg=VM.clients.filter(function(c){return m.every(function(x){return c.k.indexOf(x)>=0})}).slice(0,8);
+  if(!VM.sugg.length){s.hidden=true;return}
+  s.innerHTML=VM.sugg.map(function(c,i){return '<div onclick="vmPrendre('+i+')"><b>'+vmEsc(c.nom)+'</b> <span class="sous">'+vmEsc([c.cp,c.ville].join(' '))+'</span></div>'}).join('');s.hidden=false}
+function vmPrendre(i){var c=VM.sugg[i],v=function(id,x){document.getElementById(id).value=x||''};
+  v('vmNom',c.nom);v('vmAdr',c.adr);v('vmCp',c.cp);v('vmVille',c.ville);v('vmTel',c.tel);v('vmMail',c.mail);document.getElementById('vmSugg').hidden=true}
+function vmEnvoyer(){var g=function(id){return document.getElementById(id).value.trim()};if(!g('vmNom')){msg('Indiquez le nom du client.');return}
+  var b=document.getElementById('vmOk');b.disabled=true;b.textContent='Envoi…';
+  var ligne=['A'+Date.now().toString(36),{$d:new Date().toISOString()},'Mickael',g('vmNom'),g('vmAdr'),g('vmCp')?"'"+g('vmCp'):'',g('vmVille'),g('vmTel')?"'"+g('vmTel'):'',g('vmMail'),VM.type,g('vmNotes'),'À prendre','','','Andrea'];
+  vmLot([{op:'ajouter',f:'rdv',onglet:'À prévoir Mickael',ligne:ligne,
+    entetes:['Id','Envoyé le','Pour','Client','Adresse','CP','Commune','Téléphone','E-mail','Type','Notes','Statut','Date RDV','Fait / retiré le','Par']}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);document.getElementById('vmFond').remove();msg('Envoyé à Mickael ✔')
+  }).catch(function(e){if(e.message!=='session'){b.disabled=false;b.textContent='Envoyer';msg('Erreur : '+e.message)}})}
+</script>
 </body>
 </html>
