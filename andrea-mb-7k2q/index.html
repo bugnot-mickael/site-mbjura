@@ -652,7 +652,7 @@ charger();
 <button id="vmBtn" onclick="vmOuvrir()">📨 Mickael</button>
 <script>
 function vmEsc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
-var VM={porte:'',jeton:ST.get('porte_jeton_andrea'),clients:null,type:'Devis',sugg:[]};
+var VM={porte:'https://script.google.com/macros/s/AKfycbx6qrpLsx9s5K5sFNrYdoEqdyqgA35FQSixJ06QUL2rkab8zENZYAUNvEUVZ3STYPTK/exec',jeton:ST.get('porte_jeton_andrea'),clients:null,type:'Devis',sugg:[]};
 function vmOuvrir(){
   if(!VM.porte){msg('L\'envoi à Mickael n\'est pas encore activé.');return}
   var f=document.createElement('div');f.id='vmFond';f.onclick=function(e){if(e.target===f)f.remove()};
