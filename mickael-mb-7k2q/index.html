@@ -84,6 +84,10 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .sugg{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #ccc;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.12);z-index:5;max-height:300px;overflow:auto}
 .sugg>div{padding:8px 10px;cursor:pointer;border-bottom:1px solid #eee}
 .sugg>div:hover,.sugg>div.sel{background:#fdecec}
+.ap-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.ap-bt a,.ap-bt>button{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 14px;border-radius:9px;font-size:15px;font-weight:600;text-decoration:none;border:0;cursor:pointer}
+.ap-tel{background:var(--vert);color:#fff}.ap-fix{background:var(--rouge);color:#fff}.ap-sup{background:#eee;color:#555;width:38px;padding:0!important}
+.ap-bt input{padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px}
 .mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .mini input{padding:6px;border:1px solid #ccc;border-radius:8px;font-size:14px}
 @media(max-width:560px){.form{grid-template-columns:1fr}.grille{grid-template-columns:1fr}.kpi .v{font-size:18px}}
@@ -274,7 +278,7 @@ function afficherBonjour(){
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
   var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+
-    '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Envoyé par '+esc(x.par||'?')+(x.le?' le '+dateCourte(x.le):'')+'</div></div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
+    '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Envoyé par '+esc(x.par||'?')+(x.le?' le '+dateCourte(x.le):'')+'</div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
   var parSource={};aPrendre.forEach(function(x){var k=x.par||'?';parSource[k]=(parSource[k]||0)+1});
   var src=Object.keys(parSource).map(function(k){return k+' : '+parSource[k]}).join(' · ');
   h+=carte('📞 RDV à prendre',aPrendre.length,(src?'<div class="sous" style="margin:4px 0 6px">Source : '+esc(src)+'</div>':'')+hr+'<div style="margin-top:8px"><button class="btn petit rouge" onclick="onglet(\'rdv\')">+ Nouveau / gérer</button></div>');
@@ -383,6 +387,11 @@ function resumeJour(){
   if(A.errs.some(function(e){return e.indexOf(AGENDA_MOI)>=0}))h+='<div class="alerte">Ton agenda n\'est pas encore partagé avec '+esc(AGENDA_PLANNING)+'.</div>';
   el.innerHTML=h}
 
+function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=9?d:''}
+function boutonsAP(x){var n=telNum(x.tel);
+  return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+
+    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
+
 /* ======================= Onglet Rendez-vous ======================= */
 var TYPE='Devis',CHOIX_CLIENT=null;
 function afficherRdv(){
@@ -400,7 +409,7 @@ function afficherRdv(){
   var ligne=function(x,actions){return '<div class="item"><div class="txt">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
     '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
     '<div class="sous">Par '+esc(x.par||'?')+(x.le?' le '+dateCourte(x.le):'')+(x.date?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
-  h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return '<div class="mini" id="m'+x.l+'"><button class="btn petit vert" onclick="ouvrirPris('+x.l+')">📅 RDV pris</button><button class="btn petit" onclick="statut('+x.l+',\'Retiré\')">Retirer</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
+  h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   el.innerHTML=h+'</div>';
   if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
@@ -431,20 +440,20 @@ function enregistrerRdv(){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');afficherRdv();afficherBonjour();resumeJour()
   }).catch(function(e){b.disabled=false;b.textContent='Ajouter aux RDV à prendre';msg('Erreur : '+e.message)})}
-function ouvrirPris(l){var m=document.getElementById('m'+l),d=new Date();d.setDate(d.getDate()+1);
-  m.innerHTML='<input type="date" id="pd'+l+'" value="'+d.toISOString().slice(0,10)+'"><input type="time" id="ph'+l+'" value="09:00">'+
-    '<label style="font-size:13px"><input type="checkbox" id="pa'+l+'" checked> dans mon agenda</label><button class="btn petit vert" onclick="valPris('+l+')">OK</button>'}
-function valPris(l){
-  var x=mesRdv().filter(function(r){return r.l===l})[0],dj=document.getElementById('pd'+l).value,hh=document.getElementById('ph'+l).value||'09:00';
+function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);
+  box.innerHTML='<input type="date" class="pd" value="'+d.toISOString().slice(0,10)+'"><input type="time" class="ph" value="09:00">'+
+    '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label><button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
+function valPris(l,box){
+  var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
   if(!dj){msg('Choisis la date.');return}
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
-  if(document.getElementById('pa'+l).checked)ops.push({op:'evenement',cal:AGENDA_MOI,titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
+  if(agenda)ops.push({op:'evenement',cal:AGENDA_MOI,titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
     lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')});
   lot(ops).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};
     msg(r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'));
-    delete AG[+lundi(deb)];afficherRdv();afficherBonjour();chargerSemaine()
+    delete AG[+lundi(deb)];if(ONG==='rdv')afficherRdv();afficherBonjour();chargerSemaine()
   }).catch(function(e){msg('Erreur : '+e.message)})}
 function statut(l,st){
   var garde=st==='Fait'?(D.mesRdv[l-2][12]||''):'';
