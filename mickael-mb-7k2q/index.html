@@ -115,6 +115,8 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .tdev tr.det td{background:#faf8f6}
 .form.perso .pro{display:none}
 .form select{background:#fff}
+.sugbox{background:#fff8e1;border:1px solid #f3d27a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.sugj{padding:7px 8px;border-radius:8px;cursor:pointer;margin:2px -4px}.sugj:hover{background:#fdecc0}
 #connexion[hidden]{display:none}
 #connexion{position:fixed;inset:0;background:var(--fond);display:flex;align-items:center;justify-content:center;z-index:20}
 #connexion .boite{background:#fff;border-radius:14px;padding:26px;width:min(92vw,380px);box-shadow:0 2px 10px rgba(0,0,0,.1)}
@@ -472,8 +474,11 @@ function afficherRdv(){
       '<select id="pDuree" style="width:130px"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option><option value="jour">Journée</option></select></div>'+
       '<input id="pLieu" placeholder="Lieu (facultatif)" style="margin-top:8px"><div class="sous" style="margin-top:6px">Il va directement dans ton agenda Google, en <b style="color:'+COULEURS[COULEUR_PERSO]+'">vert (perso)</b>.</div></div>'+
     '<div class="plein pro"><label>Source</label><div class="types" id="fSrc">'+['Mickael','Magasin','Telephone','Site'].map(function(t){return '<button type="button" class="'+(SRC===t?'on':'')+'" onclick="SRC=\''+t+'\';choisirType(this,null)">'+SOURCES[t]+'</button>'}).join('')+'</div></div>'+
-    '<div class="plein pro"><label>Adresse</label><input id="fAdr"></div><div class="pro"><label>Code postal</label><input id="fCp" inputmode="numeric"></div><div class="pro"><label>Commune</label><input id="fVille"></div>'+
+    '<div class="plein pro"><label>Adresse</label><input id="fAdr" oninput="sugPlus()"></div><div class="pro"><label>Code postal</label><input id="fCp" inputmode="numeric" oninput="sugPlus()"></div><div class="pro"><label>Commune</label><input id="fVille" oninput="sugPlus()"></div>'+
     '<div class="pro"><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div class="pro"><label>E-mail</label><input id="fMail" type="email"></div>'+
+    '<div class="plein pro" id="blocDate"'+(TYPE==='Intervention'?' hidden':'')+'><div id="sug" class="sugbox" hidden></div>'+
+      '<label>Date du RDV (si tu la fixes maintenant, sinon il reste « à prendre »)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rDate" type="date" style="flex:1;min-width:140px" onchange="majBouton()"><input id="rHeure" type="time" value="09:00" style="width:110px">'+
+      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rAgenda" checked style="width:auto"> dans mon agenda</label></div></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
@@ -504,11 +509,11 @@ function texteDest(){var seul=/^seul:/.test(DEST||'');
 function techDest(){var n=String(DEST||'').replace(/^seul:/,'');return TECHS.filter(function(x){return x.nom===n})[0]}
 function majBouton(){var b=document.getElementById('fOk');if(!b)return;
   if(TYPE==='Perso'){b.textContent='Ajouter à mon agenda (perso)';return}
-  if(TYPE!=='Intervention'){b.textContent='Ajouter à mes RDV à prendre';return}
+  if(TYPE!=='Intervention'){var rd=document.getElementById('rDate');b.textContent=rd&&rd.value?'Enregistrer le RDV':'Ajouter à mes RDV à prendre';return}
   var t=techDest();b.textContent=!t?'Envoyer à Andrea':/^seul:/.test(DEST)?'Envoyer à '+t.prenom:'Envoyer à Andrea et '+t.prenom}
 function cocherProduit(b,t){PROD[t]=!PROD[t];b.classList.toggle('on',!!PROD[t]);b.textContent=(PROD[t]?'☑ ':'☐ ')+t}
 function choisirType(b,t){if(t){TYPE=t;var bi=document.getElementById('blocInterv');if(bi&&b.parentNode.parentNode.querySelector('label').textContent==='Pour'){bi.hidden=t!=='Intervention';
-    document.getElementById('blocDevis').hidden=t!=='Devis';document.getElementById('blocPerso').hidden=t!=='Perso';document.getElementById('fForm').classList.toggle('perso',t==='Perso');
+    document.getElementById('blocDevis').hidden=t!=='Devis';document.getElementById('blocDate').hidden=t==='Intervention';document.getElementById('blocPerso').hidden=t!=='Perso';document.getElementById('fForm').classList.toggle('perso',t==='Perso');
     if(t==='Perso'){var d=document.getElementById('pDate');if(!d.value){var x=new Date();x.setDate(x.getDate()+1);d.value=x.toISOString().slice(0,10)}}majBouton()}}b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
 var SUGG=[],SEL=-1;
 function chercher(){
@@ -524,7 +529,7 @@ function clavier(e){var s=document.getElementById('sugg');if(s.hidden)return;
 function prendre(i){var c=SUGG[i];CHOIX_CLIENT=c;
   document.getElementById('fNom').value=c.nom;document.getElementById('fAdr').value=c.adr||'';document.getElementById('fCp').value=c.cp||'';
   document.getElementById('fVille').value=c.ville||'';document.getElementById('fTel').value=c.tel||'';document.getElementById('fMail').value=c.mail||'';
-  document.getElementById('sugg').hidden=true}
+  document.getElementById('sugg').hidden=true;sugPlus()}
 function enregistrerRdv(){
   var g=function(id){return document.getElementById(id).value.trim()},nom=g('fNom');
   if(TYPE==='Perso'){rdvPerso(g);return}
@@ -533,10 +538,47 @@ function enregistrerRdv(){
   if(TYPE==='Intervention'){envoyerIntervention(g,nom).then(function(t){msg(t);afficherRdv();if(!RAPIDE)charger()}).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)});return}
   var id='M'+Date.now().toString(36);
   var ligne=[id,{$d:new Date().toISOString()},'Mickael',nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),TYPE==='Devis'&&Object.keys(PROD).some(function(k){return PROD[k]})?'Devis – '+PRODUITS.filter(function(k){return PROD[k]}).join(', '):TYPE,g('fNotes'),'À prendre','','',SRC];
-  lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]).then(function(r){
+  var dj=g('rDate'),deb=dj?new Date(dj+'T'+(g('rHeure')||'09:00')+':00'):null;
+  if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}
+  var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+3600000,lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
+    description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
+  Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev]).then(function(x){var r=x[0],e=x[1];
     if(r[0].erreur)throw new Error(r[0].erreur);
-    D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));msg('Ajouté aux RDV à prendre.');PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();resumeJour()}
+    D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));
+    msg(deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')):'Ajouté aux RDV à prendre.');
+    if(deb){delete AG[+lundi(deb)];AG15=null}PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
+// --- Suggestion (comme l'appli de Cédric) : sur les 15 prochains jours, les jours où j'ai déjà un RDV près de ce client
+var GEO=(function(){try{return JSON.parse(localStorage.getItem('mickael_geo')||'{}')}catch(e){return {}}})(),AG15=null,sugT=0,sugN=0;
+function geo(q){var k=sansAcc(q).trim();if(!k)return Promise.resolve(null);if(k in GEO)return Promise.resolve(GEO[k]);
+  return fetch('https://api-adresse.data.gouv.fr/search/?q='+encodeURIComponent(q)+'&limit=1').then(function(r){return r.json()}).then(function(j){
+    var c=j.features&&j.features[0]&&j.features[0].geometry.coordinates;GEO[k]=c?[c[1],c[0]]:null;try{localStorage.setItem('mickael_geo',JSON.stringify(GEO))}catch(e){}return GEO[k]}).catch(function(){return null})}
+function distKm(a,b){var R=6371,r=function(x){return x*Math.PI/180},dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.pow(Math.sin(dl/2),2)+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.pow(Math.sin(dn/2),2);return 2*R*Math.asin(Math.sqrt(h))}
+function sugPlus(){clearTimeout(sugT);sugT=setTimeout(suggerer,600)}
+function agenda15(){if(AG15)return Promise.resolve(AG15);var d=jour0(new Date());
+  return lotMoi([{op:'agenda',cal:'moi',debut:+plusJ(d,1),fin:+plusJ(d,16)}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);AG15=r[0].v;return AG15})}
+function suggerer(){
+  var box=document.getElementById('sug');if(!box||TYPE==='Intervention'||TYPE==='Perso'){if(box)box.hidden=true;return}
+  var g=function(id){return document.getElementById(id).value.trim()},cp=g('fCp'),ville=g('fVille'),n=++sugN;
+  if(!(/^\d{5}$/.test(cp)||ville.length>2)){box.hidden=true;return}
+  box.hidden=false;box.innerHTML='<span class="sous">Je regarde ton agenda des 15 prochains jours…</span>';
+  Promise.all([geo([g('fAdr'),cp,ville].filter(Boolean).join(' ')),agenda15()]).then(function(x){
+    var co=x[0],evs=x[1].filter(function(e){return !e.j&&e.lieu&&!(e.c===COULEUR_PERSO)});if(n!==sugN)return;
+    if(!co){box.innerHTML='<span class="sous">Adresse du client introuvable sur la carte.</span>';return}
+    return Promise.all(evs.map(function(e){return geo(e.lieu).then(function(p){e.g=p;return e})})).then(function(){
+      if(n!==sugN)return;var parJour={};
+      evs.forEach(function(e){if(!e.g)return;var km=distKm(co,e.g),k=+jour0(e.d);if(!parJour[k]||km<parJour[k].km)parJour[k]={km:km,e:e,nb:0}});
+      x[1].forEach(function(e){var k=+jour0(e.d);if(parJour[k])parJour[k].nb++});
+      var top=Object.keys(parJour).map(function(k){return parJour[k]}).sort(function(a,b){return a.km-b.km}).slice(0,3).sort(function(a,b){return a.e.d-b.e.d});
+      if(!top.length){box.innerHTML='<span class="sous">Aucun RDV avec une adresse dans ton agenda sur les 15 prochains jours.</span>';return}
+      box.innerHTML='<div style="font-weight:bold;margin-bottom:4px">⭐ Les jours où tu es le plus près de ce client</div>'+top.map(function(t){var dd=new Date(t.e.d),fin=new Date(t.e.f);
+        return '<div class="sugj" onclick="prendreJour('+t.e.d+','+t.e.f+')"><b>'+jourCourt(dd)+'</b> : à '+(t.km<1?'moins de 1 km':'≈ '+Math.round(t.km)+' km')+' (≈ '+Math.max(1,Math.round(t.km*1.3/55*60))+' min)'+
+          '<div class="sous">tu as « '+esc(t.e.t)+' » à '+heure(t.e.d)+' – '+heure(t.e.f)+(t.nb>1?' · '+t.nb+' RDV ce jour-là':'')+'</div></div>'}).join('')+'<div class="sous">Touche un jour pour le choisir.</div>'
+    })
+  }).catch(function(e){if(n===sugN)box.innerHTML='<span class="sous">'+esc(e.message)+'</span>'})}
+function prendreJour(d,f){var x=new Date(f);document.getElementById('rDate').value=x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2);
+  var h=new Date(f+15*60000);document.getElementById('rHeure').value=('0'+h.getHours()).slice(-2)+':'+('0'+(Math.round(h.getMinutes()/15)*15%60)).slice(-2);majBouton();
+  document.getElementById('rDate').scrollIntoView({behavior:'smooth',block:'center'})}
 // RDV perso : directement dans mon agenda Google, dans une autre couleur
 function rdvPerso(g){
   var t=g('pTitre'),dj=g('pDate'),hh=g('pHeure')||'09:00',du=g('pDuree');
