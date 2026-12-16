@@ -267,7 +267,7 @@ function charger(){
     var k=9+MOIS_SAISON.length;D.devis=val(r[k],[]);D.mail=val(r[k+1],[]);D.journal=val(r[k+2],[]);
     D.raisons=val(r[k+3],[]).map(function(x){return txt(x[0])}).filter(Boolean);D.techsVente=val(r[k+4],[]).map(function(x){return txt(x[0])}).filter(Boolean);
     TECHS=D.techs.filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
-    afficherBonjour();chargerSemaine();
+    afficherBonjour();chargerSemaine();importerSite();
   }).catch(function(e){document.getElementById('bonjour').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
 
 /* ---------- Calculs ---------- */
@@ -557,6 +557,32 @@ function enregistrerRdv(){
     msg(rap?'🔔 Rappel noté pour le '+jourCourt(rap)+'.':deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')):'Ajouté aux RDV à prendre.');
     if(deb){delete AG[+lundi(deb)];AG15=null}PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
+// --- Demandes de devis du site (mails Web3Forms, même tombés dans les spams) → RDV à prendre, source « Site internet »
+var CHAMPS_SITE=['Prénom','Nom','Téléphone','email','Code postal','Ville','Chauffage actuel','Projet','Délai','Message'];
+function lireMailSite(t){
+  var lignes=String(t||'').replace(/\r/g,'').split('\n').map(function(x){return x.replace(/\*/g,'').trim()}),v={};
+  var cle=function(x){return sansAcc(x).replace(/[:\s]+$/,'').trim()};
+  for(var i=0;i<lignes.length;i++){
+    var L=lignes[i],m=L.match(/^([^:]{2,30})\s*:\s*(.*)$/),k=null,val='';
+    if(m){k=CHAMPS_SITE.filter(function(c){return cle(c)===cle(m[1])})[0];val=m[2]}
+    else{k=CHAMPS_SITE.filter(function(c){return cle(c)===cle(L)})[0];if(k){var j=i+1;while(j<lignes.length&&!lignes[j])j++;val=lignes[j]||'';i=j}}
+    if(k&&!v[k])v[k]=val.trim()}
+  return v}
+function importerSite(){
+  if(!PORTE_MOI||!JETON_MOI)return;
+  lotMoi([{op:'mailsSite',jours:45}]).then(function(r){if(r[0].erreur)return;
+    var deja={};D.mesRdv.forEach(function(x){deja[txt(x[0])]=1});
+    var nouveaux=r[0].v.filter(function(m){return !deja['W'+m.id]}),spams=nouveaux.filter(function(m){return m.spam}).length;
+    if(!nouveaux.length)return;
+    var ops=nouveaux.map(function(m){var f=lireMailSite(m.texte),mail=f.email||(m.repondreA.match(/[^<\s]+@[^>\s]+/)||[''])[0];
+      var nom=[f.Nom,f['Prénom']].filter(Boolean).join(' ')||mail||'Demande du site';
+      var notes=[f['Chauffage actuel']?'Chauffage actuel : '+f['Chauffage actuel']:'',f['Délai']?'Délai : '+f['Délai']:'',f.Message||'',m.spam?'(mail trouvé dans les spams)':''].filter(Boolean).join(' · ');
+      var ligne=['W'+m.id,{$d:new Date(m.date).toISOString()},'Mickael',nom,'',f['Code postal']?"'"+f['Code postal']:'',f.Ville||'',f['Téléphone']?"'"+f['Téléphone']:'',mail,'Devis'+(f.Projet?' – '+f.Projet:''),notes,'À prendre','','','Site'];
+      D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));
+      return {op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}});
+    lot(ops).then(function(){var n=nouveaux.length;msg('📩 '+(n>1?n+' demandes de devis du site ajoutées':'1 demande de devis du site ajoutée')+' à tes RDV à prendre'+(spams?' (dont '+spams+' trouvée'+(spams>1?'s':'')+' dans les spams)':'')+'.');
+      afficherBonjour();resumeJour();if(ONG==='rdv')afficherRdv()})
+  }).catch(function(){})}
 // --- Suggestion (comme l'appli de Cédric) : sur les 15 prochains jours, les jours où j'ai déjà un RDV près de ce client
 var GEO=(function(){try{return JSON.parse(localStorage.getItem('mickael_geo')||'{}')}catch(e){return {}}})(),AG15=null,sugT=0,sugN=0;
 function geo(q){var k=sansAcc(q).trim();if(!k)return Promise.resolve(null);if(k in GEO)return Promise.resolve(GEO[k]);
