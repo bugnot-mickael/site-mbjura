@@ -440,8 +440,9 @@ function afficherRdv(){
     '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','Intervention','Autre'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+(t==='Intervention'?'🔧 Intervention / SAV':t)+'</button>'}).join('')+'</div></div>'+
     '<div class="plein" id="blocInterv"'+(TYPE==='Intervention'?'':' hidden')+'><label>Raison de l\'intervention</label><input id="fRaison" list="raisons" placeholder="Ex. : carte électronique, bougie d\'allumage…"><datalist id="raisons">'+(D.raisons||[]).map(function(r){return '<option value="'+esc(r)+'">'}).join('')+'</datalist>'+
       '<label style="margin-top:8px">Envoyer à</label><div class="types" id="fDest">'+TECHS.map(function(t){return '<button type="button" class="'+(DEST===t.nom?'on':'')+'" onclick="choisirDest(this,\''+esc(t.nom)+'\')">Andrea + '+esc(t.prenom)+'</button>'}).join('')+
+      TECHS.map(function(t){return '<button type="button" class="'+(DEST==='seul:'+t.nom?'on':'')+'" onclick="choisirDest(this,\'seul:'+esc(t.nom)+'\')">'+esc(t.prenom)+' seulement</button>'}).join('')+
       '<button type="button" class="'+(DEST==='andrea'?'on':'')+'" onclick="choisirDest(this,\'andrea\')">Andrea seulement</button></div>'+
-      '<div class="sous" style="margin-top:6px">L\'intervention va dans le tableau (Interventions, « À prévoir ») pour qu\'Andrea la planifie'+'<span id="destTxt">'+(DEST!=='andrea'?', et sur la tablette du technicien (« À prévoir »)':'')+'</span>.</div></div>'+
+      '<div class="sous" style="margin-top:6px" id="destTxt">'+texteDest()+'</div></div>'+
     '<div class="plein"><label>Source</label><div class="types" id="fSrc">'+['Mickael','Magasin','Telephone','Site'].map(function(t){return '<button type="button" class="'+(SRC===t?'on':'')+'" onclick="SRC=\''+t+'\';choisirType(this,null)">'+SOURCES[t]+'</button>'}).join('')+'</div></div>'+
     '<div class="plein"><label>Adresse</label><input id="fAdr"></div><div><label>Code postal</label><input id="fCp" inputmode="numeric"></div><div><label>Commune</label><input id="fVille"></div>'+
     '<div><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div><label>E-mail</label><input id="fMail" type="email"></div>'+
@@ -457,10 +458,15 @@ function afficherRdv(){
   if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     CLIENTS=val(r[0],[]).filter(function(c){return c[0]}).map(function(c){return {nom:c[0],adr:c[1],cp:c[2],ville:c[3],tel:c[4],mail:c[5],k:sansAcc(c[0])}})}).catch(function(){})}
 function choisirDest(b,t){DEST=t;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
-  document.getElementById('destTxt').textContent=t!=='andrea'?', et sur la tablette du technicien (« À prévoir »)':'';majBouton()}
+  document.getElementById('destTxt').textContent=texteDest();majBouton()}
+function texteDest(){var seul=/^seul:/.test(DEST||'');
+  return DEST==='andrea'?'L\'intervention va dans le tableau (Interventions, « À prévoir ») : Andrea la planifie et choisit le technicien.'
+    :seul?'Le client va seulement sur la tablette du technicien (« À prévoir »), il fixe la date lui-même. Rien n\'est ajouté dans Interventions.'
+    :'L\'intervention va dans le tableau (Interventions, « À prévoir ») pour Andrea, et sur la tablette du technicien (« À prévoir »).'}
+function techDest(){var n=String(DEST||'').replace(/^seul:/,'');return TECHS.filter(function(x){return x.nom===n})[0]}
 function majBouton(){var b=document.getElementById('fOk');if(!b)return;
   if(TYPE!=='Intervention'){b.textContent='Ajouter à mes RDV à prendre';return}
-  var t=TECHS.filter(function(x){return x.nom===DEST})[0];b.textContent=t?'Envoyer à Andrea et '+t.prenom:'Envoyer à Andrea'}
+  var t=techDest();b.textContent=!t?'Envoyer à Andrea':/^seul:/.test(DEST)?'Envoyer à '+t.prenom:'Envoyer à Andrea et '+t.prenom}
 function choisirType(b,t){if(t){TYPE=t;var bi=document.getElementById('blocInterv');if(bi&&b.parentNode.parentNode.querySelector('label').textContent==='Pour'){bi.hidden=t!=='Intervention';majBouton()}}b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
 var SUGG=[],SEL=-1;
 function chercher(){
@@ -491,17 +497,19 @@ function enregistrerRdv(){
 // Intervention : ligne « À prévoir » dans l'onglet Interventions du tableau des ventes (comme Bonjour Andrea),
 // + fiche « À faire » dans « À prévoir tablette » pour le technicien choisi (comme le bouton 📲 d'Andrea)
 function envoyerIntervention(g,nom){
-  var raison=g('fRaison')||'Intervention',t=TECHS.filter(function(x){return x.nom===DEST})[0];
+  var raison=g('fRaison')||'Intervention',t=techDest(),seul=/^seul:/.test(DEST);
   var notes=[g('fNotes'),'Envoyé par Mickael'+(SRC!=='Mickael'?' ('+SOURCES[SRC]+')':'')].filter(Boolean).join(' · ');
   var nomVente=function(){if(!t)return '';var p=sansAcc(t.prenom).toUpperCase();var v=(D.techsVente||[]).filter(function(n){return sansAcc(n).toUpperCase().split(/\s+/)[0]===p})[0];
     return v||(p+(t.nom.split(/\s+/)[1]?' '+sansAcc(t.nom.split(/\s+/)[1]).charAt(0).toUpperCase():''))};
+  var tablette=function(){return {op:'ajouter',f:'rdv',onglet:'À prévoir tablette',ligne:['AP'+Date.now().toString(36),{$d:new Date().toISOString()},t.nom,nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),'Intervention – '+raison,[g('fNotes'),'Envoyé par Mickael'].filter(Boolean).join(' · '),'À faire','','','Mickael']}};
+  if(seul&&t)return lot([tablette()]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);return 'Envoyé sur la tablette de '+t.prenom+' (« À prévoir »).'});
   return lot([{op:'lire',f:'ventes',plage:"'Interventions'!A14:A313"}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
     var i=r[0].v.findIndex(function(x){return !txt(x[0])});if(i<0&&r[0].v.length<300)i=r[0].v.length;if(i<0)throw new Error('Plus de ligne libre dans Interventions.');var l=14+i;
     var ops=[{op:'ecrire',f:'ventes',plage:"'Interventions'!A"+l+":H"+l,valeurs:[[nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),raison,'À prévoir']]},
              {op:'ecrire',f:'ventes',plage:"'Interventions'!N"+l,valeurs:[[notes]]}];
     if(t){ops.push({op:'ecrire',f:'ventes',plage:"'Interventions'!Q"+l,valeurs:[[nomVente()]]});
-      ops.push({op:'ajouter',f:'rdv',onglet:'À prévoir tablette',ligne:['AP'+Date.now().toString(36),{$d:new Date().toISOString()},t.nom,nom,g('fAdr'),g('fCp')?"'"+g('fCp'):'',g('fVille'),g('fTel')?"'"+g('fTel'):'',g('fMail'),'Intervention – '+raison,g('fNotes'),'À faire','','','Mickael']})}
+      ops.push(tablette())}
     return lot(ops)
   }).then(function(r){var e=r.filter(function(x){return x.erreur});if(e.length)throw new Error(e[0].erreur);
     return t?'Envoyé à Andrea (Interventions à planifier) et sur la tablette de '+t.prenom+'.':'Envoyé à Andrea : l\'intervention est dans « À planifier ».'})}
