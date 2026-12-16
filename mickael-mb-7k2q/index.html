@@ -106,7 +106,7 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .tdev td.cli{cursor:pointer;overflow:hidden}
 .tdev .l1,.tdev .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdev .l2{font-size:12px;color:var(--gris);margin-top:2px}
-.tdev .nb{background:#eee;border-radius:9px;padding:0 6px;font-size:11px;color:#555}
+.tdev .nb{background:#fde8e8;border-radius:9px;padding:1px 8px;font-size:12px;color:#b02020;font-weight:600;white-space:nowrap}
 .tdev td.act{width:176px}.tdev td.act{white-space:nowrap;text-align:right;width:1%}
 .ico{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:44px;border-radius:9px;border:0;background:#eee;color:#222;font-size:17px;text-decoration:none;margin-left:4px;cursor:pointer;vertical-align:middle;font-family:inherit}
 .ico small{font-size:10px;margin-top:1px;font-weight:bold}
@@ -694,23 +694,23 @@ function afficherDevis(){
   var el=document.getElementById('devis');if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
   var tous=lesDevis(),acceptes={};tous.forEach(function(d){if(/accept/i.test(d.statut)&&d.num)acceptes[d.num]=1});
   var enCours=tous.filter(function(d){return !/accept|refus/i.test(d.statut)&&!acceptes[d.num]&&!/sign[ée]/i.test(d.client)});
-  var grp={},ordre=[];enCours.forEach(function(d){var k=sansAcc(d.client).split(/\s+/).sort().join(' ')+'|'+(d.mail||d.cp);if(!grp[k]){grp[k]=[];ordre.push(k)}grp[k].push(d)});
+  var grp={},ordre=[];enCours.forEach(function(d){var k=sansAcc(d.client).replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' ');if(!grp[k]){grp[k]=[];ordre.push(k)}grp[k].push(d)});
   ordre.sort(function(a,b){return (Math.max.apply(null,grp[b].map(function(d){return +d.date||0})))-(Math.max.apply(null,grp[a].map(function(d){return +d.date||0})))});
   var h='<div class="grille">';
   h+=carte('📷 Nouveau devis',null,'<p style="margin:4px 0 10px">Prends tes notes en photo et envoie-les à Claude, comme d\'habitude. Le devis PDF est enregistré dans Drive et apparaît tout seul ici, dans « Devis en cours ».</p>'+
     '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:16px;padding:12px 18px" href="'+LIEN_CLAUDE+'" target="_blank">📷 Faire un devis avec Claude</a>');
   // devis en cours : une ligne par client (relance / appel à droite), détail des devis en dépliant
   var hc=ordre.length?'<input id="dFiltre" placeholder="🔍 Chercher un client" oninput="filtrerDevis()" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;margin:6px 0 4px;font-size:15px">'+
-    '<table class="tdev">'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)}),d=g[0],c=g[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
+    '<table class="tdev">'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)}),d=g[0],c=g[0],cm=g.filter(function(x){return x.mail})[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
       var age=d.date?Math.round((jour0(new Date())-jour0(d.date))/864e5):null,J=[];g.forEach(function(x){J=J.concat(journal(x.num))});
       var rel=d.r2?'2e relance '+dateCourte(d.r2):d.r1?'1re relance '+dateCourte(d.r1):'pas encore relancé';
       var rc=d.r2?'2e rel. '+dateCourte(d.r2):d.r1?'relancé '+dateCourte(d.r1):'non relancé';
-      return '<tr class="dl" data-k="'+esc(sansAcc(c.client+' '+c.ville))+'"><td class="cli" onclick="deplier('+i+')"><div class="l1"><b>'+esc(c.client)+'</b>'+(g.length>1?' <span class="nb">'+g.length+'</span>':'')+' <span class="sous">▾</span></div>'+
-        '<div class="l2">'+euros(d.ttc)+(age!=null?' · J+'+age:'')+' · '+rc+'</div></td>'+
+      return '<tr class="dl" data-k="'+esc(sansAcc(c.client+' '+c.ville))+'"><td class="cli" onclick="deplier('+i+')"><div class="l1"><b>'+esc(c.client)+'</b>'+(g.length>1?' <span class="nb">'+g.length+' devis en cours</span>':'')+' <span class="sous">▾</span></div>'+
+        '<div class="l2">'+(g.length>1?'dernier : ':'')+euros(d.ttc)+(age!=null?' · J+'+age:'')+' · '+rc+'</div></td>'+
         '<td class="act">'+(d.id?'<button class="ico rouge" onclick="'+(g.length>1?'deplier('+i+')':'signer('+d.l+')')+'"><span>✍️</span><small>Signer</small></button>':'<span class="ico off"><span>✍️</span><small>Signer</small></span>')+
-        (c.mail?'<button class="ico" onclick="composer('+d.l+',\'relance\')"><span>✉️</span><small>Relancer</small></button>':'<span class="ico off"><span>✉️</span><small>Relancer</small></span>')+
+        (cm?'<button class="ico" onclick="composer('+cm.l+',\'relance\')"><span>✉️</span><small>Relancer</small></button>':'<span class="ico off"><span>✉️</span><small>Relancer</small></span>')+
         (n?'<a class="ico vert" href="tel:'+n+'"><span>📞</span><small>Appeler</small></a>':'<span class="ico off"><span>📞</span><small>Appeler</small></span>')+'</td></tr>'+
-        '<tr class="det" id="det'+i+'" hidden><td colspan="2">'+(c.tel?tel(c.tel)+' · ':'')+esc(c.mail||'pas d\'e-mail')+
+        '<tr class="det" id="det'+i+'" hidden><td colspan="2">'+(n?tel(g.map(function(x){return x.tel}).filter(Boolean)[0])+' · ':'')+esc(cm?cm.mail:'pas d\'e-mail')+
         g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+
           Jd.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
           '<div class="ap-bt">'+(d.id?'<a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+esc(d.id)+'/view">📄 Ouvrir</a><button class="ap-fix" onclick="signer('+d.l+')">✍️ Faire signer</button>':'')+
