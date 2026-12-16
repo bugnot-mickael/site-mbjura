@@ -155,7 +155,7 @@ if(RAPIDE){document.querySelector('link[rel=manifest]').href='manifest-rapide.we
 /* ======================= Réglages (Claude les modifie ici, sur GitHub) ======================= */
 var PORTE = ''; // adresse …/exec du script « Porte MB Énergie »
 var AGENDA_PLANNING = 'planning.mb39@gmail.com'; // agenda des RDV des techniciens
-var AGENDA_MOI = 'mbenergiejura@gmail.com';      // mon agenda
+var PORTE_MOI = ''; // adresse …/exec de la 2e Porte, installée avec le compte mbenergiejura : mon agenda reste privé (pas partagé)
 var COULEUR_MOI = '#B3121B';
 var COULEUR_PERSO = '2'; // couleur Google Agenda des RDV perso (2 = vert Sauge ; 5 = jaune, 3 = violet…)
 var ONGLET_RDV = 'À prévoir Mickael';
@@ -170,17 +170,30 @@ var COULEURS = {'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6
 
 /* ======================= Liaison avec la porte Google ======================= */
 var ST = {get:function(k){try{return localStorage.getItem(k)}catch(x){return null}}, set:function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}}};
-var JETON = ST.get('mickael_jeton'), FILE = [];
+var JETON = ST.get('mickael_jeton'), JETON_MOI = ST.get('mickael_jeton_moi'), FILE = [];
 function montrerConnexion(t){document.getElementById('connexion').hidden=false;document.getElementById('mdpErr').textContent=t||'';setTimeout(function(){document.getElementById('mdp').focus()},50)}
 function seConnecter(ev){ev.preventDefault();var b=document.getElementById('btnMdp'),m=document.getElementById('mdp');b.disabled=true;b.textContent='Vérification…';
   fetch(PORTE,{method:'POST',body:JSON.stringify({action:'connexion',mdp:m.value})}).then(function(r){return r.json()}).then(function(r){
     b.disabled=false;b.textContent='Entrer';
     if(!r.ok){document.getElementById('mdpErr').textContent=r.message||r.erreur||'Erreur';return}
     if(r.role!=='mickael'){document.getElementById('mdpErr').textContent='Ce mot de passe n\'ouvre pas Bonjour Mickael.';return}
-    JETON=r.jeton;ST.set('mickael_jeton',JETON);m.value='';document.getElementById('connexion').hidden=true;
-    var f=FILE;FILE=[];f.forEach(function(x){x()})
+    JETON=r.jeton;ST.set('mickael_jeton',JETON);
+    var fin=function(){m.value='';document.getElementById('connexion').hidden=true;var f=FILE;FILE=[];f.forEach(function(x){x()})};
+    if(!PORTE_MOI)return fin();
+    fetch(PORTE_MOI,{method:'POST',body:JSON.stringify({action:'connexion',mdp:m.value})}).then(function(r){return r.json()}).then(function(r){
+      if(r.ok){JETON_MOI=r.jeton;ST.set('mickael_jeton_moi',JETON_MOI)}fin()}).catch(fin)
   }).catch(function(){b.disabled=false;b.textContent='Entrer';document.getElementById('mdpErr').textContent='Pas de réseau, réessayez.'})}
-function deconnexion(){ST.set('mickael_jeton',null);location.reload()}
+function deconnexion(){ST.set('mickael_jeton',null);ST.set('mickael_jeton_moi',null);location.reload()}
+// lotMoi : même chose, mais vers la Porte privée de mon agenda (cal:'moi' = mon agenda principal)
+function lotMoi(ops){
+  return new Promise(function(ok,ko){
+    if(!PORTE_MOI){ko(new Error('Ton agenda privé n\'est pas encore relié (2e Porte à installer).'));return}
+    var go=function(){fetch(PORTE_MOI,{method:'POST',body:JSON.stringify({action:'lot',jeton:JETON_MOI,ops:ops})}).then(function(r){return r.json()}).then(function(r){
+      if(r.erreur==='session'){JETON_MOI=null;ST.set('mickael_jeton_moi',null);FILE.push(go);montrerConnexion('Merci de saisir à nouveau le mot de passe.');return}
+      if(r.erreur){ko(new Error(r.erreur));return}
+      ok(r.res)}).catch(function(){ko(new Error('Pas de réseau ou Google ne répond pas.'))})};
+    if(!JETON_MOI){FILE.push(go);montrerConnexion();return}
+    go()})}
 // lot([{op:'lire',f:'ventes',plage:"'Récap'!A1:O40"}, …]) → Promise de la liste des résultats ({ok,v} ou {erreur})
 function lot(ops){
   return new Promise(function(ok,ko){
@@ -225,7 +238,7 @@ function onglet(o){ONG=o;document.querySelectorAll('nav button').forEach(functio
   if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis()}
 
 /* ======================= Chargement de la page Bonjour ======================= */
-var D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE=ST.get('mickael_filtre')||'moi', CLIENTS=null;
+var AGMOI_KO=false, D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE=ST.get('mickael_filtre')||'moi', CLIENTS=null;
 function charger(){
   document.getElementById('bonjour').innerHTML='<div class="vide">Chargement…</div>';
   var ops=[
@@ -378,14 +391,16 @@ function htmlOuv(O){
 function personnes(){return [{cle:'moi',nom:'Moi',couleur:COULEUR_MOI}].concat(TECHS.map(function(t){return {cle:t.nom,nom:t.prenom,couleur:t.couleur}}))}
 function chargerSemaine(){
   var k=+SEM;if(AG[k]){dessinerPlanning();resumeJour();return}
-  var deb=+SEM,fin=+plusJ(SEM,7),cals=[{cal:AGENDA_PLANNING,qui:null},{cal:AGENDA_MOI,qui:'moi'}];
+  var deb=+SEM,fin=+plusJ(SEM,7),cals=[{cal:AGENDA_PLANNING,qui:null}];
   TECHS.forEach(function(t){if(t.perso)cals.push({cal:t.perso,qui:t.nom})});
-  lot(cals.map(function(c){return {op:'agenda',cal:c.cal,debut:deb,fin:fin}})).then(function(r){
-    var evs=[],errs=[];
-    r.forEach(function(x,i){var c=cals[i];if(x.erreur){errs.push(x.erreur);return}
-      x.v.forEach(function(e){e.qui=c.qui||techDe(e);e.perso=!!c.qui&&c.qui!=='moi';evs.push(e)})});
-    AG[k]={evs:evs,errs:errs};dessinerPlanning();resumeJour()
-  }).catch(function(e){AG[k]={evs:[],errs:[e.message]};dessinerPlanning();resumeJour()})}
+  var evs=[],errs=[];
+  Promise.all([
+    lot(cals.map(function(c){return {op:'agenda',cal:c.cal,debut:deb,fin:fin}})).then(function(r){
+      r.forEach(function(x,i){var c=cals[i];if(x.erreur){errs.push(x.erreur);return}
+        x.v.forEach(function(e){e.qui=c.qui||techDe(e);e.perso=!!c.qui;evs.push(e)})})}).catch(function(e){errs.push(e.message)}),
+    lotMoi([{op:'agenda',cal:'moi',debut:deb,fin:fin}]).then(function(r){if(r[0].erreur){errs.push(r[0].erreur);return}
+      r[0].v.forEach(function(e){e.qui='moi';evs.push(e)})}).catch(function(e){errs.push(e.message);AGMOI_KO=true})
+  ]).then(function(){AG[k]={evs:evs,errs:errs};dessinerPlanning();resumeJour()})}
 function techDe(e){
   for(var i=0;i<TECHS.length;i++)if(e.c&&e.c===TECHS[i].num)return TECHS[i].nom;
   var m=(e.desc||'').match(/Technicien\s*:\s*([^\n]+)/);
@@ -401,7 +416,7 @@ function dessinerPlanning(){
   h+='<div class="nav-sem"><button class="btn petit" onclick="semaine(-1)">◀</button><button class="btn petit" onclick="semaine(0)">Cette semaine</button><button class="btn petit" onclick="semaine(1)">▶</button></div></div>';
   var A=AG[+SEM];
   if(!A){el.innerHTML=h+'<div class="vide">Lecture des agendas…</div>';return}
-  if(A.errs.length)h+='<div class="alerte">'+esc(A.errs.join(' · '))+(A.errs.some(function(e){return e.indexOf(AGENDA_MOI)>=0})?'<br>Pour voir ton agenda : partage-le avec '+esc(AGENDA_PLANNING)+' (« Apporter des modifications aux événements »).':'')+'</div>';
+  if(A.errs.length)h+='<div class="alerte">'+esc(A.errs.join(' · '))+''+'</div>';
   var evs=A.evs.filter(function(e){return FILTRE==='tous'||e.qui===FILTRE}),auj=+jour0(new Date());
   h+='<div class="semaine" id="sem">';
   for(var i=0;i<7;i++){var d=plusJ(SEM,i),d1=+d,d2=+plusJ(d,1);
@@ -427,7 +442,7 @@ function resumeJour(){
   h+='<div style="margin-top:8px">📞 <b>'+nP+'</b> rendez-vous à prendre</div>';
   var A2=aFaireAndrea(),nA=A2.demandes.length+A2.installations.length+A2.sansDate.length+A2.aAppeler.length;
   h+='<div>👩‍💼 <b>'+nA+'</b> point(s) à prévoir chez Andrea</div>';
-  if(A.errs.some(function(e){return e.indexOf(AGENDA_MOI)>=0}))h+='<div class="alerte">Ton agenda n\'est pas encore partagé avec '+esc(AGENDA_PLANNING)+'.</div>';
+  if(AGMOI_KO)h+='<div class="alerte">Ton agenda privé n\'est pas encore relié.</div>';
   el.innerHTML=h}
 
 function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=9?d:''}
@@ -528,7 +543,7 @@ function rdvPerso(g){
   if(!t){msg('Indique ce que c\'est.');return}if(!dj){msg('Choisis la date.');return}
   var deb=du==='jour'?new Date(dj+'T00:00:00'):new Date(dj+'T'+hh+':00'),fin=du==='jour'?+deb+864e5:+deb+Number(du)*60000;
   var b=document.getElementById('fOk');b.disabled=true;b.textContent='Ajout…';
-  lot([{op:'evenement',cal:AGENDA_MOI,titre:t,debut:+deb,fin:fin,lieu:g('pLieu'),description:g('fNotes'),couleur:COULEUR_PERSO,journee:du==='jour'}]).then(function(r){
+  lotMoi([{op:'evenement',cal:'moi',titre:t,debut:+deb,fin:fin,lieu:g('pLieu'),description:g('fNotes'),couleur:COULEUR_PERSO,journee:du==='jour'}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);msg('Ajouté à ton agenda (perso).');delete AG[+lundi(deb)];afficherRdv();if(!RAPIDE)chargerSemaine()
   }).catch(function(e){b.disabled=false;majBouton();msg('Erreur : '+e.message)})}
 // Intervention : ligne « À prévoir » dans l'onglet Interventions du tableau des ventes (comme Bonjour Andrea),
@@ -557,9 +572,9 @@ function valPris(l,box){
   var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
   if(!dj){msg('Choisis la date.');return}
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
-  if(agenda)ops.push({op:'evenement',cal:AGENDA_MOI,titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
-    lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')});
-  lot(ops).then(function(r){
+  var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
+    lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
+  Promise.all([lot(ops),ev]).then(function(x){var r=[x[0][0],x[1]];
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};
     msg(r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'));
