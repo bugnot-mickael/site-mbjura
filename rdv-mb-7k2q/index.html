@@ -144,9 +144,9 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
   if(/^\d{2,5}$/.test(n))return cli.filter(c=>String(c[2]).startsWith(n)).sort((a,b)=>norm(a[0]).localeCompare(norm(b[0])));
   const debut=cli.filter(c=>norm(c[0]).replace(/^\(.*?\)\s*/,'').startsWith(n)||norm(c[0]).startsWith(n));
   const dedans=cli.filter(c=>!debut.includes(c)&&norm(c[0]).includes(n));return debut.concat(dedans)};
- const show=()=>{items=find(inp.value).slice(0,40);act=-1;ul.hidden=!items.length;ul.innerHTML=items.map((c,i)=>'<li data-i="'+i+'">'+esc(c[0])+'<small>'+esc([c[1],(c[2]+' '+c[3]).trim()].filter(Boolean).join(', ')+(c[4]?' · '+c[4]:''))+'</small></li>').join('')};
+ const show=()=>{items=find(inp.value).slice(0,40);act=-1;ul.hidden=!items.length;ul.innerHTML=items.map((c,i)=>'<li data-i="'+i+'">'+esc(c[0])+(alerteTexte(c[0],c[4])?' <b style="color:#b91c1c">⛔ à surveiller</b>':'')+'<small>'+esc([c[1],(c[2]+' '+c[3]).trim()].filter(Boolean).join(', ')+(c[4]?' · '+c[4]:''))+'</small></li>').join('')};
  const pick=c=>{fill(c);inp.value='';ul.hidden=true};
- inp.addEventListener('input',show);
+ inp.addEventListener('input',()=>{show();check()});
  inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;[...ul.children].forEach((l,i)=>l.classList.toggle('act',i===act))}if(e.key==='Enter'&&items.length){e.preventDefault();pick(items[act<0?0:act])}if(e.key==='Escape')ul.hidden=true});
  ul.addEventListener('pointerdown',e=>e.preventDefault());               // garde le clavier ouvert, laisse défiler la liste
  ul.addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;pick(items[+li.dataset.i])});
@@ -179,7 +179,14 @@ function check0(){const sd=$('#sansDate').checked;$('#secDate').style.opacity=sd
  $('#msg').innerHTML=miss.length?'Il manque : '+miss.join(', ')+'.':esc(frJ(jour)+' à '+heure().replace(':',' h '))+(conflit?' · <b style="color:var(--warn)">déjà un RDV à cette heure</b>':'')}
 // --- clients à surveiller (onglet du tableau des ventes, tenu par Andrea) : RDV bloqué, sauf « Forcer » (mail à Andrea)
 let forceNom='';
-function alerteDe(){const n=norm($('#c_nom').value).trim();if(!n)return null;return (DATA.alertes||[]).find(a=>norm(a.nom).trim()===n)||null}
+// nom comparé sans accents, ponctuation, civilité entre parenthèses ni ordre des mots ; dès 4 lettres tapées, « BUGNOT » ou « bugnot mic » suffit
+const motsNom=s=>norm(s).replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+const telCle=t=>String(t||'').replace(/\D/g,'').slice(-9);
+function alerteTexte(txt,tel){const L=DATA.alertes||[],m=motsNom(txt),t=telCle(tel);
+ if(t.length===9){const a=L.find(a=>telCle(a.tel)===t);if(a)return a}
+ if(!m.length||m.join('').length<4)return null;const cle=m.slice().sort().join(' ');
+ return L.find(a=>motsNom(a.nom).sort().join(' ')===cle)||L.find(a=>{const w=motsNom(a.nom);return m.every(x=>w.some(y=>y.startsWith(x)))})||null}
+function alerteDe(){return alerteTexte($('#c_nom').value,$('#c_tel').value)||($('#c_nom').value.trim()?null:alerteTexte($('#qc').value,''))}
 function drawAlerte(){const a=alerteDe(),box=$('#alerte');if(!a){box.hidden=true;return null}box.hidden=false;const f=forceNom===norm(a.nom).trim();
  box.innerHTML='<b>⛔ Client à surveiller'+(a.motif?' – '+esc(a.motif):'')+'</b><br>'+esc(a.message||'Contacter le secrétariat.')+(f?'<br><small><b>Rendez-vous forcé</b> : Andrea sera prévenue par mail.</small>':'<br><button type="button" id="btnForce">Forcer le rendez-vous</button>');return a}
 function check(){check0();const a=drawAlerte();if(a&&forceNom!==norm(a.nom).trim()){$('#go').disabled=true;$('#msg').innerHTML='<b style="color:#b91c1c">⛔ Rendez-vous bloqué : '+esc(a.message||'contacter le secrétariat')+'</b>'}}
@@ -283,9 +290,9 @@ $('#btnSync').addEventListener('click',()=>synchro());$('#btnEnv').addEventListe
 $('#btnOut').addEventListener('click',()=>{const n=liste.filter(r=>!r.env).length;if(n){$('#syncS').textContent='Impossible : '+n+' rendez-vous pas encore envoyé(s). Attendez d\'avoir du réseau.';return}deconnecter(false)});
 addEventListener('online',()=>{majSync();envoyer();if(!DATA.maj||Date.now()-new Date(DATA.maj)>3*3600e3)synchro(true)});addEventListener('offline',()=>majSync());
 setInterval(()=>{if(document.visibilityState==='visible')envoyer()},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){SES=store.get('mbf_ses',SES);DATA=store.get('mbf_data',DATA);envoyer();majSync();drawDays();drawJour()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){SES=store.get('mbf_ses',SES);DATA=store.get('mbf_data',DATA);envoyer();majSync();drawDays();drawJour();check();if(SES&&navigator.onLine&&(!DATA.maj||Date.now()-new Date(DATA.maj)>15*60e3))synchro(true)}});
 drawTypes();drawDays();drawHours();drawJour();drawListe();drawAP();check();
-if(!SES)$('#login').hidden=false;else{majSync();envoyer();if(navigator.onLine&&(!DATA.maj||!DATA.agenda||Date.now()-new Date(DATA.maj)>3*3600e3))synchro(true)}
+if(!SES)$('#login').hidden=false;else{majSync();envoyer();if(navigator.onLine&&(!DATA.maj||!DATA.agenda||Date.now()-new Date(DATA.maj)>15*60e3))synchro(true)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
