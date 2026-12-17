@@ -692,7 +692,7 @@ function mailConfirmation(a,client,type,deb,adr){a=txt(a).trim();
   var date=deb.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hr=heure(+deb),obj=String(type||'');
   var mod=function(k){return D&&D.mail?texteMail(k):''},rem=function(t){return t.replace(/\{client\}/g,client).replace(/\{date\}/g,date).replace(/\{heure\}/g,hr).replace(/\{adresse\}/g,adr||'').replace(/\{objet\}/g,obj)};
   var objet=rem(mod('Objet — confirmation RDV')||'Confirmation de votre rendez-vous du {date} – MB Énergie');
-  var texte=mod('Message — confirmation RDV');texte=texte?rem(texte):'Bonjour Monsieur/Madame '+client+',\n\nNous vous confirmons votre rendez-vous le '+date+' à '+hr+(adr?', au '+adr:'')+'.\n\nEn cas d\'empêchement, merci de nous prévenir au 03.84.44.08.38.\n\n'+SIGNATURE_MAIL;
+  var texte=mod('Message — confirmation RDV');texte=texte?rem(texte):'Bonjour Monsieur/Madame '+client+',\n\nNous vous confirmons votre rendez-vous le '+date+' à '+hr+(adr?', au '+adr:'')+'.\n\nEn cas d\'empêchement, merci de nous prévenir au 03.84.44.08.38\nou par appel / SMS à Mickael au 06 82 30 19 61.\n\n'+SIGNATURE_MAIL;
   return lot([{op:'mail',a:a,objet:objet,texte:texte,pj:[]}]).then(function(r){return r[0].erreur?{erreur:r[0].erreur}:{a:a}},function(e){return {erreur:e.message}})}
 function texteConfirmation(c){return !c?'':c.sans?' Pas de mail au client (pas d\'adresse e-mail).':c.erreur?' ⚠️ Mail de confirmation non envoyé : '+c.erreur:' ✉️ Confirmation envoyée à '+c.a+'.'}
 function statut(l,st){
