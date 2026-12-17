@@ -698,7 +698,7 @@ function enregistrerRdv(){
   var dj=g('rDate'),deb=dj?new Date(dj+'T'+(g('rHeure')||'09:00')+':00'):null;
   var rap=!deb&&g('rRappel')?new Date(g('rRappel')+'T08:00:00'):null;
   if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}else if(rap){ligne[11]='À rappeler';ligne[12]={$d:rap.toISOString()}}
-  var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+3600000,lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
+  var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+dureeRdv(ligne[9]),lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
     description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
   var cm=deb&&document.getElementById('rMail').checked?mailConfirmation(g('fMail'),nom,ligne[9],deb,[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' ')):Promise.resolve(null);
   Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev,cm]).then(function(x){var r=x[0],e=x[1];
@@ -740,6 +740,8 @@ function geo(q){var k=sansAcc(q).trim();if(!k)return Promise.resolve(null);if(k 
   return fetch('https://api-adresse.data.gouv.fr/search/?q='+encodeURIComponent(q)+'&limit=1').then(function(r){return r.json()}).then(function(j){
     var c=j.features&&j.features[0]&&j.features[0].geometry.coordinates;GEO[k]=c?[c[1],c[0]]:null;try{localStorage.setItem('mickael_geo',JSON.stringify(GEO))}catch(e){}return GEO[k]}).catch(function(){return null})}
 function distKm(a,b){var R=6371,r=function(x){return x*Math.PI/180},dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.pow(Math.sin(dl/2),2)+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.pow(Math.sin(dn/2),2);return 2*R*Math.asin(Math.sqrt(h))}
+// durée bloquée dans l'agenda : 2 h minimum pour un devis, 1 h sinon
+function dureeRdv(t){return /^\s*devis/i.test(String(t||''))?2*3600000:3600000}
 function sugPlus(){clearTimeout(sugT);sugT=setTimeout(suggerer,600)}
 function agenda15(){if(AG15)return Promise.resolve(AG15);var d=jour0(new Date());
   return lotMoi([{op:'agenda',cal:'moi',debut:+plusJ(d,1),fin:+plusJ(d,16)}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);AG15=r[0].v;return AG15})}
@@ -812,7 +814,7 @@ function valPris(l,box){
   var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
   if(!dj){msg('Choisis la date.');return}
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
-  var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
+  var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+dureeRdv(x.type),
     lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
   var pm=box.querySelector('.pm'),cm=pm&&pm.checked?mailConfirmation(x.mail,x.client,x.type,deb,[x.adr,x.cp,x.ville].filter(Boolean).join(' ')):Promise.resolve(null);
   Promise.all([lot(ops),ev,cm]).then(function(x){var r=[x[0][0],x[1]];
