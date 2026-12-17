@@ -573,11 +573,39 @@ function ficheRdv(l){
     (/^W/.test(x.id)?'<div class="titre-bloc">📩 Message du client</div><div id="fMsgCli"><div class="vide">Lecture du mail…</div></div>':'')+
     '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+
     (x.mail?'<button class="ap-fix" onclick="repondre('+l+')">✉️ Répondre par mail</button>':'')+'</div>'+
-    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,''):'')+'</div>';
+    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,''):'')+
+    // prendre une note
+    '<div class="titre-bloc">📝 Ajouter une note</div><textarea id="fnNote" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px" placeholder="Ex. : rappeler après 18 h, veut un devis granulés…"></textarea>'+
+    '<div style="margin-top:6px"><button class="ap-fix" onclick="ajouterNote('+l+')">💾 Enregistrer la note</button></div>'+
+    // programmer un rappel
+    '<div class="titre-bloc">🔔 Me mettre un rappel</div><div class="types">'+rappelChoix().map(function(c){return '<button type="button" onclick="document.getElementById(\'fnRd\').value=\''+c[1]+'\'">'+c[0]+'</button>'}).join('')+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap"><input type="date" id="fnRd" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px"><input type="time" id="fnRh" value="09:00" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px;width:110px">'+
+    '<button class="ap-fix" onclick="rappelFiche('+l+')">🔔 Programmer</button></div>'+
+    '<div class="sous" style="margin-top:4px">Le rappel va dans ton agenda Google'+(x.statut==='Pris'?' (le RDV pris reste tel quel)':', et le client revient dans « À prendre » ce jour-là')+'.</div>'+
+    '</div>';
   fenetre(esc(x.client),h);
   if(/^W/.test(x.id))mailSite(x.id.slice(1)).then(function(m){var b=document.getElementById('fMsgCli');if(!b)return;
     b.innerHTML=m?'<div class="sous">'+esc(m.sujet||'')+(m.date?' · '+esc(dateHeure(new Date(m.date))):'')+'</div><div class="msgcli">'+esc(String(m.texte||'').replace(/\*/g,'').replace(/\n{3,}/g,'\n\n').trim())+'</div>'
       :'<div class="sous">Le mail d\'origine n\'est plus trouvé (plus de 90 jours ou supprimé). Les infos utiles sont dans les notes ci-dessus.</div>'})}
+// note ajoutée depuis la fiche : datée, à la suite des notes existantes (colonne K)
+function ajouterNote(l){var t=document.getElementById('fnNote'),v=t?t.value.trim().replace(/\s*\n\s*/g,' – '):'';if(!v){msg('Écris ta note.');return}
+  var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
+  var n=(x.notes?x.notes+' · ':'')+dateCourte(new Date())+' : '+v;
+  lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!K"+l,valeurs:[[n]]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    D.mesRdv[l-2][10]=n;msg('Note enregistrée.');ficheRdv(l);if(ONG==='rdv')afficherRdv();if(!RAPIDE)afficherBonjour()}).catch(function(e){msg('Erreur : '+e.message)})}
+// rappel depuis la fiche : un rappel de 15 min dans mon agenda (+ « À rappeler » si le RDV n'est pas encore pris)
+function rappelFiche(l){var dj=document.getElementById('fnRd').value,hh=document.getElementById('fnRh').value||'09:00';if(!dj){msg('Choisis la date du rappel.');return}
+  var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
+  var d=new Date(dj+'T'+hh+':00'),ops=[],n=(x.notes?x.notes+' · ':'')+dateCourte(new Date())+' : 🔔 rappel prévu le '+dateCourte(d)+' à '+heure(+d);
+  ops.push({op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!K"+l,valeurs:[[n]]});
+  if(x.statut!=='Pris')ops.push({op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['À rappeler',{$d:d.toISOString()}]]});
+  var ev=lotMoi([{op:'evenement',cal:'moi',titre:'🔔 Rappeler '+x.client,debut:+d,fin:+d+15*60000,lieu:adrComplete(x.adr,x.cp,x.ville),
+    description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.type?'Pour : '+x.type:'',x.notes?'Notes : '+x.notes:'','Rappel mis avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}});
+  Promise.all([lot(ops),ev]).then(function(z){var r=z[0],e=z[1];if(r[0].erreur)throw new Error(r[0].erreur);
+    D.mesRdv[l-2][10]=n;if(x.statut!=='Pris'){D.mesRdv[l-2][11]='À rappeler';D.mesRdv[l-2][12]={$d:d.toISOString()}}
+    delete AG[+lundi(d)];AG15=null;fermer();
+    msg('🔔 Rappel le '+jourCourt(d)+' à '+heure(+d)+(e&&e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':', ajouté à ton agenda.'));
+    if(ONG==='rdv')afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}}).catch(function(e){msg('Erreur : '+e.message)})}
 function mailSite(id){
   var p=MAILS_SITE?Promise.resolve(MAILS_SITE):lotMoi([{op:'mailsSite',jours:90}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);MAILS_SITE=r[0].v;return MAILS_SITE});
   return p.then(function(l){return l.filter(function(m){return String(m.id)===String(id)})[0]||null}).catch(function(){return null})}
