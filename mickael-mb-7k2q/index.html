@@ -73,6 +73,16 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .ev .h{color:var(--gris);font-size:12px}
 .ev .qui{font-size:11px;color:var(--gris)}
 .nav-sem{display:flex;gap:6px;align-items:center}
+/* Planning à heures fixes (8h → 18h) */
+.jour .jr{min-height:0}
+.jour .jd .ev{margin-bottom:4px;padding:4px 8px}
+.corps:has(#planning){max-height:none}
+.grilleH{position:relative;height:calc(var(--hh) * 10);background:repeating-linear-gradient(to bottom,#e3ddd7 0,#e3ddd7 1px,transparent 1px,transparent var(--hh));border-bottom:1px solid #e3ddd7;margin-left:26px}
+.grilleH .lh{position:absolute;left:-27px;width:24px;text-align:right;font-size:10px;color:var(--gris);transform:translateY(-6px)}
+.grilleH .ev{position:absolute;margin:0;padding:2px 5px;overflow:hidden;font-size:12px;line-height:1.2;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.grilleH .ev .h{font-size:11px}
+.grilleH .maint{position:absolute;left:-4px;right:0;border-top:2px solid var(--rouge);z-index:2}
+.semaine{--hh:46px}
 /* Formulaire RDV */
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form .plein{grid-column:1/-1}
@@ -442,14 +452,31 @@ function dessinerPlanning(){
   if(A.errs.length)h+='<div class="alerte">'+esc(A.errs.join(' · '))+''+'</div>';
   var evs=A.evs.filter(function(e){return FILTRE==='tous'||e.qui===FILTRE}),auj=+jour0(new Date());
   h+='<div class="semaine" id="sem">';
+  var HD=8,HF=18,HH=46,coulEv=function(e){return e.qui==='moi'&&e.c&&COULEURS[e.c]?COULEURS[e.c]:coul[e.qui]||'#999'};
+  var quiTxt=function(e){var p=P.filter(function(x){return x.cle===e.qui})[0];return FILTRE==='tous'||e.perso?'<div class="qui">'+esc(p?p.nom:'Autre')+(e.perso?' (agenda perso)':'')+'</div>':''};
+  // même hauteur de bandeau « journée » pour tous les jours, pour que les heures restent alignées
+  var nJ=0;for(var q=0;q<7;q++){var q1=+plusJ(SEM,q),q2=+plusJ(SEM,q+1);nJ=Math.max(nJ,evs.filter(function(e){return e.j&&e.d<q2&&e.f>q1}).length)}
   for(var i=0;i<7;i++){var d=plusJ(SEM,i),d1=+d,d2=+plusJ(d,1);
-    var du=evs.filter(function(e){return e.d<d2&&e.f>d1}).sort(function(a,b){return (b.j-a.j)||(a.d-b.d)});
+    var du=evs.filter(function(e){return e.d<d2&&e.f>d1});
     if(i>=5&&!du.length)continue;
+    var jr=du.filter(function(e){return e.j}),hr=du.filter(function(e){return !e.j}).sort(function(a,b){return a.d-b.d||b.f-a.f});
     h+='<div class="jour'+(d1===auj?' auj':'')+'" data-auj="'+(d1===auj?1:0)+'"><div class="tj">'+jourCourt(d)+'</div>';
-    h+=du.length?du.map(function(e){var p=P.filter(function(x){return x.cle===e.qui})[0];
-      return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" style="border-left-color:'+(e.qui==='moi'&&e.c&&COULEURS[e.c]?COULEURS[e.c]:coul[e.qui]||'#999')+'"><div class="h">'+(e.j?'Journée':heure(e.d)+' – '+heure(e.f))+'</div>'+esc(e.t)+
-        (e.lieu?'<div class="qui">📍 '+esc(e.lieu)+'</div>':'')+(FILTRE==='tous'||e.perso?'<div class="qui">'+esc(p?p.nom:'Autre')+(e.perso?' (agenda perso)':'')+'</div>':'')+'</div>'}).join(''):'<div class="vide" style="font-size:13px">Rien</div>';
-    h+='</div>'}
+    h+='<div class="jd" style="min-height:'+(nJ*34+(nJ?6:0))+'px">'+jr.map(function(e){return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" style="border-left-color:'+coulEv(e)+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(e.t)+'</div>'}).join('')+'</div>';
+    // position en heures dans la grille 8h–18h (ce qui déborde est collé au bord)
+    var pos=function(t){var x=new Date(t),hh=(+x<d1)?0:(+x>=d2)?24:x.getHours()+x.getMinutes()/60;return Math.max(0,Math.min(HF-HD,hh-HD))};
+    // colonnes côte à côte quand des RDV se chevauchent
+    var col=[],grp=[],finGrp=0;
+    hr.forEach(function(e){var a=pos(e.d),b=Math.max(pos(e.f),a+0.5);e._a=a;e._b=b;
+      if(a>=finGrp&&grp.length){grp.forEach(function(x){x._n=col.length});col=[];grp=[]}
+      var k=0;while(col[k]!=null&&col[k]>a)k++;col[k]=b;e._k=k;grp.push(e);finGrp=Math.max(finGrp,b)});
+    grp.forEach(function(x){x._n=col.length});
+    h+='<div class="grilleH">';
+    for(var t=HD;t<=HF;t++)h+='<div class="lh" style="top:'+((t-HD)*HH)+'px">'+t+'h</div>';
+    h+=hr.map(function(e){var w=100/e._n,ht=Math.max((e._b-e._a)*HH-2,20);
+      return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" title="'+esc(e.t+(e.lieu?' – '+e.lieu:''))+'" style="top:'+(e._a*HH)+'px;height:'+ht+'px;left:'+(e._k*w)+'%;width:calc('+w+'% - 2px);border-left-color:'+coulEv(e)+'">'+
+        '<b>'+heure(e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+esc(e.t)+(e.lieu&&ht>60?'<div class="qui">📍 '+esc(e.lieu)+'</div>':'')+(ht>80?quiTxt(e):'')+'</div>'}).join('');
+    if(d1===auj){var mn=new Date(),hm=mn.getHours()+mn.getMinutes()/60;if(hm>=HD&&hm<=HF)h+='<div class="maint" style="top:'+((hm-HD)*HH)+'px"></div>'}
+    h+='</div></div>'}
   el.innerHTML=h+'</div>';
   var a=el.querySelector('.jour.auj');if(a){var s=document.getElementById('sem');s.scrollLeft=a.offsetLeft-s.offsetLeft}}
 function resumeJour(){
