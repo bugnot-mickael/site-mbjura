@@ -486,7 +486,8 @@ function afficherRdv(){
     '<div class="pro"><label>Téléphone</label><input id="fTel" inputmode="tel"></div><div class="pro"><label>E-mail</label><input id="fMail" type="email"></div>'+
     '<div class="plein pro" id="blocDate"'+(TYPE==='Intervention'?' hidden':'')+'><div id="sug" class="sugbox" hidden></div>'+
       '<label>Date du RDV (si tu la fixes maintenant, sinon il reste « à prendre »)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rDate" type="date" style="flex:1;min-width:140px" onchange="majBouton()"><input id="rHeure" type="time" value="09:00" style="width:110px">'+
-      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rAgenda" checked style="width:auto"> dans mon agenda</label></div>'+
+      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rAgenda" checked style="width:auto"> dans mon agenda</label>'+
+      '<label style="font-size:13px;color:#222;display:flex;gap:4px;align-items:center;margin:0"><input type="checkbox" id="rMail" checked style="width:auto"> ✉️ mail de confirmation au client</label></div>'+
       '<label style="margin-top:10px">ou 🔔 Prospect à rappeler plus tard, le :</label><div class="types">'+rappelChoix().map(function(c){return '<button type="button" onclick="document.getElementById(\'rRappel\').value=\''+c[1]+'\';majBouton()">'+c[0]+'</button>'}).join('')+'</div>'+
       '<input id="rRappel" type="date" style="margin-top:6px;max-width:200px" onchange="majBouton()"></div>'+
     '<div class="plein"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>'+
@@ -554,10 +555,11 @@ function enregistrerRdv(){
   if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}else if(rap){ligne[11]='À rappeler';ligne[12]={$d:rap.toISOString()}}
   var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+3600000,lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
     description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
-  Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev]).then(function(x){var r=x[0],e=x[1];
+  var cm=deb&&document.getElementById('rMail').checked?mailConfirmation(g('fMail'),nom,ligne[9],deb,[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' ')):Promise.resolve(null);
+  Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev,cm]).then(function(x){var r=x[0],e=x[1];
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv.push(ligne.map(function(v){return typeof v==='string'?v.replace(/^'/,''):v}));
-    msg(rap?'🔔 Rappel noté pour le '+jourCourt(rap)+'.':deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')):'Ajouté aux RDV à prendre.');
+    msg(rap?'🔔 Rappel noté pour le '+jourCourt(rap)+'.':deb?('RDV enregistré le '+jourCourt(deb)+(e?(e.erreur?' (pas ajouté à l\'agenda : '+e.erreur+')':' et ajouté à ton agenda.'):'.')+texteConfirmation(x[2])):'Ajouté aux RDV à prendre.');
     if(deb){delete AG[+lundi(deb)];AG15=null}PROD={};afficherRdv();if(!RAPIDE){afficherBonjour();chargerSemaine()}
   }).catch(function(e){b.disabled=false;b.textContent=lib;msg('Erreur : '+e.message)})}
 // --- Demandes de devis du site (mails Web3Forms, même tombés dans les spams) → RDV à prendre, source « Site internet »
@@ -646,9 +648,9 @@ function envoyerIntervention(g,nom){
     return lot(ops)
   }).then(function(r){var e=r.filter(function(x){return x.erreur});if(e.length)throw new Error(e[0].erreur);
     return t?'Envoyé à Andrea (Interventions à planifier) et sur la tablette de '+t.prenom+'.':'Envoyé à Andrea : l\'intervention est dans « À planifier ».'})}
-function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);
+function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);var x=mesRdv().filter(function(r){return r.l===l})[0];
   box.innerHTML='<input type="date" class="pd" value="'+d.toISOString().slice(0,10)+'"><input type="time" class="ph" value="09:00">'+
-    '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label><button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
+    '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label>'+(x&&x.mail?'<label style="font-size:13px"><input type="checkbox" class="pm" checked> ✉️ mail au client</label>':'<span class="sous" style="font-size:12px">(pas d\'e-mail : pas de mail de confirmation)</span>')+'<button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
 function rappelChoix(){var a=jour0(new Date()),o=[],m0,iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
   o.push(['Dans 1 semaine',iso(plusJ(a,7))]);o.push(['Dans 15 jours',iso(plusJ(a,15))]);o.push(['Dans 1 mois',iso(new Date(a.getFullYear(),a.getMonth()+1,a.getDate()))]);
   var m=new Date(a.getFullYear(),a.getMonth()+1,m0=1);if(m.getMonth()===0||m.getMonth()===4)m=plusJ(m,1);while(m.getDay()===0||m.getDay()===6)m=plusJ(m,1);o.push(['Début '+MOIS[m.getMonth()].toLowerCase(),iso(m)]);
@@ -667,12 +669,23 @@ function valPris(l,box){
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
   var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+3600000,
     lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
-  Promise.all([lot(ops),ev]).then(function(x){var r=[x[0][0],x[1]];
+  var pm=box.querySelector('.pm'),cm=pm&&pm.checked?mailConfirmation(x.mail,x.client,x.type,deb,[x.adr,x.cp,x.ville].filter(Boolean).join(' ')):Promise.resolve(null);
+  Promise.all([lot(ops),ev,cm]).then(function(x){var r=[x[0][0],x[1]];
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};
-    msg(r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'));
+    msg((r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'))+texteConfirmation(x[2]));
     delete AG[+lundi(deb)];if(ONG==='rdv')afficherRdv();afficherBonjour();chargerSemaine()
   }).catch(function(e){msg('Erreur : '+e.message)})}
+// Mail de confirmation du RDV au client (même envoi que les devis). Texte modifiable dans l'onglet « Mail » du tableau des ventes :
+// lignes « Objet — confirmation RDV » et « Message — confirmation RDV », avec {client}, {date}, {heure}, {adresse}, {objet}.
+function mailConfirmation(a,client,type,deb,adr){a=txt(a).trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))return Promise.resolve({sans:true});
+  var date=deb.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hr=heure(+deb),obj=String(type||'');
+  var mod=function(k){return D&&D.mail?texteMail(k):''},rem=function(t){return t.replace(/\{client\}/g,client).replace(/\{date\}/g,date).replace(/\{heure\}/g,hr).replace(/\{adresse\}/g,adr||'').replace(/\{objet\}/g,obj)};
+  var objet=rem(mod('Objet — confirmation RDV')||'Confirmation de votre rendez-vous du {date} – MB Énergie');
+  var texte=mod('Message — confirmation RDV');texte=texte?rem(texte):'Bonjour Monsieur/Madame '+client+',\n\nNous vous confirmons votre rendez-vous le '+date+' à '+hr+(adr?', au '+adr:'')+'.\n\nEn cas d\'empêchement, merci de nous prévenir au 03.84.44.08.38.\n\n'+SIGNATURE_MAIL;
+  return lot([{op:'mail',a:a,objet:objet,texte:texte,pj:[]}]).then(function(r){return r[0].erreur?{erreur:r[0].erreur}:{a:a}},function(e){return {erreur:e.message}})}
+function texteConfirmation(c){return !c?'':c.sans?' Pas de mail au client (pas d\'adresse e-mail).':c.erreur?' ⚠️ Mail de confirmation non envoyé : '+c.erreur:' ✉️ Confirmation envoyée à '+c.a+'.'}
 function statut(l,st){
   var garde=st==='Fait'?(D.mesRdv[l-2][12]||''):'';
   var v=[[st,garde,/Fait|Retiré/.test(st)?{$d:new Date().toISOString()}:'']];
