@@ -173,7 +173,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 </section>
 <div class="lb" id="lb" hidden><img id="lbi" alt=""><p id="lbt"></p><div class="row"><button id="lbp">Précédente</button><button id="lbn">Suivante</button><button id="lbx">Fermer</button></div></div>
 
-<section class="card">
+<section class="card" id="sigCard">
 <h2><span id="sigT">Signature du client</span> <button class="ghost" id="clr">Effacer</button></h2>
 <div class="sig"><canvas id="cv"></canvas><span id="sighint">Le client signe ici avec le doigt</span></div>
 <p class="note" id="sigN">Intervention réalisée, lu et approuvé.</p>
@@ -219,6 +219,46 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="dl" style="background:var(--ink);color:var(--bg)">Télécharger le PDF</button><button class="ghost" id="dlc" hidden>Certificat seul (PDF)</button><button class="ghost" id="dlr">Récap photos (PDF)</button><button class="ghost" id="nouv">Nouvelle intervention</button></div>
 <p class="note" id="dlmsg"></p>
 </section>
+
+<style>
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dv{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.dv b{font-size:17px}.dv small{display:block;color:var(--mut);font-size:14px}
+.dv .st{font-weight:600;font-size:14px}.dv .st.ok{color:var(--ok)}.dv .st.at{color:#d97706}
+.dv .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.dv .bt button{min-height:44px}
+.dv .bt .sg{background:var(--red);color:#fff}
+.dvf{display:flex;gap:8px;margin-bottom:6px}.dvf button{flex:1;min-height:40px;font-size:15px}.dvf button.on{background:#1b1a19;color:#fff;border-color:#1b1a19}
+.sp{position:fixed;inset:0;background:#0009;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sp .hp{max-height:94vh}
+#sPages canvas{width:100%;height:auto;display:block;margin-bottom:10px;box-shadow:0 2px 8px #0003;border-radius:4px;background:#fff}
+.lieux{display:flex;gap:8px;flex-wrap:wrap}.lieux button{flex:1;background:var(--bg);border:1.5px solid var(--line);min-height:46px}
+.lieux button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.spb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#sGo:disabled{opacity:.4;cursor:not-allowed}
+</style>
+<section class="card" id="mesDevis">
+<h2><span>Mes devis</span> <button class="ghost" id="dvMaj">Actualiser</button></h2>
+<div class="dvf" id="dvFiltre"><button class="ghost on" data-f="tous">Tous</button><button class="ghost" data-f="at">À signer</button><button class="ghost" data-f="ok">Signés</button></div>
+<div id="dvL"></div>
+<p class="note" id="dvN"></p>
+</section>
+<div class="sp" id="sp" hidden><div class="hp">
+<h2><span id="spT">Signature du devis</span> <button class="ghost" id="spX">Fermer</button></h2>
+<div id="sPages"><p class="note">Chargement du devis…</p></div>
+<div id="spForm">
+<label class="chk"><input type="checkbox" id="sc1"> Bon pour commande</label>
+<label class="chk"><input type="checkbox" id="sc2"> Lu et approuvé (devis et conditions)</label>
+<label>Fait à</label><div class="lieux" id="sLieu"></div>
+<input id="sAutre" placeholder="Lieu de signature" hidden style="margin-top:8px">
+<div class="grid"><div><label for="sDate">Le</label><input id="sDate"></div><div id="sMailBox"><label for="sMail">E-mail du client (pour lui envoyer le devis signé)</label><input id="sMail" type="email" inputmode="email"></div></div>
+<h2 style="margin-top:16px"><span>Signature du client</span> <button class="ghost" id="sClr">Effacer</button></h2>
+<div class="sig"><canvas id="cv3"></canvas><span id="sighint3">Le client signe ici avec le doigt</span></div>
+<p class="note">L'heure de signature est ajoutée automatiquement.</p>
+<div class="spb"><button class="big" id="sGo" disabled>Signer le devis</button><button class="ghost" id="sSans">Envoyer sans signature (le client signera plus tard)</button></div>
+<p class="note" id="sMsg"></p>
+</div>
+<div id="spFin" hidden></div>
+</div></div>
 
 <section class="card">
 <h2>Documents faits sur cette tablette</h2>
@@ -329,13 +369,16 @@ function pdf(f){const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;const
  let by=204;[['Total HT',eur(f.t.ht)],['Total TVA',eur(f.t.tva)],['Total TTC',eur(f.t.ttc)],['NET À PAYER',eur(f.t.ttc)]].forEach((r,i)=>{if(i===3){d.setFillColor(251,233,233);d.rect(128,by-4.5,70,7,'F');d.setTextColor(...R)}if(i>=2)d.setFont('helvetica','bold');d.setFontSize(9.5);d.text(r[0],131,by);d.text(r[1],196,by,{align:'right'});d.setTextColor(0);d.setFont('helvetica','normal');d.setDrawColor(200);d.line(128,by+2.5,198,by+2.5);by+=7.5});
  d.setDrawColor(0);d.setFontSize(7.5);d.text('Règlement : chèque / CB / virement / espèces',12,206);
  d.setFontSize(6);d.text(d.splitTextToSize("« Je certifie que les conditions d'application du taux réduit de TVA sont remplies en ce que les travaux sont effectués dans des locaux à usage d'habitation de plus de deux ans, ne répondent pas aux conditions d'exclusion prévues par les textes, sont affectés ou destinés à être affectés à l'habitation à l'issue des travaux et portent sur des travaux éligibles. »",108),12,213);
- d.roundedRect(12,236,110,40,3,3);d.setFont('helvetica','bold');d.setFontSize(8.5);d.text(f.mode==='D'?'Bon pour accord – « lu et approuvé », date et signature':'Signature du client – intervention réalisée, lu et approuvé',15,241);d.setFont('helvetica','normal');d.setFontSize(7.5);if(f.sig){d.addImage(f.sig,'PNG',16,243,70,26);d.text('Signé le '+f.date+' à '+f.heure,15,273)}else d.text('Le : ____ / ____ / ________',15,273);if(f.mode==='D'){d.setFontSize(6.8);d.text('Devis gratuit, valable 1 mois.',128,267)}
+ d.roundedRect(12,236,110,40,3,3);d.setFont('helvetica','bold');d.setFontSize(8.5);d.text(f.mode==='D'?'Bon pour accord – « lu et approuvé », date et signature':'Signature du client – intervention réalisée, lu et approuvé',15,241);d.setFont('helvetica','normal');d.setFontSize(7.5);if(f.sig){d.addImage(f.sig,'PNG',16,243,70,26);if(f.mode==='D'&&f.lieu){d.setFontSize(6.8);d.text('Bon pour commande · signé à '+f.lieu+' le '+f.date+' à '+f.heure,15,273)}else d.text('Signé le '+f.date+' à '+f.heure,15,273)}else d.text('Le : ____ / ____ / ________',15,273);if(f.mode==='D'){d.setFontSize(6.8);d.text('Devis gratuit, valable 1 mois.',128,267)}
  d.setFontSize(6.8);['Pénalités de retard (taux annuel) : 10,00 %','Indemnité forfaitaire pour frais de recouvrement','en cas de retard de paiement : 40,00 €','Réserve de propriété : marchandises propriété de','MB Énergie jusqu\'au complet paiement.','Déchets : contrat Jura Recyclage Larnaud 39'].forEach((t,i)=>d.text(t,128,241+i*4.2));
  
  return d}
-$('#go').addEventListener('click',()=>{const t=totals();const f={num:curNum(),date:dstr(new Date()),heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),tech:$('#tech').value,type:$('#type').value,statut,c:F.map(k=>$('#c_'+k).value.trim()),serie:$('#serie').value.trim(),app:$('#app').value.trim(),photos:photos.slice(),lines:lines.map(l=>({...l,pu:pu(l)})),t,rem:$('#rem').value.trim(),regl:$('#regl').value.trim(),sig:signed?cv.toDataURL('image/png'):null,mode,signed,avis:mode==='F'&&$('#avis').checked,valid:(()=>{const x=new Date();x.setMonth(x.getMonth()+1);return dstr(x)})()};
+$('#go').addEventListener('click',()=>{const t=totals();const f={lieu:'',num:curNum(),date:dstr(new Date()),heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),tech:$('#tech').value,type:$('#type').value,statut,c:F.map(k=>$('#c_'+k).value.trim()),serie:$('#serie').value.trim(),app:$('#app').value.trim(),photos:photos.slice(),lines:lines.map(l=>({...l,pu:pu(l)})),t,rem:$('#rem').value.trim(),regl:$('#regl').value.trim(),sig:signed?cv.toDataURL('image/png'):null,mode,signed,avis:mode==='F'&&$('#avis').checked,valid:(()=>{const x=new Date();x.setMonth(x.getMonth()+1);return dstr(x)})()};
+ if(f.mode==='D'){ouvrirSignature({neuf:true,f});return}
+ finaliser(f)});
+function finaliser(f){const t=f.t;
  last=f;gal[f.num]=f.photos;reg.unshift({n:f.num,d:f.date,c:f.c[0],s:f.mode==='D'?(f.signed?'Devis signé':'Devis à signer'):f.statut,ttc:t.ttc,p:f.photos.length,h:f.mode==='F'?{d:isoD(new Date()),c:f.c[0],sr:f.serie,ap:f.app,ty:f.type,te:f.tech,li:f.lines.map(l=>l.d),rg:f.regl,ob:f.rem}:null,dv:f.mode==='D'?{c:f.c,lines:lines.map(l=>({...l})),type:f.type,app:f.app,serie:f.serie}:null});if(mode==='D'){nextD++;store.set('mbf_nextD',nextD)}else{next++;store.set('mbf_next',next)}store.set('mbf_reg',reg);drawReg();
- $('#go').disabled=true;if(f.mode==='F'&&needCert(f)){openCert(f,t);return}showDone(f,t)});
+ drawDevis();$('#go').disabled=true;if(f.mode==='F'&&needCert(f)){openCert(f,t);return}showDone(f,t)}
 $('#dl').addEventListener('click',async()=>{if(!last)return;const d=pdf(last);if(d&&last.cert)certPdf(last,d);if(!d){$('#dlmsg').textContent='Le générateur de PDF ne s\'est pas chargé : vérifiez la connexion et réessayez.';return}
  const dl=DL;
  try{await dl.save({filename:(last.mode==='D'?'Devis ':last.cert?'Facturier et certificat ':'Facturier ')+last.num+' '+last.c[0]+'.pdf',data:d.output('blob')});$('#dlmsg').textContent='PDF prêt.'}catch(e){$('#dlmsg').textContent='Téléchargement annulé ou refusé.'}});
@@ -394,10 +437,10 @@ cv2.addEventListener('pointerdown',e=>{dr2=true;cv2.setPointerCapture(e.pointerI
 cv2.addEventListener('pointermove',e=>{if(!dr2)return;const[x,y]=pos2(e);cx2.lineTo(x,y);cx2.stroke();if(!signed2){signed2=true;$('#sighint2').hidden=true;chk2()}});
 ['pointerup','pointercancel'].forEach(ev=>cv2.addEventListener(ev,()=>dr2=false));
 $('#clr2').addEventListener('click',sizeCv2);
-function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const D=m==='D';$('#ttl').textContent=D?'Devis':'Facturier';$('#stBox').hidden=D;$('#avBox').hidden=D;$('#reglBox').hidden=D;if(D){statut='Facturé';document.querySelectorAll('#stBox .seg button').forEach(x=>x.classList.toggle('on',x.dataset.s==='Facturé'))}$('#sigT').textContent=D?'Bon pour accord du client':'Signature du client';$('#sigN').textContent=D?'Facultatif : sans signature, le devis part par mail et le client le signe chez lui.':'Intervention réalisée, lu et approuvé.';$('#go').textContent=D?'Valider le devis':'Valider le facturier';$('#num').textContent=curNum();drawLines()}
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.m===m));const D=m==='D';$('#ttl').textContent=D?'Devis':'Facturier';$('#stBox').hidden=D;$('#avBox').hidden=D;$('#reglBox').hidden=D;if(D){statut='Facturé';document.querySelectorAll('#stBox .seg button').forEach(x=>x.classList.toggle('on',x.dataset.s==='Facturé'))}$('#sigCard').hidden=D;$('#sigT').textContent=D?'Bon pour accord du client':'Signature du client';$('#sigN').textContent=D?'Facultatif : sans signature, le devis part par mail et le client le signe chez lui.':'Intervention réalisée, lu et approuvé.';$('#go').textContent=D?'Voir le devis et faire signer':'Valider le facturier';$('#num').textContent=curNum();drawLines()}
 $('#mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 function doneMsg(f,t){const D=f.mode==='D';$('#doneT').textContent=(D?'Devis ':'Facturier ')+f.num+' validé';const P=[f.c[0]+' · '+eur(t.ttc)+' TTC.'];
- if(D)P.push((f.signed?'Devis signé sur place. ':'Devis à faire signer par le client. ')+'Envoi prévu à : '+(f.c[5]?f.c[5]+' et ':'')+ACC+'.');
+ if(D)P.push((f.signed?'Devis signé à '+f.lieu+' le '+f.date+' à '+f.heure+'. ':'Devis pas encore signé : il reste dans « Mes devis » pour le faire signer plus tard. ')+'Envoi prévu à : '+(f.c[5]?f.c[5]+' et ':'')+ACC+'.');
  else{P.push((f.cert?(f.cert.kind==='E'?'Facturier + attestation d\'entretien et certificat de ramonage':'Facturier + certificat de ramonage'):'Facturier')+' prévu(s) pour : '+[f.c[5],ACC].filter(Boolean).join(' et ')+'.');if(f.photos.length)P.push('Récapitulatif avec '+f.photos.length+' photo(s) prévu pour '+ACC+'.');if(f.avis)P.push(f.c[5]?'Demande d\'avis Google prévue pour '+f.c[5]+'.':'Avis Google demandé, mais le client n\'a pas d\'e-mail.')}
  P.push(navigator.onLine?'Envoi en cours…':'Pas de réseau : il partira tout seul dès que la tablette retrouve du réseau.');$('#doneTxt').textContent=P.join(' ');const m=$('#avisMail');m.hidden=!(f.avis&&f.c[5]);
  if(!m.hidden)$('#avisTxt').textContent='À : '+f.c[5]+'\nObjet : Votre avis compte pour MB Énergie\n\nBonjour '+f.c[0]+',\n\nMerci d\'avoir fait confiance à MB Énergie pour votre intervention du '+f.date+' ('+f.type.toLowerCase()+'). Votre avis nous aide beaucoup : pourriez-vous prendre une minute pour le partager sur Google ?\n\n'+(AVIS||'[lien vers votre page d\'avis Google]')+'\n\nMerci d\'avance,\nÉquipe MB Énergie, Andrea, 03.84.44.08.38'}
@@ -411,7 +454,7 @@ const tx=(m,fn)=>idb.then(db=>new Promise((ok,ko)=>{const t=db.transaction('boit
 const boiteTout=()=>tx('readonly',st=>st.getAll()),boiteMettre=d=>tx('readwrite',st=>st.put(d)),boiteOter=n=>tx('readwrite',st=>st.delete(n));
 async function mettreEnBoite(f){try{const d=pdf(f);if(d&&f.cert)certPdf(f,d);const r=f.photos.length?recap(f):null;
  const doc={num:f.num,mode:f.mode,dateIso:isoD(new Date()),date:f.date,heure:f.heure,tech:f.tech,type:f.type,statut:f.statut,c:f.c,serie:f.serie,app:f.app,
-  lines:f.lines.map(l=>({r:l.r,d:l.d,q:l.q,pu:l.pu,v:l.v,cat:l.cat||''})),t:f.t,rem:f.rem,regl:f.regl,avis:!!f.avis,signed:!!f.signed,
+  lines:f.lines.map(l=>({r:l.r,d:l.d,q:l.q,pu:l.pu,v:l.v,cat:l.cat||''})),t:f.t,rem:f.rem,regl:f.regl,avis:!!f.avis,signed:!!f.signed,lieu:f.lieu||'',
   cert:f.cert?{kind:f.cert.kind,obs:f.cert.obs}:null,pdf:d?d.output('datauristring'):'',recap:r?r.output('datauristring'):'',photos:f.photos.map(p=>({k:p.k,src:p.src})),cree:Date.now()};
  if(!doc.pdf){$('#msg').textContent='PDF impossible à créer : rechargez la page une fois avec du réseau.';return}
  await boiteMettre(doc);majSync();envoyer()}catch(e){$('#msg').textContent='Erreur d\'enregistrement : '+e.message}}
@@ -421,17 +464,17 @@ async function envoyer(){if(envEnCours||!SES||!navigator.onLine)return;envEnCour
  try{const L=(await boiteTout()).sort((a,b)=>a.cree-b.cree);for(const d of L){try{const r=await appel({action:'envoyer',token:SES.token,doc:d});
   if(r.ok){await boiteOter(d.num);ok++;const g=reg.find(x=>x.n===d.num);if(g){g.env=true;store.set('mbf_reg',reg)}}
   else if(r.erreur==='session'){err='Code à ressaisir';deconnecter(true);break}else{err=r.message||r.erreur;break}}catch(e){err='réseau';break}}}
- finally{envEnCours=false}drawReg();majSync(err);if(ok&&!$('#doneBox').hidden)$('#doneTxt').textContent=$('#doneTxt').textContent.replace(/Envoi en cours…|Pas de réseau[^.]*\./,'Envoyé ✔')}
+ finally{envEnCours=false}drawReg();if(ok)majDevis(true);majSync(err);if(ok&&!$('#doneBox').hidden)$('#doneTxt').textContent=$('#doneTxt').textContent.replace(/Envoi en cours…|Pas de réseau[^.]*\./,'Envoyé ✔')}
 async function majSync(err){const n=(await boiteTout().catch(()=>[])).length,on=navigator.onLine;$('#dot').className='dot '+(on?'on':'off');
  $('#syncT').textContent=(SES?SES.tech+' · ':'')+(n?n+' document'+(n>1?'s':'')+' en attente d\'envoi':'Tout est envoyé');
  $('#syncS').textContent=(on?'Réseau OK':'Pas de réseau – tout reste sur la tablette')+(DATA.maj?' · données du '+new Date(DATA.maj).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+(err?' · envoi bloqué : '+err:'');
  $('#btnEnv').hidden=!n||!on;$('#btnEnv').classList.toggle('att',!!n)}
 async function synchro(silence){if(!SES||!navigator.onLine){if(!silence)majSync('pas de réseau');return}$('#btnSync').textContent='Mise à jour…';
  try{const r=await appel({action:'donnees',token:SES.token});if(r.erreur==='session'){deconnecter(true);return}if(r.erreur)throw new Error(r.erreur);
-  DATA=r;store.set('mbf_data',r);if(r.lettre&&r.lettre!==SES.lettre){SES.lettre=r.lettre;store.set('mbf_ses',SES)}applyData();fillSel();
+  DATA=r;store.set('mbf_data',r);if(Array.isArray(r.devis)){DEVIS=r.devis;store.set('mbf_devis',DEVIS)}if(r.lettre&&r.lettre!==SES.lettre){SES.lettre=r.lettre;store.set('mbf_ses',SES)}applyData();fillSel();
   const nf=(r.numeros||{})['FT'+LET()]||0,nd=(r.numeros||{})['DT'+LET()]||0;if(next<=nf){next=nf+1;store.set('mbf_next',next)}if(nextD<=nd){nextD=nd+1;store.set('mbf_nextD',nextD)}
-  drawRdv(-1);hintHist();$('#num').textContent=curNum();check()}catch(e){majSync('mise à jour impossible')}$('#btnSync').textContent='Mettre à jour';majSync()}
-function deconnecter(garder){if(!garder){localStorage.removeItem('mbf_data');DATA={};applyData()}SES=null;localStorage.removeItem('mbf_ses');$('#login').hidden=false;$('#code').value='';$('#code').focus()}
+  drawRdv(-1);hintHist();drawDevis();$('#num').textContent=curNum();check()}catch(e){majSync('mise à jour impossible')}$('#btnSync').textContent='Mettre à jour';majSync()}
+function deconnecter(garder){if(!garder){localStorage.removeItem('mbf_data');DATA={};applyData()}SES=null;localStorage.removeItem('mbf_ses');if(!garder){localStorage.removeItem('mbf_devis');DEVIS=[];drawDevis()}$('#login').hidden=false;$('#code').value='';$('#code').focus()}
 async function entrer(){const c=$('#code').value.trim();if(!/^\d{4}$/.test(c)){$('#codeErr').textContent='4 chiffres.';return}if(!navigator.onLine){$('#codeErr').textContent='Pas de réseau : la première connexion en demande.';return}
  $('#btnCode').disabled=true;$('#codeErr').textContent='Vérification…';try{const r=await appel({action:'login',code:c});if(!r.ok){$('#codeErr').textContent=r.message||'Code refusé.';return}
   const autre=store0.get('mbf_lettre',null);if(autre&&autre!==r.lettre){reg=[];store.set('mbf_reg',reg);next=1;nextD=1;store.set('mbf_next',1);store.set('mbf_nextD',1)}store.set('mbf_lettre',r.lettre);
@@ -444,6 +487,102 @@ addEventListener('online',()=>{majSync();envoyer();if(!DATA.maj||Date.now()-new 
 setInterval(()=>{if(document.visibilityState==='visible')envoyer()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){envoyer();majSync()}});
 if(!SES){$('#login').hidden=false}else{fillSel();drawRdv(-1);$('#num').textContent=curNum();majSync();envoyer();if(navigator.onLine&&(!DATA.maj||Date.now()-new Date(DATA.maj)>3*3600e3))synchro(true)}
+/* ===== Devis : aperçu + signature du client (sur place ou plus tard) · « Mes devis » ===== */
+let DEVIS=store.get('mbf_devis',[]),dvF='tous',SG=null;
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/',PDFLIB='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+const charge=u=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('outil PDF pas chargé, vérifiez le réseau'));document.head.appendChild(s)});
+function libsPdf(){if(window.PDFLib&&window.pdfjsLib)return Promise.resolve();return Promise.all([window.PDFLib?0:charge(PDFLIB),window.pdfjsLib?0:charge(PDFJS+'pdf.min.js')]).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'})}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const deB64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const heureNow=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+async function montrerPdf(bytes,repli){const box=$('#sPages');box.innerHTML='<p class="note">Affichage du devis…</p>';
+ try{await libsPdf();const doc=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;box.innerHTML='';
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;box.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+ catch(e){box.innerHTML='<p class="note">Aperçu du PDF impossible ('+esc(e.message)+').</p>'+(repli||'')}}
+// signature (cadre de la fenêtre)
+const cv3=$('#cv3'),cx3=cv3.getContext('2d');let dr3=false;
+function tailleCv3(){const r=cv3.getBoundingClientRect();if(!r.width)return;const k=window.devicePixelRatio||1;cv3.width=r.width*k;cv3.height=r.height*k;cx3.setTransform(k,0,0,k,0,0);cx3.lineWidth=2.6;cx3.lineCap='round';cx3.lineJoin='round';cx3.strokeStyle='#1c2a80';if(SG){SG.signe=false;SG.b=[1e9,1e9,-1e9,-1e9]}$('#sighint3').hidden=false;okSig3()}
+const pos3=e=>{const r=cv3.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},grow3=p=>{SG.b=[Math.min(SG.b[0],p[0]),Math.min(SG.b[1],p[1]),Math.max(SG.b[2],p[0]),Math.max(SG.b[3],p[1])]};
+cv3.addEventListener('pointerdown',e=>{if(!SG)return;dr3=true;cv3.setPointerCapture(e.pointerId);const p=pos3(e);cx3.beginPath();cx3.moveTo(p[0],p[1]);grow3(p)});
+cv3.addEventListener('pointermove',e=>{if(!dr3)return;const p=pos3(e);cx3.lineTo(p[0],p[1]);cx3.stroke();grow3(p);if(!SG.signe){SG.signe=true;$('#sighint3').hidden=true;okSig3()}});
+['pointerup','pointercancel'].forEach(ev=>cv3.addEventListener(ev,()=>dr3=false));
+$('#sClr').addEventListener('click',tailleCv3);
+function rogne(){const k=window.devicePixelRatio||1,p=6,x=Math.max(0,(SG.b[0]-p)*k),y=Math.max(0,(SG.b[1]-p)*k),w=Math.min(cv3.width-x,(SG.b[2]-SG.b[0]+2*p)*k),h=Math.min(cv3.height-y,(SG.b[3]-SG.b[1]+2*p)*k);
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(cv3,x,y,w,h,0,0,w,h);return c}
+// image de signature au format du cadre du PDF (70 × 26 mm), sans déformation
+function sigCadre(){const s=rogne(),c=document.createElement('canvas');c.width=700;c.height=260;const r=Math.min(700/s.width,260/s.height),w=s.width*r,h=s.height*r;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,700,260);g.drawImage(s,(700-w)/2,(260-h)/2,w,h);return c.toDataURL('image/png')}
+function lieuSig(){return SG.autre?$('#sAutre').value.trim():SG.lieu}
+function majLieu(){document.querySelectorAll('#sLieu button').forEach(b=>b.classList.toggle('on',SG.autre?b.dataset.l==='':b.dataset.l===SG.lieu));$('#sAutre').hidden=!SG.autre;okSig3()}
+$('#sLieu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!SG)return;SG.autre=b.dataset.l==='';if(!SG.autre)SG.lieu=b.dataset.l;majLieu();if(SG.autre)$('#sAutre').focus()});
+['#sAutre','#sDate'].forEach(s=>$(s).addEventListener('input',okSig3));['#sc1','#sc2'].forEach(s=>$(s).addEventListener('change',okSig3));
+function okSig3(){if(!SG)return;const m=[];if(!$('#sc1').checked)m.push('« Bon pour commande »');if(!$('#sc2').checked)m.push('« Lu et approuvé »');if(!lieuSig())m.push('le lieu');if(!$('#sDate').value.trim())m.push('la date');if(!SG.signe)m.push('la signature du client');if(!SG.neuf&&!SG.src)m.push('le devis (chargement)');
+ $('#sGo').disabled=!!m.length||!!SG.enCours;$('#sMsg').textContent=SG.enCours?'Signature en cours…':m.length?'Il manque : '+m.join(', ')+'.':'Prêt à signer.'}
+function mailClient(dv){const r=reg.find(x=>x.n===dv.num&&x.dv);if(r&&r.dv.c[5])return r.dv.c[5];const n=norm(dv.client).trim(),c=CLI.find(x=>norm(x[0]).trim()===n);return c?c[5]:''}
+function ouvrirSignature(o){SG={...o,signe:false,autre:false,b:[1e9,1e9,-1e9,-1e9]};const D=o.neuf?{num:o.f.num,client:o.f.c[0],ville:o.f.c[3]}:o.dv;
+ $('#spT').textContent='Devis '+D.num+' · '+D.client;
+ $('#sLieu').innerHTML=(D.ville&&norm(D.ville)!=='bletterans'?'<button type="button" data-l="'+esc(D.ville)+'">'+esc(D.ville)+'</button>':'')+'<button type="button" data-l="Bletterans">Bletterans (magasin)</button><button type="button" data-l="">Autre</button>';
+ SG.lieu=D.ville||'Bletterans';$('#sAutre').value='';$('#sc1').checked=false;$('#sc2').checked=false;$('#sDate').value=dstr(new Date());
+ $('#sMailBox').hidden=!!o.neuf;$('#sMail').value=o.neuf?'':mailClient(o.dv);$('#sSans').hidden=!o.neuf;$('#spForm').hidden=false;$('#spFin').hidden=true;
+ $('#sp').hidden=false;$('#sp .hp').scrollTop=0;setTimeout(tailleCv3,40);majLieu();
+ if(o.neuf){const d=pdf(o.f);if(d)montrerPdf(new Uint8Array(d.output('arraybuffer')),'<p><b>'+esc(o.f.c[0])+'</b> · '+esc(eur(o.f.t.ttc))+' TTC</p>');else $('#sPages').innerHTML='<p class="note">Le générateur de PDF ne s\'est pas chargé : rechargez la page une fois avec du réseau.</p>'}
+ else{if(!navigator.onLine){$('#sPages').innerHTML='<p class="note">Pas de réseau : il en faut pour rouvrir un devis déjà envoyé.</p>';return}
+  $('#sPages').innerHTML='<p class="note">Chargement du devis…</p>';
+  appel({action:'devisPdf',token:SES.token,num:o.dv.num}).then(r=>{if(r.erreur==='session'){deconnecter(true);return}if(r.erreur)throw new Error(r.message||r.erreur);if(SG!==null&&SG.dv===o.dv){SG.src=deB64(r.b64);okSig3();montrerPdf(SG.src)}})
+   .catch(e=>{$('#sPages').innerHTML='<p class="note">Devis impossible à charger : '+esc(e.message)+'</p>'})}}
+function fermerSig(){$('#sp').hidden=true;SG=null}
+$('#spX').addEventListener('click',()=>{if(SG&&SG.enCours)return;fermerSig()});
+// devis tout neuf : signé tout de suite, ou envoyé sans signature
+$('#sSans').addEventListener('click',()=>{if(!SG||!SG.neuf)return;const f=SG.f;f.sig=null;f.signed=false;fermerSig();finaliser(f)});
+$('#sGo').addEventListener('click',()=>{if(!SG||$('#sGo').disabled)return;if(SG.neuf){const f=SG.f;f.sig=sigCadre();f.signed=true;f.lieu=lieuSig();f.date=$('#sDate').value.trim();f.heure=heureNow();fermerSig();finaliser(f)}else signerPlusTard()});
+// devis déjà envoyé : la signature est posée sur le PDF du Drive, puis le PDF signé y est rangé
+async function signerPlusTard(){const s=SG;s.enCours=true;okSig3();
+ try{await libsPdf();const P=PDFLib,doc=await P.PDFDocument.load(s.src),pg=doc.getPage(0),H=pg.getHeight(),k=72/25.4;
+  const lieu=lieuSig(),date=$('#sDate').value.trim(),heure=heureNow(),bleu=P.rgb(.11,.16,.5);
+  const img=await doc.embedPng(sigCadre()),font=await doc.embedFont(P.StandardFonts.Helvetica);
+  pg.drawRectangle({x:13*k,y:H-275.6*k,width:105*k,height:5.6*k,color:P.rgb(1,1,1)});
+  pg.drawImage(img,{x:16*k,y:H-(243+26)*k,width:70*k,height:26*k});
+  pg.drawText('Bon pour commande · signé à '+lieu+' le '+date+' à '+heure,{x:15*k,y:H-273*k,size:6.8,font,color:bleu});
+  const out=await doc.save(),mail=$('#sMail').value.trim();
+  const r=await appel({action:'signerDevis',token:SES.token,sig:{num:s.dv.num,b64:b64(out),lieu,date,heure,mail}});
+  if(r.erreur==='session'){deconnecter(true);throw new Error('code à ressaisir')}if(r.erreur)throw new Error(r.message||r.erreur);
+  Object.assign(s.dv,{signe:true,pdfSigne:true,info:'Signé à '+lieu+' le '+date+' à '+heure});store.set('mbf_devis',DEVIS);
+  const g=reg.find(x=>x.n===s.dv.num);if(g){g.s='Devis signé';store.set('mbf_reg',reg);drawReg()}drawDevis();
+  const url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+  $('#spForm').hidden=true;$('#spFin').hidden=false;
+  $('#spFin').innerHTML='<div class="card done" style="margin:0"><h2>✅ Devis signé</h2><p>'+esc(s.dv.num+' signé à '+lieu+' le '+date+' à '+heure+'.')+' Le PDF signé est rangé dans le Drive à côté du devis'+(mail?' et part par mail au client ('+esc(mail)+')':'')+' et à Andrea.</p><div class="spb"><a class="pb" style="flex:0 1 auto;text-decoration:none" download="'+esc('Devis '+s.dv.num+' '+s.dv.client+' signé.pdf')+'" href="'+url+'">Télécharger le PDF signé</a><button class="ghost" id="spOk">Fermer</button></div></div>';
+  $('#spOk').addEventListener('click',fermerSig);
+  const pv=$('#sPages');pv.innerHTML='';montrerPdf(new Uint8Array(out))}
+ catch(e){s.enCours=false;okSig3();$('#sMsg').textContent='Erreur : '+e.message}}
+// « Mes devis »
+const frDate=s=>s?s.split('-').reverse().join('/'):'';
+function devisAffiches(){const connus=new Set(DEVIS.map(d=>d.num));
+ const loc=reg.filter(r=>r.dv&&!connus.has(r.n)).map(r=>({num:r.n,client:r.c,ville:r.dv.c[3]||'',type:r.dv.type,ttc:r.ttc,date:'',dateFr:r.d,signe:r.s==='Devis signé',local:true,env:!!r.env}));
+ return loc.concat(DEVIS).filter(d=>dvF==='tous'||(dvF==='ok'?d.signe:!d.signe))}
+function drawDevis(){if(!$('#dvL'))return;const L=devisAffiches(),aSigner=DEVIS.filter(d=>!d.signe).length;
+ $('#dvL').innerHTML=L.length?L.map(d=>'<div class="dv"><div><b>'+esc(d.num+' · '+d.client)+'</b><small>'+esc([d.ville,d.type,d.dateFr||frDate(d.date),eur(d.ttc||0)+' TTC'].filter(Boolean).join(' · '))+'</small>'+(d.info?'<small>'+esc(d.info)+'</small>':'')+'</div>'+
+  '<span class="st '+(d.signe?'ok':'at')+'">'+(d.local&&!d.env?'En attente d\'envoi':d.signe?'Signé ✔':'À signer')+'</span>'+
+  '<div class="bt">'+(d.local?'':'<button class="ghost" data-voir="'+esc(d.num)+'">Voir le devis</button>'+(d.signe?'':'<button class="sg" data-sig="'+esc(d.num)+'">✍️ Faire signer</button>'))+
+  (reg.some(r=>r.n===d.num&&r.dv)?'<button class="ghost" data-fac="'+esc(d.num)+'">En faire un facturier</button>':'')+'</div></div>').join('')
+  :'<p class="note">'+(dvF==='tous'?'Aucun devis pour l\'instant.':dvF==='ok'?'Aucun devis signé.':'Aucun devis à signer.')+'</p>';
+ $('#dvN').textContent=(aSigner?aSigner+' devis à faire signer. ':'')+(DEVIS.length?'Liste à jour au dernier « Mettre à jour ».':'Touchez « Actualiser » avec du réseau pour voir tous vos devis.')}
+async function majDevis(silence){if(!SES||!navigator.onLine){if(!silence)$('#dvN').textContent='Pas de réseau : liste du dernier passage.';return}
+ if(!silence)$('#dvMaj').textContent='Actualisation…';
+ try{const r=await appel({action:'mesDevis',token:SES.token});if(r.erreur==='session'){deconnecter(true);return}if(r.erreur)throw new Error(r.erreur);DEVIS=r.devis||[];store.set('mbf_devis',DEVIS);drawDevis()}
+ catch(e){if(!silence)$('#dvN').textContent='Liste impossible à actualiser ('+(e.message==='action inconnue'?'le script Google n\'est pas encore à jour':e.message)+').'}
+ finally{$('#dvMaj').textContent='Actualiser'}}
+$('#dvMaj').addEventListener('click',()=>majDevis(false));
+$('#dvFiltre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dvF=b.dataset.f;document.querySelectorAll('#dvFiltre button').forEach(x=>x.classList.toggle('on',x===b));drawDevis()});
+$('#dvL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sig){const d=DEVIS.find(x=>x.num===b.dataset.sig);if(d)ouvrirSignature({dv:d});return}
+ if(b.dataset.fac){const x=$('#reg').querySelector('[data-cv="'+CSS.escape(b.dataset.fac)+'"]');if(x)x.click();return}
+ if(b.dataset.voir){const d=DEVIS.find(x=>x.num===b.dataset.voir);if(!d)return;SG=null;$('#spT').textContent='Devis '+d.num+' · '+d.client;$('#spForm').hidden=true;$('#spFin').hidden=true;$('#sp').hidden=false;$('#sp .hp').scrollTop=0;
+  if(!navigator.onLine){$('#sPages').innerHTML='<p class="note">Pas de réseau : il en faut pour ouvrir le devis.</p>';return}$('#sPages').innerHTML='<p class="note">Chargement du devis…</p>';
+  appel({action:'devisPdf',token:SES.token,num:d.num,signe:true}).then(r=>{if(r.erreur)throw new Error(r.message||r.erreur);const u=deB64(r.b64);montrerPdf(u);
+   const url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));$('#spFin').hidden=false;$('#spFin').innerHTML='<div class="spb"><a class="pb" style="flex:0 1 auto;text-decoration:none" download="'+esc(r.nom)+'" href="'+url+'">Télécharger le PDF</a></div>'})
+   .catch(e=>{$('#sPages').innerHTML='<p class="note">Devis impossible à charger : '+esc(e.message)+'</p>'})}});
+drawDevis();
+if(SES&&navigator.onLine)majDevis(true);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
