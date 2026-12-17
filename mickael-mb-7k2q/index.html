@@ -126,6 +126,10 @@ td.ouvert{color:var(--vert);font-weight:bold}
 #connexion input{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin:16px 0 10px}
 #connexion button{width:100%;font-size:17px;padding:13px;border:0;border-radius:10px;background:var(--rouge);color:#fff;font-weight:bold;cursor:pointer}
 #connexion .err{color:var(--rouge);min-height:20px;font-size:14px;margin-top:10px}
+.clic{cursor:pointer}.clic:hover b{text-decoration:underline}.clic .voir{color:var(--rouge);font-size:12px;white-space:nowrap}
+.ev.clic:hover{box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.fiche .lg{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--ligne);font-size:15px}.fiche .lg>span:first-child{flex:none;width:26px;text-align:center}
+.fiche .msgcli{white-space:pre-wrap;background:#f8f6f4;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:6px;max-height:320px;overflow:auto}
 #msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:30;max-width:92vw}
 </style>
 </head>
@@ -344,8 +348,8 @@ function afficherBonjour(){
   // Planning de la semaine
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
-  var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+
-    '<div class="sous">'+tel(x.tel)+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
+  var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt"><div class="clic" onclick="ficheRdv('+x.l+')">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+' <span class="voir">› fiche</span>'+
+    '<div class="sous">'+esc(txt(x.tel))+(x.notes?' · '+esc(x.notes):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div></div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
   var parSource={};aPrendre.forEach(function(x){var k=source(x.par);parSource[k]=(parSource[k]||0)+1});
   var src=Object.keys(parSource).map(function(k){return k+' : '+parSource[k]}).join(' · ');
   if(plusTard.length)hr+='<div class="sous" style="margin-top:8px">🔔 '+plusTard.length+' prospect(s) à rappeler plus tard (prochain : '+esc(plusTard.sort(function(a,b){return a.date-b.date})[0].client)+' le '+dateCourte(plusTard[0].date)+')</div>';
@@ -374,7 +378,7 @@ function afficherBonjour(){
   var aj=+jour0(new Date()),rap=R.filter(function(x){return x.statut==='À rappeler'}).sort(function(a,b){return (a.date?+a.date:0)-(b.date?+b.date:0)});
   var hrap=rap.length?'<table class="trap"><tr><th>À rappeler le</th><th>Client</th><th></th></tr>'+rap.map(function(x){
     var d=x.date?+jour0(x.date):0,et=!d?'<span class="moins">sans date</span>':d<aj?'<b class="moins">'+jourCourt(x.date)+'<br>en retard</b>':d===aj?'<b class="moins">aujourd\'hui</b>':jourCourt(x.date);
-    return '<tr><td>'+et+'</td><td>'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+'<div class="sous">'+tel(x.tel)+(x.notes?' · 📝 '+esc(x.notes):'')+'</div></td>'+
+    return '<tr><td>'+et+'</td><td class="clic" onclick="ficheRdv('+x.l+')">'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+' <span class="voir">› fiche</span><div class="sous">'+esc(txt(x.tel))+(x.notes?' · 📝 '+esc(x.notes):'')+'</div></td>'+
       '<td class="act"><button class="btn petit" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">Changer la date</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À prendre</button></td></tr>'}).join('')+'</table>':'<div class="vide">Aucun client à recontacter plus tard.</div>';
   h+=carte('🔔 Clients à recontacter plus tard',rap.length,hrap,true);
   h+='</div>';
@@ -443,7 +447,7 @@ function dessinerPlanning(){
     if(i>=5&&!du.length)continue;
     h+='<div class="jour'+(d1===auj?' auj':'')+'" data-auj="'+(d1===auj?1:0)+'"><div class="tj">'+jourCourt(d)+'</div>';
     h+=du.length?du.map(function(e){var p=P.filter(function(x){return x.cle===e.qui})[0];
-      return '<div class="ev" style="border-left-color:'+(e.qui==='moi'&&e.c&&COULEURS[e.c]?COULEURS[e.c]:coul[e.qui]||'#999')+'"><div class="h">'+(e.j?'Journée':heure(e.d)+' – '+heure(e.f))+'</div>'+esc(e.t)+
+      return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" style="border-left-color:'+(e.qui==='moi'&&e.c&&COULEURS[e.c]?COULEURS[e.c]:coul[e.qui]||'#999')+'"><div class="h">'+(e.j?'Journée':heure(e.d)+' – '+heure(e.f))+'</div>'+esc(e.t)+
         (e.lieu?'<div class="qui">📍 '+esc(e.lieu)+'</div>':'')+(FILTRE==='tous'||e.perso?'<div class="qui">'+esc(p?p.nom:'Autre')+(e.perso?' (agenda perso)':'')+'</div>':'')+'</div>'}).join(''):'<div class="vide" style="font-size:13px">Rien</div>';
     h+='</div>'}
   el.innerHTML=h+'</div>';
@@ -456,7 +460,7 @@ function resumeJour(){
   var dem=mien.filter(function(e){return e.d<d3&&e.f>d2&&new Date(d2).getDay()!==0}).sort(function(a,b){return a.d-b.d});
   var R=mesRdv(),nP=R.filter(estAPrendre).length,nR=R.filter(function(x){return x.statut==='À rappeler'&&estAPrendre(x)}).length;
   var h='<div><span class="gros">'+(auj.length?auj.length+' rendez-vous aujourd\'hui':'Pas de rendez-vous aujourd\'hui')+'</span></div>';
-  h+=auj.map(function(e){return '<div class="item"><div class="txt"><b>'+(e.j?'Journée':heure(e.d))+'</b> – '+esc(e.t)+(e.lieu?'<div class="sous">📍 <a target="_blank" href="https://maps.google.com/?q='+encodeURIComponent(e.lieu)+'">'+esc(e.lieu)+'</a></div>':'')+'</div></div>'}).join('');
+  h+=auj.map(function(e){return '<div class="item"><div class="txt"><span class="clic" onclick="ficheEv('+(EVS.push(e)-1)+')"><b>'+(e.j?'Journée':heure(e.d))+'</b> – '+esc(e.t)+' <span class="voir">› détails</span></span>'+(e.lieu?'<div class="sous">📍 <a target="_blank" href="https://maps.google.com/?q='+encodeURIComponent(e.lieu)+'">'+esc(e.lieu)+'</a></div>':'')+'</div></div>'}).join('');
   if(dem.length)h+='<div class="sous" style="margin-top:6px">Demain : '+dem.map(function(e){return (e.j?'journée':heure(e.d))+' '+esc(e.t)}).join(' · ')+'</div>';
   h+='<div style="margin-top:8px">📞 <b>'+nP+'</b> rendez-vous à prendre'+(nR?' dont <b>'+nR+'</b> 🔔 rappel(s) arrivé(s)':'')+'</div>';
   var A2=aFaireAndrea(),nA=A2.demandes.length+A2.installations.length+A2.sansDate.length+A2.aAppeler.length;
@@ -468,6 +472,76 @@ function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d
 function boutonsAP(x){var n=telNum(x.tel);
   return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+
     '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
+
+
+/* ======================= Fiche d'un rendez-vous (clic sur un client ou un RDV) ======================= */
+var EVS=[],MAILS_SITE=null;
+function lgF(ico,html){return html?'<div class="lg"><span>'+ico+'</span><div style="flex:1;min-width:0">'+html+'</div></div>':''}
+function adrComplete(a,cp,v){return [a,[cp,v].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
+function lienMaps(adr){return adr?' <a target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'">📍 Itinéraire</a>':''}
+function dateHeure(d){return d?d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+(d.getHours()||d.getMinutes()?' à '+heure(+d):''):''}
+function trouverMail(t){var m=String(t||'').match(/[^\s<>:;,()]+@[^\s<>:;,()]+\.[a-z]{2,}/i);return m?m[0]:''}
+function trouverTel(t){var m=String(t||'').match(/(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}/);return m?m[0]:''}
+function ficheRdv(l){
+  var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
+  var adr=adrComplete(x.adr,x.cp,x.ville),n=telNum(x.tel);
+  var st=x.statut==='Pris'?'✅ RDV pris'+(x.date?' : <b>'+esc(dateHeure(x.date))+'</b>':''):x.statut==='À rappeler'?'🔔 À rappeler'+(x.date?' le <b>'+esc(dateHeure(x.date))+'</b>':''):esc(x.statut||'À prendre');
+  var h='<div class="fiche">'+typeEtiq(x.type)+rappelEtiq(x)+
+    lgF('📌',st)+
+    lgF('🏠',adr?'<b>'+esc(adr)+'</b>'+(x.adr?'':' <span class="sous">(pas de rue indiquée)</span>')+'<br>'+lienMaps(adr):'<span class="sous">Adresse non renseignée</span>')+
+    lgF('📞',txt(x.tel)?tel(x.tel):'<span class="sous">Pas de téléphone</span>')+
+    lgF('✉️',x.mail?'<a href="mailto:'+esc(x.mail)+'">'+esc(x.mail)+'</a>':'<span class="sous">Pas d\'e-mail</span>')+
+    lgF('📝',x.notes?'<div style="white-space:pre-wrap">'+esc(x.notes.replace(/ · /g,'\n'))+'</div>':'')+
+    lgF('📥','Source : '+esc(source(x.par))+(x.le?' · reçu le '+esc(dateHeure(x.le)):''))+
+    (/^W/.test(x.id)?'<div class="titre-bloc">📩 Message du client</div><div id="fMsgCli"><div class="vide">Lecture du mail…</div></div>':'')+
+    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+
+    (x.mail?'<button class="ap-fix" onclick="repondre('+l+')">✉️ Répondre par mail</button>':'')+'</div>'+
+    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,''):'')+'</div>';
+  fenetre(esc(x.client),h);
+  if(/^W/.test(x.id))mailSite(x.id.slice(1)).then(function(m){var b=document.getElementById('fMsgCli');if(!b)return;
+    b.innerHTML=m?'<div class="sous">'+esc(m.sujet||'')+(m.date?' · '+esc(dateHeure(new Date(m.date))):'')+'</div><div class="msgcli">'+esc(String(m.texte||'').replace(/\*/g,'').replace(/\n{3,}/g,'\n\n').trim())+'</div>'
+      :'<div class="sous">Le mail d\'origine n\'est plus trouvé (plus de 90 jours ou supprimé). Les infos utiles sont dans les notes ci-dessus.</div>'})}
+function mailSite(id){
+  var p=MAILS_SITE?Promise.resolve(MAILS_SITE):lotMoi([{op:'mailsSite',jours:90}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);MAILS_SITE=r[0].v;return MAILS_SITE});
+  return p.then(function(l){return l.filter(function(m){return String(m.id)===String(id)})[0]||null}).catch(function(){return null})}
+function ficheEv(i){var e=EVS[i];if(!e)return;
+  var d=new Date(e.d),f=new Date(e.f),desc=String(e.desc||''),a=trouverMail(desc),t=trouverTel(desc),n=telNum(t);
+  var qui=e.qui==='moi'?'Moi':e.qui&&e.qui!=='autre'?e.qui:'';
+  var h='<div class="fiche">'+lgF('🕘',e.j?esc(jourLong(d))+' (journée)':esc(dateHeure(d))+' – '+heure(+f))+
+    lgF('🏠',e.lieu?'<b>'+esc(e.lieu)+'</b><br>'+lienMaps(e.lieu):'<span class="sous">Pas d\'adresse dans l\'agenda</span>')+
+    lgF('👤',qui?esc(qui)+(e.perso?' (agenda perso)':''):'')+
+    lgF('📞',t?tel(t):'')+lgF('✉️',a?'<a href="mailto:'+esc(a)+'">'+esc(a)+'</a>':'')+
+    lgF('📝',desc?'<div style="white-space:pre-wrap">'+esc(desc.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''))+'</div>':'<span class="sous">Pas de détails dans l\'agenda</span>')+
+    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+(a?'<button class="ap-fix" onclick="repondreEv('+i+')">✉️ Envoyer un mail</button>':'')+'</div></div>';
+  fenetre(esc(e.t),h)}
+function nomPolitesse(c){return String(c||'').split(/\s+/)[0]}
+function formMail(a,objet,texte,retour,cite){
+  if(REP)REP.cite=cite||'';
+  document.getElementById('fenCorps').innerHTML='<div class="form"><div class="plein"><label>À</label><input id="mA" type="email" value="'+esc(a)+'"></div><div class="plein"><label>Objet</label><input id="mO" value="'+esc(objet)+'"></div>'+
+    '<div class="plein"><label>Message</label><textarea id="mT" rows="11">'+esc(texte)+'</textarea></div>'+
+    (cite?'<div class="plein"><label style="font-size:14px;color:#222"><input type="checkbox" id="mC" checked style="width:auto"> Remettre sa demande en dessous (citation)</label></div>':'')+
+    '<div class="plein ap-bt"><button class="btn rouge" id="mGo" onclick="envoyerReponse()">Envoyer</button><button class="btn" onclick="'+retour+'">← Retour à la fiche</button>'+
+    '<a class="sous" style="height:auto;padding:0;font-weight:normal" href="mailto:'+esc(a)+'?subject='+encodeURIComponent(objet)+'">ou ouvrir dans ma messagerie</a></div></div>'}
+var REP=null;
+function repondre(l){var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;REP={l:l};
+  var objet=/^W/.test(x.id)?'Votre demande de devis – MB Énergie':(x.type||'Votre demande')+' – MB Énergie';
+  var texte='Bonjour Monsieur/Madame '+nomPolitesse(x.client)+',\n\nMerci pour votre demande.\n\n\n\n'+SIGNATURE_MAIL;
+  var go=function(c){formMail(x.mail,objet,texte,'ficheRdv('+l+')',c);var t=document.getElementById('mT');t.focus();t.setSelectionRange(texte.indexOf('\n\n\n')+2,texte.indexOf('\n\n\n')+2)};
+  if(/^W/.test(x.id)){document.getElementById('fenCorps').innerHTML='<div class="vide">Préparation…</div>';
+    mailSite(x.id.slice(1)).then(function(m){go(m?'\n\n----- Votre demande du '+dateCourte(new Date(m.date))+' -----\n'+String(m.texte||'').replace(/\*/g,'').replace(/\n{3,}/g,'\n\n').trim():'')})}
+  else go(x.notes?'\n\n----- Votre demande -----\n'+x.notes.replace(/ · /g,'\n'):'')}
+function repondreEv(i){var e=EVS[i],a=trouverMail(e.desc);REP={ev:i};
+  formMail(a,'Votre rendez-vous – MB Énergie','Bonjour Monsieur/Madame,\n\n\n\n'+SIGNATURE_MAIL,'ficheEv('+i+')','')}
+function envoyerReponse(){
+  var a=document.getElementById('mA').value.trim(),b=document.getElementById('mGo');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)){msg('Adresse mail invalide.');return}
+  var texte=document.getElementById('mT').value,c=document.getElementById('mC');if(c&&c.checked&&REP)texte+=REP.cite;
+  b.disabled=true;b.textContent='Envoi…';
+  var ops=[{op:'mail',a:a,objet:document.getElementById('mO').value,texte:texte,pj:[]}],l=REP&&REP.l,note='';
+  if(l){var x=D.mesRdv[l-2];note=[txt(x[10]),'✉️ Mail envoyé le '+dateCourte(new Date())].filter(Boolean).join(' · ');ops.push({op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!K"+l,valeurs:[[note]]})}
+  lot(ops).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    if(l)D.mesRdv[l-2][10]=note;fermer();msg('Mail envoyé à '+a+'.');if(l){afficherBonjour();resumeJour();if(ONG==='rdv')afficherRdv()}
+  }).catch(function(e){b.disabled=false;b.textContent='Envoyer';msg('Erreur : '+e.message)})}
 
 /* ======================= Onglet Rendez-vous ======================= */
 var TYPE='Devis',SRC='Mickael',DEST=null,CHOIX_CLIENT=null,PROD={};
@@ -503,9 +577,9 @@ function afficherRdv(){
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
   if(RAPIDE){h+=carte('📅 Mon planning',null,'<div id="planning"></div>',true);el.innerHTML=h+'</div>';majBouton();chargerClients();dessinerPlanning();chargerSemaine();return}
-  var ligne=function(x,actions){return '<div class="item"><div class="txt">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+
-    '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+tel(x.tel)+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
-    '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date&&x.statut==='Pris'?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div>'+actions(x)+'</div></div>'};
+  var ligne=function(x,actions){return '<div class="item"><div class="txt"><div class="clic" onclick="ficheRdv('+x.l+')">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+' <span class="voir">› fiche</span>'+
+    '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+esc(txt(x.tel))+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+esc(x.notes)+'</div>':'')+
+    '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date&&x.statut==='Pris'?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div></div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('🔔 À rappeler plus tard',tard.length,tard.length?tard.map(function(x){return ligne(x,function(x){return '<div class="ap-bt"><button class="btn petit" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">Changer la date</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À prendre maintenant</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
   h+=carte('✅ Rendez-vous pris',pris.length,pris.length?pris.map(function(x){return ligne(x,function(x){return '<div class="mini"><button class="btn petit vert" onclick="statut('+x.l+',\'Fait\')">✔ Fait</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À reprendre</button></div>'})}).join(''):'<div class="vide">Aucun.</div>');
@@ -670,7 +744,7 @@ function ouvrirPlusTard(l,box){
 function valPlusTard(l,box){var v=box.querySelector('.rd').value;if(!v){msg('Choisis une date.');return}
   var d=new Date(v+'T08:00:00');
   lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['À rappeler',{$d:d.toISOString()}]]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
-    D.mesRdv[l-2][11]='À rappeler';D.mesRdv[l-2][12]={$d:d.toISOString()};msg('🔔 Rappel le '+jourCourt(d)+' : il reviendra dans tes RDV à prendre ce jour-là.');
+    D.mesRdv[l-2][11]='À rappeler';D.mesRdv[l-2][12]={$d:d.toISOString()};fermer();msg('🔔 Rappel le '+jourCourt(d)+' : il reviendra dans tes RDV à prendre ce jour-là.');
     if(ONG==='rdv')afficherRdv();if(!RAPIDE){afficherBonjour();resumeJour()}}).catch(function(e){msg('Erreur : '+e.message)})}
 function valPris(l,box){
   var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
@@ -681,7 +755,7 @@ function valPris(l,box){
   var pm=box.querySelector('.pm'),cm=pm&&pm.checked?mailConfirmation(x.mail,x.client,x.type,deb,[x.adr,x.cp,x.ville].filter(Boolean).join(' ')):Promise.resolve(null);
   Promise.all([lot(ops),ev,cm]).then(function(x){var r=[x[0][0],x[1]];
     if(r[0].erreur)throw new Error(r[0].erreur);
-    D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};
+    D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};fermer();
     msg((r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'))+texteConfirmation(x[2]));
     delete AG[+lundi(deb)];if(ONG==='rdv')afficherRdv();afficherBonjour();chargerSemaine()
   }).catch(function(e){msg('Erreur : '+e.message)})}
@@ -700,7 +774,7 @@ function statut(l,st){
   var v=[[st,garde,/Fait|Retiré/.test(st)?{$d:new Date().toISOString()}:'']];
   lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":N"+l,valeurs:v}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
-    D.mesRdv[l-2][11]=v[0][0];D.mesRdv[l-2][12]=v[0][1];D.mesRdv[l-2][13]=v[0][2];msg('C\'est noté.');afficherRdv();afficherBonjour();resumeJour()
+    D.mesRdv[l-2][11]=v[0][0];D.mesRdv[l-2][12]=v[0][1];D.mesRdv[l-2][13]=v[0][2];fermer();msg('C\'est noté.');afficherRdv();afficherBonjour();resumeJour()
   }).catch(function(e){msg('Erreur : '+e.message)})}
 
 /* ======================= Onglet Devis ======================= */
