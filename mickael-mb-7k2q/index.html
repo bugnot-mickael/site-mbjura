@@ -84,6 +84,7 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .grilleH .lh{position:absolute;left:-27px;width:24px;text-align:right;font-size:10px;color:var(--gris);transform:translateY(-6px)}
 .grilleH .ev{position:absolute;margin:0;padding:2px 5px;overflow:hidden;font-size:12px;line-height:1.2;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .grilleH .ev .h{font-size:11px}
+.grilleH .ev .adr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .grilleH .maint{position:absolute;left:-4px;right:0;border-top:2px solid var(--rouge);z-index:2}
 .semaine{--hh:46px}
 .jour.lundi{margin-left:10px}.jour.lundi:first-child{margin-left:0}
@@ -456,6 +457,10 @@ function filtrer(f){FILTRE=f;dessinerPlanning()}
 function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);
   if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+plusJ(SEM,7)>=+PL_FIN)PL_FIN=plusJ(SEM,14);
   PL_CIBLE=n===0?new Date():new Date(SEM);dessinerPlanning()}
+// adresse d'un RDV : le lieu de l'agenda, sinon l'adresse écrite dans la description
+function adrEv(e){if(e._adr!=null)return e._adr;var a=String(e.lieu||'').trim();
+  if(!a||/^(client|magasin)$/i.test(a)){var d=String(e.desc||''),m=d.match(/Adresse\s*:\s*([^\n]+)/i)||d.match(/([^\n]*\b\d{5}\b[^\n]*)/);a=m?m[1].trim():(/^(client|magasin)$/i.test(a)?'':a)}
+  return e._adr=a}
 function dessinerPlanning(){
   var el=document.getElementById('planning');if(!el)return;
   // garder le même jour sous les yeux quand on redessine (chargement d'une semaine, ajout de semaines…)
@@ -494,8 +499,8 @@ function dessinerPlanning(){
     h+='<div class="grilleH">';
     for(var t=HD;t<=HF;t++)h+='<div class="lh" style="top:'+((t-HD)*HH)+'px">'+t+'h</div>';
     h+=hr.map(function(e){var w=100/e._n,ht=Math.max((e._b-e._a)*HH-2,20);
-      return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" title="'+esc(e.t+(e.lieu?' – '+e.lieu:''))+'" style="top:'+(e._a*HH)+'px;height:'+ht+'px;left:'+(e._k*w)+'%;width:calc('+w+'% - 2px);border-left-color:'+coulEv(e)+'">'+
-        '<b>'+heure(e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+esc(e.t)+(e.lieu&&ht>60?'<div class="qui">📍 '+esc(e.lieu)+'</div>':'')+(ht>80?quiTxt(e):'')+'</div>'}).join('');
+      return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" title="'+esc(e.t+(adrEv(e)?' – '+adrEv(e):''))+'" style="top:'+(e._a*HH)+'px;height:'+ht+'px;left:'+(e._k*w)+'%;width:calc('+w+'% - 2px);border-left-color:'+coulEv(e)+'">'+
+        '<b>'+heure(e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+esc(e.t)+(adrEv(e)&&ht>=34?'<div class="qui adr">📍 '+esc(adrEv(e))+'</div>':'')+(ht>80?quiTxt(e):'')+'</div>'}).join('');
     if(d1===auj){var mn=new Date(),hm=mn.getHours()+mn.getMinutes()/60;if(hm>=HD&&hm<=HF)h+='<div class="maint" style="top:'+((hm-HD)*HH)+'px"></div>'}
     h+='</div></div>'}
   el.innerHTML=h+'</div>';
