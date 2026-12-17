@@ -113,6 +113,8 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .ico.vert{background:var(--vert);color:#fff}.ico.rouge{background:var(--rouge);color:#fff}
 @media(max-width:420px){.ico{width:48px;margin-left:2px}.tdev td.act{width:156px}}.ico.off{opacity:.3}
 .tdev tr.det td{background:#faf8f6}
+.trap td{vertical-align:middle}.trap td:first-child{white-space:nowrap;width:1%}
+.trap td.act{text-align:right;width:1%}.trap td.act .btn{display:block;width:100%;margin:3px 0;white-space:nowrap}
 .form.perso .pro{display:none}
 .form select{background:#fff}
 .sugbox{background:#fff8e1;border:1px solid #f3d27a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
@@ -368,6 +370,13 @@ function afficherBonjour(){
   h+=carte('🔧 À planifier – Techniciens',nT,ht||'<div class="vide">Aucun technicien.</div>');
   // Jours ouverts aux entretiens
   h+=carte('🗓️ Jours ouverts par Andrea (3 semaines)',O?O.ouverts.length:0,htmlOuv(O));
+  // Tableau des clients à recontacter plus tard (statut « À rappeler »), triés par date de rappel
+  var aj=+jour0(new Date()),rap=R.filter(function(x){return x.statut==='À rappeler'}).sort(function(a,b){return (a.date?+a.date:0)-(b.date?+b.date:0)});
+  var hrap=rap.length?'<table class="trap"><tr><th>À rappeler le</th><th>Client</th><th></th></tr>'+rap.map(function(x){
+    var d=x.date?+jour0(x.date):0,et=!d?'<span class="moins">sans date</span>':d<aj?'<b class="moins">'+jourCourt(x.date)+'<br>en retard</b>':d===aj?'<b class="moins">aujourd\'hui</b>':jourCourt(x.date);
+    return '<tr><td>'+et+'</td><td>'+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+'<div class="sous">'+tel(x.tel)+(x.notes?' · 📝 '+esc(x.notes):'')+'</div></td>'+
+      '<td class="act"><button class="btn petit" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">Changer la date</button><button class="btn petit" onclick="statut('+x.l+',\'À prendre\')">↩ À prendre</button></td></tr>'}).join('')+'</table>':'<div class="vide">Aucun client à recontacter plus tard.</div>';
+  h+=carte('🔔 Clients à recontacter plus tard',rap.length,hrap,true);
   h+='</div>';
   document.getElementById('bonjour').innerHTML=h;
   dessinerPlanning();
