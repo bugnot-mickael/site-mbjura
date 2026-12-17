@@ -86,6 +86,7 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .grilleH .ev .h{font-size:11px}
 .grilleH .maint{position:absolute;left:-4px;right:0;border-top:2px solid var(--rouge);z-index:2}
 .semaine{--hh:46px}
+.jour.lundi{margin-left:10px}.jour.lundi:first-child{margin-left:0}
 /* Formulaire RDV */
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form .plein{grid-column:1/-1}
@@ -430,9 +431,10 @@ function htmlOuv(O){
 
 /* ======================= Planning (agendas) ======================= */
 function personnes(){return [{cle:'moi',nom:'Moi',couleur:COULEUR_MOI}].concat(TECHS.map(function(t){return {cle:t.nom,nom:t.prenom,couleur:t.couleur}}))}
-function chargerSemaine(){
-  var k=+SEM;if(AG[k]){dessinerPlanning();resumeJour();return}
-  var deb=+SEM,fin=+plusJ(SEM,7),cals=[{cal:AGENDA_PLANNING,qui:null}];
+// Planning : bande continue de jours sur plusieurs semaines, qu'on fait glisser au doigt ; les semaines voisines se chargent toutes seules
+var PL_DEB=plusJ(lundi(new Date()),-7),PL_FIN=plusJ(lundi(new Date()),14),PL_CIBLE=new Date(),ENCOURS={};
+function chargerSem(k){if(AG[k]||ENCOURS[k])return;ENCOURS[k]=1;
+  var deb=k,fin=+plusJ(new Date(k),7),cals=[{cal:AGENDA_PLANNING,qui:null}];
   TECHS.forEach(function(t){if(t.perso)cals.push({cal:t.perso,qui:t.nom})});
   var evs=[],errs=[];
   Promise.all([
@@ -441,34 +443,45 @@ function chargerSemaine(){
         x.v.forEach(function(e){e.qui=c.qui||techDe(e);e.perso=!!c.qui;evs.push(e)})})}).catch(function(e){errs.push(e.message)}),
     lotMoi([{op:'agenda',cal:'moi',debut:deb,fin:fin}]).then(function(r){if(r[0].erreur){errs.push(r[0].erreur);return}
       r[0].v.forEach(function(e){e.qui='moi';evs.push(e)})}).catch(function(e){errs.push(e.message);AGMOI_KO=true})
-  ]).then(function(){AG[k]={evs:evs,errs:errs};dessinerPlanning();resumeJour()})}
+  ]).then(function(){delete ENCOURS[k];AG[k]={evs:evs,errs:errs};dessinerPlanning();if(k===+lundi(new Date()))resumeJour()})}
+function chargerSemaine(){var c=+lundi(new Date());
+  if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+SEM>=+PL_FIN)PL_FIN=plusJ(SEM,7);
+  chargerSem(c);chargerSem(+SEM);dessinerPlanning();if(AG[c])resumeJour()}
 function techDe(e){
   for(var i=0;i<TECHS.length;i++)if(e.c&&e.c===TECHS[i].num)return TECHS[i].nom;
   var m=(e.desc||'').match(/Technicien\s*:\s*([^\n]+)/);
   if(m){var n=sansAcc(m[1]).split(/\s+/)[0];for(var j=0;j<TECHS.length;j++)if(sansAcc(TECHS[j].prenom)===n)return TECHS[j].nom}
   return 'autre'}
 function filtrer(f){FILTRE=f;dessinerPlanning()}
-function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);dessinerPlanning();chargerSemaine()}
+function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);
+  if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+plusJ(SEM,7)>=+PL_FIN)PL_FIN=plusJ(SEM,14);
+  PL_CIBLE=n===0?new Date():new Date(SEM);dessinerPlanning()}
 function dessinerPlanning(){
   var el=document.getElementById('planning');if(!el)return;
+  // garder le même jour sous les yeux quand on redessine (chargement d'une semaine, ajout de semaines…)
+  var s0=document.getElementById('sem'),ancre=null,dec=0;
+  if(s0&&!PL_CIBLE){var js=s0.querySelectorAll('.jour');for(var z=0;z<js.length;z++){var o=js[z].offsetLeft-s0.offsetLeft;if(o+js[z].offsetWidth>s0.scrollLeft+2){ancre=js[z].dataset.d;dec=s0.scrollLeft-o;break}}}
   var P=personnes(),coul={autre:'#999'};P.forEach(function(p){coul[p.cle]=p.couleur});
   var h='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">';
   h+='<div class="chips">'+P.concat([{cle:'tous',nom:'Tous',couleur:'#222'}]).map(function(p){return '<button class="'+(FILTRE===p.cle?'on':'')+'" onclick="filtrer(\''+esc(p.cle)+'\')"><span class="pastille" style="background:'+p.couleur+'"></span>'+esc(p.nom)+'</button>'}).join('')+'</div>';
-  h+='<div class="nav-sem"><button class="btn petit" onclick="semaine(-1)">◀</button><button class="btn petit" onclick="semaine(0)">Cette semaine</button><button class="btn petit" onclick="semaine(1)">▶</button></div></div>';
-  var A=AG[+SEM];
-  if(!A){el.innerHTML=h+'<div class="vide">Lecture des agendas…</div>';return}
-  if(A.errs.length)h+='<div class="alerte">'+esc(A.errs.join(' · '))+''+'</div>';
-  var evs=A.evs.filter(function(e){return FILTRE==='tous'||e.qui===FILTRE}),auj=+jour0(new Date());
+  h+='<div class="nav-sem"><button class="btn petit" onclick="semaine(-1)">◀</button><button class="btn petit" onclick="semaine(0)">Aujourd\'hui</button><button class="btn petit" onclick="semaine(1)">▶</button></div></div>';
+  var semaines=[];for(var w=new Date(PL_DEB);+w<+PL_FIN;w=plusJ(w,7)){semaines.push(+w);chargerSem(+w)}
+  var errs={},evs=[];semaines.forEach(function(k){var A=AG[k];if(!A)return;A.errs.forEach(function(e){errs[e]=1});
+    A.evs.forEach(function(e){if(FILTRE==='tous'||e.qui===FILTRE)evs.push(e)})});
+  var vus={};evs=evs.filter(function(e){var c=e.t+'|'+e.d+'|'+e.f+'|'+e.qui;if(vus[c])return false;vus[c]=1;return true}); // un RDV sur 2 semaines n'apparaît qu'une fois
+  if(Object.keys(errs).length)h+='<div class="alerte">'+esc(Object.keys(errs).join(' · '))+'</div>';
+  var auj=+jour0(new Date());
   h+='<div class="semaine" id="sem">';
   var HD=8,HF=18,HH=46,coulEv=function(e){return e.qui==='moi'&&e.c&&COULEURS[e.c]?COULEURS[e.c]:coul[e.qui]||'#999'};
   var quiTxt=function(e){var p=P.filter(function(x){return x.cle===e.qui})[0];return FILTRE==='tous'||e.perso?'<div class="qui">'+esc(p?p.nom:'Autre')+(e.perso?' (agenda perso)':'')+'</div>':''};
   // même hauteur de bandeau « journée » pour tous les jours, pour que les heures restent alignées
-  var nJ=0;for(var q=0;q<7;q++){var q1=+plusJ(SEM,q),q2=+plusJ(SEM,q+1);nJ=Math.max(nJ,evs.filter(function(e){return e.j&&e.d<q2&&e.f>q1}).length)}
-  for(var i=0;i<7;i++){var d=plusJ(SEM,i),d1=+d,d2=+plusJ(d,1);
+  var nJ=0,nbJ=Math.round((+PL_FIN-+PL_DEB)/864e5);
+  for(var q=0;q<nbJ;q++){var q1=+plusJ(PL_DEB,q),q2=+plusJ(PL_DEB,q+1);nJ=Math.max(nJ,evs.filter(function(e){return e.j&&e.d<q2&&e.f>q1}).length)}
+  for(var i=0;i<nbJ;i++){var d=plusJ(PL_DEB,i),d1=+d,d2=+plusJ(d,1),charge=!!AG[+lundi(d)];
     var du=evs.filter(function(e){return e.d<d2&&e.f>d1});
-    if(i>=5&&!du.length)continue;
+    if(i%7>=5&&!du.length)continue;
     var jr=du.filter(function(e){return e.j}),hr=du.filter(function(e){return !e.j}).sort(function(a,b){return a.d-b.d||b.f-a.f});
-    h+='<div class="jour'+(d1===auj?' auj':'')+'" data-auj="'+(d1===auj?1:0)+'"><div class="tj">'+jourCourt(d)+'</div>';
+    h+='<div class="jour'+(d1===auj?' auj':'')+(i%7===0?' lundi':'')+'" data-d="'+d1+'"><div class="tj">'+jourCourt(d)+(charge?'':' <span class="sous">…</span>')+'</div>';
     h+='<div class="jd" style="min-height:'+(nJ*34+(nJ?6:0))+'px">'+jr.map(function(e){return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" style="border-left-color:'+coulEv(e)+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(e.t)+'</div>'}).join('')+'</div>';
     // position en heures dans la grille 8h–18h (ce qui déborde est collé au bord)
     var pos=function(t){var x=new Date(t),hh=(+x<d1)?0:(+x>=d2)?24:x.getHours()+x.getMinutes()/60;return Math.max(0,Math.min(HF-HD,hh-HD))};
@@ -486,7 +499,16 @@ function dessinerPlanning(){
     if(d1===auj){var mn=new Date(),hm=mn.getHours()+mn.getMinutes()/60;if(hm>=HD&&hm<=HF)h+='<div class="maint" style="top:'+((hm-HD)*HH)+'px"></div>'}
     h+='</div></div>'}
   el.innerHTML=h+'</div>';
-  var a=el.querySelector('.jour.auj');if(a){var s=document.getElementById('sem');s.scrollLeft=a.offsetLeft-s.offsetLeft}}
+  var sm=document.getElementById('sem'),aller=function(t,de){var c=null,best=1e15;sm.querySelectorAll('.jour').forEach(function(j){var x=Math.abs(+j.dataset.d-t);if(+j.dataset.d<=t+864e5/2&&x<best){best=x;c=j}});
+    if(!c)c=sm.querySelector('.jour');if(c)sm.scrollLeft=c.offsetLeft-sm.offsetLeft+(de||0)};
+  sm.style.scrollSnapType='none';
+  if(PL_CIBLE){aller(+jour0(PL_CIBLE));PL_CIBLE=null}else if(ancre)aller(+ancre,dec);
+  requestAnimationFrame(function(){sm.style.scrollSnapType=''});
+  sm.onscroll=function(){if(sm._t)return;sm._t=requestAnimationFrame(function(){sm._t=0;if(!sm.isConnected||!sm.clientWidth)return;
+    var j=null;sm.querySelectorAll('.jour').forEach(function(x){if(!j&&x.offsetLeft-sm.offsetLeft+x.offsetWidth>sm.scrollLeft+2)j=x});if(j)SEM=lundi(new Date(+j.dataset.d));
+    var lim=52*7*864e5,c=+lundi(new Date());
+    if(sm.scrollLeft+sm.clientWidth>sm.scrollWidth-450&&+PL_FIN-c<lim){PL_FIN=plusJ(PL_FIN,7);dessinerPlanning()}
+    else if(sm.scrollLeft<450&&c-+PL_DEB<lim){PL_DEB=plusJ(PL_DEB,-7);dessinerPlanning()}})}}
 function resumeJour(){
   var el=document.getElementById('resume');if(!el||!D)return;
   var A=AG[+lundi(new Date())];if(!A){return}
