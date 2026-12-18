@@ -142,6 +142,11 @@ td.ouvert{color:var(--vert);font-weight:bold}
 #connexion input{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:10px;margin:16px 0 10px}
 #connexion button{width:100%;font-size:17px;padding:13px;border:0;border-radius:10px;background:var(--rouge);color:#fff;font-weight:bold;cursor:pointer}
 #connexion .err{color:var(--rouge);min-height:20px;font-size:14px;margin-top:10px}
+.stk .item{align-items:center}.stk .px{font-weight:bold;white-space:nowrap}
+.etiq.dispo{background:#e8f5e9;color:var(--vert)}.etiq.resa{background:#e8f0fe;color:#1a56c4}.etiq.cde{background:#fff4c2;color:#8a6d00}.etiq.acde{background:#fde8e8;color:#b02020}
+.stk-outils{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.stk-outils input[type=search]{flex:1;min-width:180px;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+.stk-outils label{font-size:14px;display:flex;gap:6px;align-items:center}
 .clic{cursor:pointer}.clic:hover b{text-decoration:underline}.clic .voir{color:var(--rouge);font-size:12px;white-space:nowrap}
 .ev.clic:hover{box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .fiche .lg{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--ligne);font-size:15px}.fiche .lg>span:first-child{flex:none;width:26px;text-align:center}
@@ -162,12 +167,14 @@ td.ouvert{color:var(--vert);font-weight:bold}
     <button class="on" data-o="bonjour" onclick="onglet('bonjour')">Bonjour</button>
     <button data-o="rdv" onclick="onglet('rdv')">Rendez-vous</button>
     <button data-o="devis" onclick="onglet('devis')">Devis</button>
+    <button data-o="stock" onclick="onglet('stock')">Stock</button>
   </nav>
 </header>
 <main>
   <div id="bonjour"></div>
   <div id="rdv" style="display:none"></div>
   <div id="devis" style="display:none"></div>
+  <div id="stock" style="display:none"></div>
 </main>
 <div id="msg"></div>
 
@@ -266,8 +273,8 @@ function typeEtiq(t){t=txt(t);var c=/devis/i.test(t)?'devis':/visite/i.test(t)?'
 /* ======================= Navigation ======================= */
 var ONG='bonjour';
 function onglet(o){ONG=o;document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.o===o)});
-  ['bonjour','rdv','devis'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
-  if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis()}
+  ['bonjour','rdv','devis','stock'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
+  if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis();if(o==='stock')afficherStock()}
 
 /* ======================= Chargement de la page Bonjour ======================= */
 var AGMOI_KO=false, D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE='moi', CLIENTS=null;
@@ -884,6 +891,65 @@ function statut(l,st){
     if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]=v[0][0];D.mesRdv[l-2][12]=v[0][1];D.mesRdv[l-2][13]=v[0][2];fermer();msg('C\'est noté.');afficherRdv();afficherBonjour();resumeJour()
   }).catch(function(e){msg('Erreur : '+e.message)})}
+
+/* ======================= Onglet Stock ======================= */
+// Lecture seule de l'onglet « stock et commande » du tableau des ventes.
+// Colonnes du stock (à partir de A) : 2 Réf · 3 Poêle · 4 Emplacement · 5 Client · 6 Prix d'achat HT · 7 Date de commande · 8 Notes · 9 Statut (Commandé / Reçu / Posé)
+// Colonnes « À commander » : 21 N° · 22 Mois · 23 Client · 24 Poêle · 25 Prix approx. HT · 26 Statut · 29 Codes à commander
+var ONGLET_STOCK = 'stock et commande';
+var STK=null, STK_Q='', STK_POELES=true;
+var STK_PAS_CLIENT = /^(magasin|mag|expo|stock|remorque|mb)$/; // mots qui, en colonne « Client », ne désignent pas un vrai client
+var STK_ACCESSOIRE = /\b(kit|vis|cadre|chevalet|silo|filtres?|prise|set|habillage|ceramique|pierre fond|plaque|tuyau)\b/;
+function afficherStock(force){
+  var z=document.getElementById('stock');
+  if(STK&&!force)return rendreStock();
+  z.innerHTML='<div class="vide">Chargement du stock…</div>';
+  lot([{op:'lire',f:'ventes',plage:"'"+ONGLET_STOCK+"'!A2:AE600",affiche:true}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);
+    var L=r[0].v||[],stock=[],acde=[];
+    L.forEach(function(x,i){
+      var nom=txt(x[3]);
+      if(nom){
+        var statut=txt(x[9]),cli=txt(x[5]),cliOk=cli&&!STK_PAS_CLIENT.test(sansAcc(cli));
+        if(!/^pos/i.test(statut)){
+          var etat=/^command/i.test(statut)?'cde':cliOk?'resa':'dispo';
+          stock.push({ligne:i+2,ref:txt(x[2]),nom:nom,empl:txt(x[4]),client:cliOk?cli:'',noteCli:cliOk?'':cli,prix:nombre(x[6]),date:txt(x[7]),notes:txt(x[8]),statut:statut,etat:etat,
+            acc:STK_ACCESSOIRE.test(sansAcc(nom))})}}
+      if(/^\d+$/.test(txt(x[21]))&&txt(x[24]))acde.push({mois:txt(x[22]),client:txt(x[23]),nom:txt(x[24]),prix:nombre(x[25]),statut:txt(x[26]),codes:txt(x[29])});
+    });
+    STK={stock:stock,acde:acde,le:new Date()};rendreStock();
+  }).catch(function(e){z.innerHTML='<div class="alerte">Impossible de lire l\'onglet « '+esc(ONGLET_STOCK)+' » : '+esc(e.message)+' <button class="btn petit" onclick="afficherStock(true)">Réessayer</button></div>'})}
+function rendreStock(){
+  var z=document.getElementById('stock'),q=sansAcc(STK_Q).trim();
+  var ok=function(p){return (!STK_POELES||!p.acc)&&(!q||sansAcc([p.nom,p.ref,p.empl,p.client,p.noteCli,p.notes].join(' ')).indexOf(q)>=0)};
+  var S=STK.stock.filter(ok),dispo=S.filter(function(p){return p.etat==='dispo'}),resa=S.filter(function(p){return p.etat==='resa'}),cde=S.filter(function(p){return p.etat==='cde'});
+  var A=STK.acde.filter(function(p){return !q||sansAcc([p.nom,p.client,p.codes,p.mois].join(' ')).indexOf(q)>=0});
+  var somme=function(l){return l.reduce(function(s,p){return s+p.prix},0)};
+  var ligne=function(p){
+    var tag=p.etat==='dispo'?'<span class="etiq dispo">Disponible</span>':p.etat==='resa'?'<span class="etiq resa">Réservé · '+esc(p.client)+'</span>':'<span class="etiq cde">Commandé'+(p.client?' · '+esc(p.client):'')+'</span>';
+    if(p.statut&&/^re/i.test(p.statut))tag+='<span class="etiq dispo">Reçu</span>';
+    var det=[p.ref?'Réf. '+esc(p.ref):'',p.empl?'📍 '+esc(p.empl):'',p.noteCli&&sansAcc(p.noteCli)!==sansAcc(p.empl)?esc(p.noteCli):'',p.date?'commandé le '+esc(p.date):'',p.notes?esc(p.notes):''].filter(Boolean).join(' · ');
+    return '<div class="item"><div class="txt"><b>'+esc(p.nom)+'</b><div class="sous">'+tag+det+'</div></div><div class="px">'+(p.prix?euros(p.prix)+' HT':'')+'</div></div>'};
+  // disponibles rangés par emplacement
+  var grp={},ordre=[];
+  dispo.forEach(function(p){var k=sansAcc(p.empl).replace(/\s+/g,' ').trim()||'sans emplacement';if(!grp[k]){grp[k]={nom:p.empl||'Sans emplacement',l:[]};ordre.push(k)}grp[k].l.push(p)});
+  ordre.sort(function(a,b){return grp[b].l.length-grp[a].l.length});
+  var corpsDispo=dispo.length?ordre.map(function(k){var g=grp[k];return '<div class="titre-bloc">'+esc(g.nom)+' ('+g.l.length+')</div>'+g.l.map(ligne).join('')}).join(''):'<div class="vide">Aucun poêle disponible'+(q?' pour cette recherche':'')+'.</div>';
+  var h='<div class="stk-outils"><input type="search" id="stkQ" placeholder="🔍 Chercher un poêle, une réf., un client…" value="'+esc(STK_Q)+'" oninput="STK_Q=this.value;rendreStock();var i=document.getElementById(\'stkQ\');i.focus();i.setSelectionRange(i.value.length,i.value.length)">'+
+    '<label><input type="checkbox" '+(STK_POELES?'checked':'')+' onchange="STK_POELES=this.checked;rendreStock()"> Poêles seulement</label>'+
+    '<button class="btn petit" onclick="afficherStock(true)">↻ Actualiser</button></div>'+
+    '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'+
+      '<div class="kpi"><div class="l">Disponibles</div><div class="v">'+dispo.length+'</div><div class="d">'+euros(somme(dispo))+' HT</div></div>'+
+      '<div class="kpi"><div class="l">Réservés pour un client</div><div class="v">'+resa.length+'</div><div class="d">'+euros(somme(resa))+' HT</div></div>'+
+      '<div class="kpi"><div class="l">Commandés (en attente)</div><div class="v">'+cde.length+'</div><div class="d">'+euros(somme(cde))+' HT</div></div>'+
+      '<div class="kpi"><div class="l">Vendus à commander</div><div class="v">'+A.length+'</div><div class="d">&nbsp;</div></div></div>'+
+    '<div class="grille stk">'+
+    carte('✅ En stock, disponibles',dispo.length,corpsDispo,true)+
+    carte('👤 Réservés pour un client',resa.length,resa.length?resa.map(ligne).join(''):'<div class="vide">Aucun.</div>')+
+    carte('🚚 Commandés, pas encore reçus',cde.length,cde.length?cde.map(ligne).join(''):'<div class="vide">Aucun.</div>')+
+    carte('🛒 Vendus, à commander',A.length,A.length?A.map(function(p){return '<div class="item"><div class="txt"><b>'+esc(p.nom)+'</b><div class="sous"><span class="etiq acde">'+esc(p.statut||'À commander')+'</span>'+esc(p.client)+(p.mois?' · vente de '+esc(p.mois):'')+(p.codes?' · codes : '+esc(p.codes):'')+'</div></div><div class="px">'+(p.prix?'≈ '+euros(p.prix)+' HT':'')+'</div></div>'}).join(''):'<div class="vide">Rien à commander.</div>',true)+
+    '</div><div class="sous" style="margin-top:10px">Lu dans l\'onglet « '+esc(ONGLET_STOCK)+' » du tableau des ventes à '+heure(STK.le)+'. Pour modifier le stock, passez par le tableau (colonne Statut, Client…).</div>';
+  z.innerHTML=h}
 
 /* ======================= Onglet Devis ======================= */
 // Colonnes de l'onglet « Devis » (à partir de A) : 0 date · 1 client · 2 objet · 3 montant TTC · 4 statut · 5 e-mail · 9 1re relance · 10 2e relance
