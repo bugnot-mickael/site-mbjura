@@ -137,6 +137,8 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .form select{background:#fff}
 .sugbox{background:#fff8e1;border:1px solid #f3d27a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}
 .sugj{padding:7px 8px;border-radius:8px;cursor:pointer;margin:2px -4px}.sugj:hover{background:#fdecc0}
+.pjs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.pj{display:flex;align-items:center;justify-content:center;width:140px;min-height:100px;border:1px solid #ddd;border-radius:10px;overflow:hidden;background:#fafafa;text-decoration:none;font-weight:600}
+.pj img{width:100%;height:auto;display:block}
 #connexion[hidden]{display:none}
 #connexion{position:fixed;inset:0;background:var(--fond);display:flex;align-items:center;justify-content:center;z-index:20}
 #connexion .boite{background:#fff;border-radius:14px;padding:26px;width:min(92vw,380px);box-shadow:0 2px 10px rgba(0,0,0,.1)}
@@ -269,6 +271,12 @@ function sansAcc(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
 function tel(t){t=txt(t);return t?'<a href="tel:'+esc(t.replace(/[^\d+]/g,''))+'">'+esc(t)+'</a>':''}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display='none'},4000)}
 function carte(titre,n,corps,large,droite){return '<div class="carte'+(large?' large':'')+'"><h2>'+titre+(n!=null?' <span class="badge'+(n?'':' zero')+'">'+n+'</span>':'')+(droite?'<span class="droite">'+droite+'</span>':'')+'</h2><div class="corps">'+corps+'</div></div>'}
+// Pièces jointes (liens Drive « 📎 » dans les notes) : vignette cliquable dans la fiche du client
+function idsPJ(t){var r=[],re=/https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/g,m;while((m=re.exec(String(t||''))))r.push(m[1]);return r}
+function notesSansPJ(t){return String(t||'').replace(/📎?\s*https:\/\/drive\.google\.com\/[^\s]+/g,'').replace(/\s+$/,'').replace(/^\s+/,'')}
+function blocPJ(t){var ids=idsPJ(t);if(!ids.length)return '';
+  return '<div class="titre-bloc">📎 Pièce'+(ids.length>1?'s':'')+' jointe'+(ids.length>1?'s':'')+'</div><div class="pjs">'+ids.map(function(id){var u='https://drive.google.com/file/d/'+id+'/view';
+    return '<a href="'+u+'" target="_blank" class="pj"><img src="https://drive.google.com/thumbnail?id='+id+'&sz=w600" alt="Pièce jointe" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📄 Ouvrir le fichier\'}))"></a>'}).join('')+'</div>'}
 function liensPJ(t){return esc(t).replace(/📎?\s*(https:\/\/drive\.google\.com\/[^\s<]+)/g,'<a href="$1" target="_blank" style="font-weight:600">📎 pièce jointe</a>')}
 function source(p){p=txt(p);return SOURCES[p]||p||'?'}
 function typeEtiq(t){t=txt(t);var c=/devis/i.test(t)?'devis':/visite/i.test(t)?'visite':/sav|dépann|panne/i.test(t)?'sav':'';return t?'<span class="etiq '+c+'">'+esc(t)+'</span>':''}
@@ -578,7 +586,8 @@ function ficheRdv(l){
     lgF('🏠',adr?'<b>'+esc(adr)+'</b>'+(x.adr?'':' <span class="sous">(pas de rue indiquée)</span>')+'<br>'+lienMaps(adr):'<span class="sous">Adresse non renseignée</span>')+
     lgF('📞',txt(x.tel)?tel(x.tel):'<span class="sous">Pas de téléphone</span>')+
     lgF('✉️',x.mail?'<a href="mailto:'+esc(x.mail)+'">'+esc(x.mail)+'</a>':'<span class="sous">Pas d\'e-mail</span>')+
-    lgF('📝',x.notes?'<div style="white-space:pre-wrap">'+esc(x.notes.replace(/ · /g,'\n'))+'</div>':'')+
+    lgF('📝',notesSansPJ(x.notes)?'<div style="white-space:pre-wrap">'+esc(notesSansPJ(x.notes).replace(/ · /g,'\n'))+'</div>':'')+
+    blocPJ(x.notes)+
     lgF('📥','Source : '+esc(source(x.par))+(x.le?' · reçu le '+esc(dateHeure(x.le)):''))+
     // modifier les coordonnées du client
     '<div style="margin-top:8px"><button class="btn petit" style="background:#eee;color:#222" onclick="var f=document.getElementById(\'fmCoord\');f.hidden=!f.hidden">✏️ Modifier les coordonnées</button></div>'+
