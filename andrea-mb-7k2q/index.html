@@ -139,6 +139,7 @@ function gs(){var ok=null,ko=null,p=new Proxy({},{get:function(t,nom){
 var D = null, E2 = null, V3 = null, jourRdv = 0, ONG = 'journee', CHOIX = null, PANNEAU = null;
 var COULEURS = {'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function eLiens(s){return e(s).replace(/📎?\s*(https:\/\/drive\.google\.com\/[^\s<]+)/g,'<a href="$1" target="_blank" style="font-weight:600">📎 pièce jointe</a>');}
 function msg(t){var m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display='none';},3500);}
 function badge(n){return '<span class="badge'+(n?'':' zero')+'">'+n+'</span>';}
 function carte(titre,n,contenu,large){return '<div class="carte'+(large?' large':'')+'"><h2>'+titre+(n!=null?' '+badge(n):'')+'</h2><div class="corps">'+contenu+'</div></div>';}
@@ -346,7 +347,8 @@ function carteSaisie(){
    '<div><label>Date (facultatif)</label><input type="date" id="fDate" onchange="majTab()" oninput="majTab()"></div>'+
    '<div><label>Heure d\'arrivée</label><select id="fHeure">'+optsHeure()+'</select></div>'+
    '<div class="plein2"><label>Notes</label><input id="fNotes"></div>'+
-   '<div class="plein2"><button type="button" id="bTab" class="btn" style="width:100%;text-align:left;border-radius:12px;padding:10px 14px" onclick="basculeTab()"></button></div></div>'+
+   '<div class="plein2"><label>📲 Envoyer aussi à (pour qu\'il fixe la date ou rappelle le client)</label><div id="bDest" class="dests"></div><div class="sous" id="bDestTxt"></div></div>'+
+   '<div class="plein2"><label>📎 Joindre une photo ou un fichier (facultatif)</label><input type="file" id="fPJ" accept="image/*,application/pdf" multiple></div></div>'+
    '<div class="act" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn rouge" onclick="enregistrer(false,this)">✔ Enregistrer</button>'+
    '<button class="btn" onclick="voirJourneeForm()">👀 Voir la journée de ce technicien</button><button class="btn" onclick="viderForm()">Effacer</button></div>'+
    '<div class="sous" style="margin-top:8px">Sans date : l\'entretien est noté « À prévoir », l\'intervention part dans « À planifier ». Avec une date : le rendez-vous est ajouté au planning à la couleur du technicien et le client reçoit la confirmation.</div>';
@@ -392,11 +394,19 @@ function choisir(i){
   majSugR();document.getElementById('fInfo').innerHTML='Client trouvé dans Entretiens'+(c.s?' · statut : <b>'+e(c.s)+'</b>':'')+(c.d?' · date : '+e(c.d):'');
 }
 document.addEventListener('click',function(ev){var s=document.getElementById('sugg');if(s&&!ev.target.closest('.rech'))s.style.display='none';});
-function viderForm(){ENV_TAB=false;setTimeout(majTab,0);['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
+function viderForm(){ENV_TAB=false;DESTS={};var pj=document.getElementById('fPJ');if(pj)pj.value='';setTimeout(majTab,0);['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
 function val(i){return document.getElementById(i).value.trim();}
 /* --- Envoyer aussi le client dans « À prévoir » sur la tablette du technicien (appli Rendez-vous) --- */
-var ENV_TAB=false;
-function majTab(){var b=document.getElementById('bTab');if(!b)return;var p=(val('fTech')||'du technicien').split(' ')[0];
+var ENV_TAB=false,DESTS={};
+// Choix des destinataires : techniciens (tablette, liste « À prévoir ») et Mickael (ses « RDV à prendre »)
+function majTab(){var z=document.getElementById('bDest');if(!z)return;var d=!!val('fDate');
+  z.innerHTML=E2.techs.concat(['Mickael']).map(function(t){var tech=t!=='Mickael',off=tech&&d,on=DESTS[t]&&!off;
+    return '<button type="button" class="'+(on?'on':'')+'"'+(off?' disabled style="opacity:.45"':'')+' onclick="basculeDest(\''+e(t)+'\')">'+(on?'✅ ':'')+(tech?'📲 ':'📨 ')+e(t.split(' ')[0])+'</button>';}).join('');
+  var ch=Object.keys(DESTS).filter(function(t){return DESTS[t]&&!(d&&t!=='Mickael');});
+  document.getElementById('bDestTxt').innerHTML=d&&E2.techs.some(function(t){return DESTS[t];})?'Avec une date, le RDV est déjà dans le planning du technicien : pas besoin de sa tablette.':
+    ch.length?'Sera envoyé à : <b>'+ch.map(function(t){return e(t.split(' ')[0]);}).join(', ')+'</b>':'Personne de coché : le rendez-vous est seulement enregistré.';}
+function basculeDest(t){DESTS[t]=!DESTS[t];majTab();}
+function ancienMajTab(){var b=document.getElementById('bTab');if(!b)return;var p=(val('fTech')||'du technicien').split(' ')[0];
   if(val('fDate')){b.disabled=true;b.style.opacity=.5;b.style.background='';b.style.color='';b.style.borderColor='';
     b.innerHTML='📲 Envoyer à la tablette de '+e(p)+' <span class="sous">— inutile avec une date : le RDV est déjà dans son planning</span>';return;}
   b.disabled=false;b.style.opacity=1;
@@ -409,16 +419,31 @@ function envoyerTablette(f){
   gs().withSuccessHandler(function(x){if(x&&x.texte)msg(x.texte);else if(x&&x.erreur)msg('Tablette : '+x.erreur);})
     .withFailureHandler(function(){msg('Le client est enregistré, mais l\'envoi sur la tablette n\'a pas marché : réessayez.');}).andreaEnvoyerTablette(f);
 }
+// Envoi aux techniciens cochés (tablette) et/ou à Mickael, avec les pièces jointes (dossier Drive « Pièces jointes RDV »)
+function envoyerAux(f,dests,pjs){
+  var go=function(liens){
+    var notes=[f.notes].concat(liens.map(function(l){return '📎 '+l;})).filter(Boolean).join(' '),fx={};for(var k in f)fx[k]=f[k];fx.notes=notes;
+    dests.filter(function(t){return t!=='Mickael';}).forEach(function(t){var g={};for(var k in fx)g[k]=fx[k];g.tech=t;envoyerTablette(g);});
+    if(dests.indexOf('Mickael')>=0)vmAvecJeton(function(){
+      var ligne=['A'+Date.now().toString(36),{$d:new Date().toISOString()},'Mickael',f.nom,f.adr,f.cp?"'"+f.cp:'',f.ville,f.tel?"'"+f.tel:'',f.mail,f.type+(f.raison?' – '+f.raison:''),notes,'À prendre','','','Andrea'];
+      vmLot([{op:'ajouter',f:'rdv',onglet:'À prévoir Mickael',ligne:ligne,entetes:VM_ENTETES}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);msg('📨 Envoyé aussi à Mickael ✔'+(liens.length?' (avec '+liens.length+' pièce(s) jointe(s))':''));})
+        .catch(function(x){if(x.message!=='session')msg('Mickael : '+x.message);});});
+  };
+  if(!pjs.length)return go([]);
+  vmAvecJeton(function(){msg('📎 Envoi de la pièce jointe…');vmEnvoyerPJ(pjs,f.nom).then(go).catch(function(x){if(x.message!=='session'){msg('Pièce jointe non envoyée ('+x.message+') : envoi sans.');go([]);}});});
+}
 function enregistrer(forcer,b){
   var f={ligne:CHOIX?CHOIX.l:0,nom:val('fNom'),adr:val('fAdr'),cp:val('fCp'),ville:val('fVille'),tel:val('fTel'),mail:val('fMail'),type:val('fType'),
     raison:val('fRaison'),tech:val('fTech'),date:val('fDate'),heure:val('fHeure'),notes:val('fNotes'),forcer:forcer};
   if(!f.nom){msg('Indiquez le client');return;}
+  var pjs=Array.prototype.slice.call((document.getElementById('fPJ')||{}).files||[]),dests=Object.keys(DESTS).filter(function(t){return DESTS[t]&&!(f.date&&t!=='Mickael');});
+  if(pjs.length&&!dests.length){msg('La photo part avec un envoi : cochez Cédric, Maxime ou Mickael.');return;}
   occupe(b,'Enregistrement…');
   gs().withSuccessHandler(function(r){
     libere(b);
     if(r.conflit){if(confirm('Attention : '+r.conflit+'.\n\nEnregistrer quand même ?'))enregistrer(true,b);return;}
     if(r.erreur){msg(r.erreur);return;}
-    var tab=ENV_TAB&&!f.date;msg(r.texte);viderForm();charger();if(tab)envoyerTablette(f);
+    msg(r.texte);viderForm();charger();if(dests.length)envoyerAux(f,dests,pjs);
   }).withFailureHandler(echec(b)).andreaEnregistrer(f);
 }
 function voirJourneeForm(){var d=val('fDate'),t=val('fTech');if(!d){msg('Choisissez d\'abord une date');return;}ouvrirPanneau(d,t);}
@@ -596,8 +621,8 @@ function chargerTablettes(){
   gs().withSuccessHandler(function(r){
     var z=document.getElementById('tabCorps');if(!z)return;r=r||{techs:[],recents:[]};
     var lig=function(x,avecTech){return '<div style="padding:7px 0;border-top:1px solid #eee"><b>'+e(x.client)+'</b> · '+e(x.type)+(avecTech?' · '+e(x.tech):'')+
-      '<br><span class="sous">'+e([x.commune,x.tel,x.notes].filter(Boolean).join(' · '))+'</span><br><span class="sous">'+
-      (x.par==='Tablette'?'✍️ noté sur la tablette le '+e(x.le):'📨 envoyé par Andrea le '+e(x.le)+(x.recu?' · 👀 reçu le '+e(x.recu):' · ⏳ pas encore reçu'))+
+      '<br><span class="sous">'+eLiens([x.commune,x.tel,x.notes].filter(Boolean).join(' · '))+'</span><br><span class="sous">'+
+      (x.par==='Tablette'?'✍️ noté sur la tablette le '+e(x.le):'📨 envoyé par '+e(x.par||'Andrea')+' le '+e(x.le)+(x.recu?' · 👀 reçu le '+e(x.recu):' · ⏳ pas encore reçu'))+
       (x.fin?' · '+(/^Fait/.test(x.statut)?'✅ date fixée le ':'✕ retiré le ')+e(x.fin):'')+'</span></div>';};
     var h=r.techs.length?r.techs.map(function(t){return '<div style="margin-bottom:10px"><b style="color:#b45309">'+e(t.tech)+' : '+t.liste.length+' à prévoir</b>'+t.liste.map(function(x){return lig(x,false);}).join('')+'</div>';}).join(''):vide('Rien en attente sur les tablettes.');
     if(r.recents.length)h+='<details style="margin-top:8px"><summary class="sous" style="cursor:pointer">Fixés ou retirés ces 7 derniers jours ('+r.recents.length+')</summary>'+r.recents.map(function(x){return lig(x,true);}).join('')+'</details>';
@@ -638,6 +663,8 @@ charger();
 </script>
 <!-- ===== Envoyer à Mickael (passe par la porte Google « Porte MB Énergie ») ===== -->
 <style>
+.dests{display:flex;gap:6px;flex-wrap:wrap}.dests button{border:1px solid #ccc;background:#fff;border-radius:18px;padding:8px 14px;cursor:pointer;font-size:15px}
+.dests button.on{background:#1f7a1f;color:#fff;border-color:#1f7a1f}
 #vmBtn{position:fixed;right:16px;bottom:16px;z-index:15;background:var(--rouge);color:#fff;border:0;border-radius:24px;padding:12px 18px;font-size:15px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 #vmFond{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:16;display:flex;align-items:flex-end;justify-content:center}
 #vmBoite{background:#fff;border-radius:14px 14px 0 0;padding:18px;width:min(100%,560px);max-height:92vh;overflow:auto}
@@ -660,10 +687,28 @@ function vmOuvrir(){
   VM.jeton?vmForm():vmConnexion()}
 function vmConnexion(t){document.getElementById('vmCorps').innerHTML='<div class="sous">'+(t||'Une seule fois sur cet appareil : votre mot de passe Bonjour Andrea.')+'</div><input id="vmMdp" type="password" placeholder="Mot de passe"><div style="margin-top:10px"><button class="btn rouge" onclick="vmEntrer()">Valider</button></div>'}
 function vmEntrer(){fetch(VM.porte,{method:'POST',body:JSON.stringify({action:'connexion',mdp:document.getElementById('vmMdp').value})}).then(function(r){return r.json()}).then(function(r){
-  if(!r.ok){vmConnexion(r.message||'Mot de passe incorrect.');return}VM.jeton=r.jeton;ST.set('porte_jeton_andrea',r.jeton);vmForm()}).catch(function(){vmConnexion('Pas de réseau, réessayez.')})}
+  if(!r.ok){vmConnexion(r.message||'Mot de passe incorrect.');return}VM.jeton=r.jeton;ST.set('porte_jeton_andrea',r.jeton);
+  if(VM.apres){var a=VM.apres;VM.apres=null;var fd=document.getElementById('vmFond');if(fd)fd.remove();a();}else vmForm()}).catch(function(){vmConnexion('Pas de réseau, réessayez.')})}
 function vmLot(ops){return fetch(VM.porte,{method:'POST',body:JSON.stringify({action:'lot',jeton:VM.jeton,ops:ops})}).then(function(r){return r.json()}).then(function(r){
   if(r.erreur==='session'){VM.jeton=null;ST.set('porte_jeton_andrea',null);vmConnexion('Merci de saisir à nouveau le mot de passe.');throw new Error('session')}
   if(r.erreur)throw new Error(r.erreur);return r.res})}
+var VM_ENTETES=['Id','Envoyé le','Pour','Client','Adresse','CP','Commune','Téléphone','E-mail','Type','Notes','Statut','Date RDV','Fait / retiré le','Par'];
+// Mot de passe demandé une seule fois par appareil, puis on reprend l'envoi
+function vmAvecJeton(suite){if(VM.jeton)return suite();if(!VM.porte){msg('Envoi impossible : la Porte n\'est pas activée.');return;}
+  VM.apres=suite;var f=document.createElement('div');f.id='vmFond';f.onclick=function(x){if(x.target===f){VM.apres=null;f.remove();}};
+  f.innerHTML='<div id="vmBoite"><h3>🔑 Mot de passe</h3><div id="vmCorps"></div></div>';document.body.appendChild(f);vmConnexion();}
+// Photos réduites (1600 px, JPEG) puis rangées dans Drive ; renvoie les liens
+function vmLire(fic){return new Promise(function(ok,ko){
+  var fin=function(b64,mime,nom){ok({b64:b64,mime:mime,nom:nom});};
+  if(/^image\//.test(fic.type)){var u=URL.createObjectURL(fic),im=new Image();im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      fin(c.toDataURL('image/jpeg',.82).split(',')[1],'image/jpeg',fic.name.replace(/\.[^.]+$/,'')+'.jpg');};im.onerror=function(){ko(new Error('photo illisible'));};im.src=u;return;}
+  if(fic.size>9e6)return ko(new Error('fichier trop gros (9 Mo max)'));
+  var r=new FileReader();r.onload=function(){fin(String(r.result).split(',')[1],fic.type||'application/octet-stream',fic.name);};r.onerror=function(){ko(new Error('fichier illisible'));};r.readAsDataURL(fic);});}
+function vmEnvoyerPJ(fics,client){return Promise.all(fics.map(vmLire)).then(function(l){
+  var d=new Date(),pre=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+String(client||'').slice(0,40)+' – ';
+  return vmLot(l.map(function(x){return {op:'fichierCreer',dossier:'pj',nom:pre+x.nom,b64:x.b64,mime:x.mime,partage:true};}));
+}).then(function(r){return r.map(function(x){if(x.erreur)throw new Error(x.erreur);return 'https://drive.google.com/file/d/'+x.v+'/view';});});}
 function vmForm(){
   var c=document.getElementById('vmCorps');
   c.innerHTML='<label>Client (tapez le nom)</label><input id="vmNom" autocomplete="off" oninput="vmChercher()"><div id="vmSugg" hidden></div>'+
@@ -671,6 +716,7 @@ function vmForm(){
     '<label>Adresse</label><input id="vmAdr"><div class="ln"><div><label>Code postal</label><input id="vmCp" inputmode="numeric"></div><div><label>Commune</label><input id="vmVille"></div></div>'+
     '<div class="ln"><div><label>Téléphone</label><input id="vmTel" inputmode="tel"></div><div><label>E-mail</label><input id="vmMail" type="email"></div></div>'+
     '<label>Message pour Mickael</label><textarea id="vmNotes" rows="3"></textarea>'+
+    '<label>📎 Photo ou fichier (facultatif)</label><input type="file" id="vmPJ" accept="image/*,application/pdf" multiple>'+
     '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn rouge" id="vmOk" onclick="vmEnvoyer()">Envoyer</button><button class="btn" onclick="document.getElementById(\'vmFond\').remove()">Fermer</button></div>';
   if(!VM.clients)vmLot([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     VM.clients=(r[0].v||[]).filter(function(x){return x[0]}).map(function(x){return {nom:x[0],adr:x[1],cp:x[2],ville:x[3],tel:x[4],mail:x[5],k:x[0].normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}})}).catch(function(){})}
@@ -684,9 +730,11 @@ function vmPrendre(i){var c=VM.sugg[i],v=function(id,x){document.getElementById(
   v('vmNom',c.nom);v('vmAdr',c.adr);v('vmCp',c.cp);v('vmVille',c.ville);v('vmTel',c.tel);v('vmMail',c.mail);document.getElementById('vmSugg').hidden=true}
 function vmEnvoyer(){var g=function(id){return document.getElementById(id).value.trim()};if(!g('vmNom')){msg('Indiquez le nom du client.');return}
   var b=document.getElementById('vmOk');b.disabled=true;b.textContent='Envoi…';
-  var ligne=['A'+Date.now().toString(36),{$d:new Date().toISOString()},'Mickael',g('vmNom'),g('vmAdr'),g('vmCp')?"'"+g('vmCp'):'',g('vmVille'),g('vmTel')?"'"+g('vmTel'):'',g('vmMail'),VM.type,g('vmNotes'),'À prendre','','','Andrea'];
-  vmLot([{op:'ajouter',f:'rdv',onglet:'À prévoir Mickael',ligne:ligne,
-    entetes:['Id','Envoyé le','Pour','Client','Adresse','CP','Commune','Téléphone','E-mail','Type','Notes','Statut','Date RDV','Fait / retiré le','Par']}]).then(function(r){
+  var pjs=Array.prototype.slice.call(document.getElementById('vmPJ').files||[]);
+  (pjs.length?vmEnvoyerPJ(pjs,g('vmNom')):Promise.resolve([])).then(function(liens){
+  var notes=[g('vmNotes')].concat(liens.map(function(l){return '📎 '+l;})).filter(Boolean).join(' ');
+  var ligne=['A'+Date.now().toString(36),{$d:new Date().toISOString()},'Mickael',g('vmNom'),g('vmAdr'),g('vmCp')?"'"+g('vmCp'):'',g('vmVille'),g('vmTel')?"'"+g('vmTel'):'',g('vmMail'),VM.type,notes,'À prendre','','','Andrea'];
+  return vmLot([{op:'ajouter',f:'rdv',onglet:'À prévoir Mickael',ligne:ligne,entetes:VM_ENTETES}]);}).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);document.getElementById('vmFond').remove();msg('Envoyé à Mickael ✔')
   }).catch(function(e){if(e.message!=='session'){b.disabled=false;b.textContent='Envoyer';msg('Erreur : '+e.message)}})}
 </script>
