@@ -74,7 +74,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px;font-weigh
 <section class="card">
 <h2>Client</h2>
 <div class="tabs"><button data-t="fic" class="on">Fichier client</button><button data-t="new">Nouveau client</button></div>
-<div id="p-fic" class="sugg"><input id="qc" placeholder="Début du nom ou code postal…" autocomplete="off"><ul id="lc" hidden></ul></div>
+<div id="p-fic" class="sugg"><input id="qc" placeholder="Début du nom, code postal ou village…" autocomplete="off"><ul id="lc" hidden></ul></div>
 <p class="note" id="nbCli"></p>
 <div id="alerte" hidden></div>
 <div class="grid">
@@ -142,9 +142,13 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 (function(){const inp=$('#qc'),ul=$('#lc');let items=[],act=-1;
  const find=q=>{const n=norm(q).trim();if(!n)return[];const cli=DATA.clients||[];
   if(/^\d{2,5}$/.test(n))return cli.filter(c=>String(c[2]).startsWith(n)).sort((a,b)=>norm(a[0]).localeCompare(norm(b[0])));
+  // village : « st »/« saint », tirets et apostrophes ignorés ; nom exact du village = uniquement ses clients
+  const vil=x=>norm(x).replace(/[-'’]/g,' ').replace(/\bst\b/g,'saint').replace(/\bste\b/g,'sainte').replace(/\s+/g,' ').trim(),nv=vil(n),parNom=(a,b)=>norm(a[0]).localeCompare(norm(b[0]));
+  const village=nv.length>2?cli.filter(c=>vil(c[3]).startsWith(nv)).sort((a,b)=>vil(a[3]).localeCompare(vil(b[3]))||parNom(a,b)):[];
+  if(village.some(c=>vil(c[3])===nv))return village;
   const debut=cli.filter(c=>norm(c[0]).replace(/^\(.*?\)\s*/,'').startsWith(n)||norm(c[0]).startsWith(n));
-  const dedans=cli.filter(c=>!debut.includes(c)&&norm(c[0]).includes(n));return debut.concat(dedans)};
- const show=()=>{items=find(inp.value).slice(0,40);act=-1;ul.hidden=!items.length;ul.innerHTML=items.map((c,i)=>'<li data-i="'+i+'">'+esc(c[0])+(alerteTexte(c[0],c[4])?' <b style="color:#b91c1c">⛔ à surveiller</b>':'')+'<small>'+esc([c[1],(c[2]+' '+c[3]).trim()].filter(Boolean).join(', ')+(c[4]?' · '+c[4]:''))+'</small></li>').join('')};
+  const dedans=cli.filter(c=>!debut.includes(c)&&!village.includes(c)&&norm(c[0]).includes(n));return debut.concat(village.filter(c=>!debut.includes(c)),dedans)};
+ const show=()=>{items=find(inp.value).slice(0,60);act=-1;ul.hidden=!items.length;ul.innerHTML=items.map((c,i)=>'<li data-i="'+i+'">'+esc(c[0])+(alerteTexte(c[0],c[4])?' <b style="color:#b91c1c">⛔ à surveiller</b>':'')+'<small>'+esc([c[1],(c[2]+' '+c[3]).trim()].filter(Boolean).join(', ')+(c[4]?' · '+c[4]:''))+'</small></li>').join('')};
  const pick=c=>{fill(c);inp.value='';ul.hidden=true};
  inp.addEventListener('input',()=>{show();check()});
  inp.addEventListener('keydown',e=>{if(ul.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;[...ul.children].forEach((l,i)=>l.classList.toggle('act',i===act))}if(e.key==='Enter'&&items.length){e.preventDefault();pick(items[act<0?0:act])}if(e.key==='Escape')ul.hidden=true});
