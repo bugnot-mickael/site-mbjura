@@ -579,6 +579,12 @@ function ficheRdv(l){
     lgF('✉️',x.mail?'<a href="mailto:'+esc(x.mail)+'">'+esc(x.mail)+'</a>':'<span class="sous">Pas d\'e-mail</span>')+
     lgF('📝',x.notes?'<div style="white-space:pre-wrap">'+esc(x.notes.replace(/ · /g,'\n'))+'</div>':'')+
     lgF('📥','Source : '+esc(source(x.par))+(x.le?' · reçu le '+esc(dateHeure(x.le)):''))+
+    // modifier les coordonnées du client
+    '<div style="margin-top:8px"><button class="btn petit" style="background:#eee;color:#222" onclick="var f=document.getElementById(\'fmCoord\');f.hidden=!f.hidden">✏️ Modifier les coordonnées</button></div>'+
+    '<div id="fmCoord" hidden style="margin-top:8px;padding:10px;border:1px solid #ddd;border-radius:10px;background:#fafafa">'+
+      [['fmNom','Nom du client',x.client,'text'],['fmAdr','Adresse (rue)',x.adr,'text'],['fmCp','Code postal',x.cp,'text'],['fmVille','Commune',x.ville,'text'],['fmTel','Téléphone',txt(x.tel),'tel'],['fmMail','E-mail',x.mail,'email']].map(function(c){
+        return '<label class="sous" style="display:block;margin-top:6px">'+c[1]+'</label><input id="'+c[0]+'" type="'+c[3]+'" value="'+esc(c[2]||'')+'" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px">'}).join('')+
+      '<div class="ap-bt" style="margin-top:10px"><button class="ap-fix" onclick="modifCoord('+l+')">💾 Enregistrer</button></div></div>'+
     (/^W/.test(x.id)?'<div class="titre-bloc">📩 Message du client</div><div id="fMsgCli"><div class="vide">Lecture du mail…</div></div>':'')+
     '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+
     (x.mail?'<button class="ap-fix" onclick="repondre('+l+')">✉️ Répondre par mail</button>':'')+'</div>'+
@@ -597,6 +603,15 @@ function ficheRdv(l){
     b.innerHTML=m?'<div class="sous">'+esc(m.sujet||'')+(m.date?' · '+esc(dateHeure(new Date(m.date))):'')+'</div><div class="msgcli">'+esc(String(m.texte||'').replace(/\*/g,'').replace(/\n{3,}/g,'\n\n').trim())+'</div>'
       :'<div class="sous">Le mail d\'origine n\'est plus trouvé (plus de 90 jours ou supprimé). Les infos utiles sont dans les notes ci-dessus.</div>'})}
 // note ajoutée depuis la fiche : datée, à la suite des notes existantes (colonne K)
+// coordonnées modifiées depuis la fiche (colonnes D à I de la liste des RDV)
+function modifCoord(l){var g=function(i){var e=document.getElementById(i);return e?e.value.trim():''};
+  var nom=g('fmNom');if(!nom){msg('Le nom du client ne peut pas être vide.');return}
+  var v=[nom,g('fmAdr'),g('fmCp')?"'"+g('fmCp'):'',g('fmVille'),g('fmTel')?"'"+g('fmTel'):'',g('fmMail')];
+  if(v[5]&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v[5])){msg('L\'adresse e-mail n\'a pas l\'air correcte.');return}
+  lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!D"+l+":I"+l,valeurs:[v]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    var row=D.mesRdv[l-2];row[3]=v[0];row[4]=v[1];row[5]=g('fmCp');row[6]=v[3];row[7]=g('fmTel');row[8]=v[5];
+    msg('Coordonnées enregistrées.');ficheRdv(l);if(ONG==='rdv')afficherRdv();if(!RAPIDE)afficherBonjour();
+    if(document.getElementById('planning'))dessinerPlanning()}).catch(function(e){msg('Erreur : '+e.message)})}
 function ajouterNote(l){var t=document.getElementById('fnNote'),v=t?t.value.trim().replace(/\s*\n\s*/g,' – '):'';if(!v){msg('Écris ta note.');return}
   var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
   var n=(x.notes?x.notes+' · ':'')+dateCourte(new Date())+' : '+v;
