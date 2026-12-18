@@ -967,8 +967,8 @@ function afficherDevis(){
   var tous=lesDevis(),acceptes={};tous.forEach(function(d){if(/accept/i.test(d.statut)&&d.num)acceptes[d.num]=1});
   var enCours=tous.filter(function(d){return !/accept|refus/i.test(d.statut)&&!acceptes[d.num]&&!/sign[ée]/i.test(d.client)});
   var grp={},ordre=[];enCours.forEach(function(d){var k=sansAcc(d.client).replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' ');if(!grp[k]){grp[k]=[];ordre.push(k)}grp[k].push(d)});
-  // du plus ancien au plus récent (date du dernier devis du client), le plus nouveau en bas
-  ordre.sort(function(a,b){return (Math.max.apply(null,grp[a].map(function(d){return +d.date||0})))-(Math.max.apply(null,grp[b].map(function(d){return +d.date||0})))});
+  // du plus récent (en haut) au plus ancien, d'après la date du dernier devis du client
+  ordre.sort(function(a,b){return (Math.max.apply(null,grp[b].map(function(d){return +d.date||0})))-(Math.max.apply(null,grp[a].map(function(d){return +d.date||0})))});
   var h='<div class="grille">';
   h+=carte('📷 Nouveau devis',null,'<p style="margin:4px 0 10px">Prends tes notes en photo et envoie-les à Claude, comme d\'habitude. Le devis PDF est enregistré dans Drive et apparaît tout seul ici, dans « Devis en cours ».</p>'+
     '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:16px;padding:12px 18px" href="'+LIEN_CLAUDE+'" target="_blank">📷 Faire un devis avec Claude</a>');
