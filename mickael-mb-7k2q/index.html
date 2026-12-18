@@ -111,7 +111,9 @@ td.ouvert{color:var(--vert);font-weight:bold}
 #fen{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:25;display:flex;align-items:flex-end;justify-content:center}
 .fen{background:#fff;border-radius:14px 14px 0 0;padding:16px;width:min(100%,760px);max-height:94vh;overflow:auto}
 .fen h3{margin:0 0 10px;color:var(--rouge)}
-#sPages canvas{width:100%;height:auto;display:block;margin-bottom:10px;box-shadow:0 2px 8px #0003;border-radius:4px}
+#sPages{overflow:auto;max-height:72vh;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;border-radius:6px;background:#eee}
+#sPages canvas{width:calc(100% * var(--z,1));max-width:none;height:auto;display:block;margin-bottom:10px;box-shadow:0 2px 8px #0003;border-radius:4px}
+.zoomBar{display:flex;gap:6px;align-items:center;margin-bottom:6px}.zoomBar button{padding:6px 12px;font-size:16px;border:1px solid #ccc;background:#fff;border-radius:8px}
 .chk{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ligne);border-radius:10px;margin:8px 0;font-size:16px}
 .chk input{width:24px;height:24px;accent-color:var(--rouge)}
 .sig{position:relative;height:190px;border:2px dashed #ccc;border-radius:12px;background:#fff;touch-action:none;margin-top:6px}
@@ -1053,9 +1055,20 @@ function signer(l){
   Promise.all([libsPdf(),lot([{op:'fichierLire',id:d.id}])]).then(function(x){var r=x[1][0];if(r.erreur)throw new Error(r.erreur);
     SIG.src=deB64(r.v.b64);SIG.nom=r.v.nom.replace(/\.pdf$/i,'');SIG.dossier=r.v.dossier;formSignature()
   }).catch(function(e){document.getElementById('fenCorps').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
+// zoom sur le devis à signer : boutons − / + / Ajuster, et pincement à 2 doigts
+var ZD=1;
+function zoomDevis(k,abs){var b=document.getElementById('sPages');if(!b)return;var av=ZD;
+  ZD=abs?k:(k===0?1:ZD*(k>0?1.4:1/1.4));ZD=Math.max(1,Math.min(4,ZD));
+  var cx=(b.scrollLeft+b.clientWidth/2)/av,cy=(b.scrollTop+b.clientHeight/2)/av;
+  b.style.setProperty('--z',ZD);b.scrollLeft=cx*ZD-b.clientWidth/2;b.scrollTop=cy*ZD-b.clientHeight/2;
+  var t=document.getElementById('zTxt');if(t)t.textContent=Math.round(ZD*100)+' %'}
+function pincerDevis(b){var d0=0,z0=1,dist=function(e){var a=e.touches[0],c=e.touches[1];return Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY)};
+  b.addEventListener('touchstart',function(e){if(e.touches.length===2){d0=dist(e);z0=ZD}},{passive:true});
+  b.addEventListener('touchmove',function(e){if(e.touches.length===2&&d0){e.preventDefault();zoomDevis(z0*dist(e)/d0,true)}},{passive:false});
+  b.addEventListener('touchend',function(e){if(e.touches.length<2)d0=0},{passive:true})}
 function formSignature(){
   var d=SIG.d;
-  document.getElementById('fenCorps').innerHTML='<div id="sPages"></div>'+
+  document.getElementById('fenCorps').innerHTML='<div class="zoomBar"><button type="button" onclick="zoomDevis(-1)">🔍 −</button><button type="button" onclick="zoomDevis(1)">🔍 +</button><button type="button" onclick="zoomDevis(0)">Ajuster</button><span class="sous" id="zTxt">100 %</span><span class="sous" style="margin-left:auto">ou 2 doigts pour zoomer</span></div><div id="sPages"></div>'+
     '<label class="chk"><input type="checkbox" id="c1" onchange="okSig()"> Bon pour commande</label><label class="chk"><input type="checkbox" id="c2" onchange="okSig()"> J\'ai lu et j\'accepte les CGV</label>'+
     '<div class="sous" style="margin-top:8px">Fait à</div><div class="types" id="sLieu">'+(d.ville?'<button type="button" data-l="client">'+esc(d.ville)+'</button>':'')+'<button type="button" data-l="magasin">Bletterans (magasin)</button><button type="button" data-l="autre">Autre</button></div>'+
     '<input id="sAutre" placeholder="Lieu" style="display:none;margin-top:6px;width:100%;padding:9px;border:1px solid #ccc;border-radius:8px" oninput="okSig()">'+
@@ -1065,7 +1078,8 @@ function formSignature(){
     '<div class="ap-bt"><button class="ap-fix" id="sGo" disabled onclick="poserSignature()">Signer le devis</button><span class="sous" id="sMsg"></span></div>';
   document.querySelectorAll('#sLieu button').forEach(function(b){b.onclick=function(){SIG.lieu=b.dataset.l;document.querySelectorAll('#sLieu button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('sAutre').style.display=SIG.lieu==='autre'?'':'none';okSig()};b.classList.toggle('on',b.dataset.l===SIG.lieu)});
   pdfjsLib.getDocument({data:SIG.src.slice(0)}).promise.then(function(doc){var box=document.getElementById('sPages'),i=1;
-    (function page(){if(i>doc.numPages)return;doc.getPage(i++).then(function(pg){var vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;box.appendChild(c);pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(page)})})()});
+    (function page(){if(i>doc.numPages)return;doc.getPage(i++).then(function(pg){var vp=pg.getViewport({scale:2.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;box.appendChild(c);pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(page)})})()});
+  zoomDevis(0);pincerDevis(document.getElementById('sPages'));
   var cv=document.getElementById('cv'),cx=cv.getContext('2d'),trace=false;
   SIG.taille=function(){var r=cv.getBoundingClientRect(),k=window.devicePixelRatio||1;cv.width=r.width*k;cv.height=r.height*k;cx.setTransform(k,0,0,k,0,0);cx.lineWidth=3;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1c2a80';SIG.signe=false;SIG.b=[1e9,1e9,-1e9,-1e9];document.getElementById('hint').hidden=false;okSig()};
   setTimeout(SIG.taille,30);
