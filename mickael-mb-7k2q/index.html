@@ -919,6 +919,8 @@ function afficherStock(force){
     });
     STK={stock:stock,acde:acde,le:new Date()};rendreStock();
   }).catch(function(e){z.innerHTML='<div class="alerte">Impossible de lire l\'onglet « '+esc(ONGLET_STOCK)+' » : '+esc(e.message)+' <button class="btn petit" onclick="afficherStock(true)">Réessayer</button></div>'})}
+// « magasin tavaux », « Mag. Tavaux », « mag  tavaux »… → même rubrique « Mag Tavaux » (idem Bletterans, Dijon…)
+function empStock(e){var k=sansAcc(e).replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();return (k.replace(/^(magasin|mag)\s+(?=\S)/,'mag ')||'sans emplacement')}
 function rendreStock(){
   var z=document.getElementById('stock'),q=sansAcc(STK_Q).trim();
   var ok=function(p){return (!STK_POELES||!p.acc)&&(!q||sansAcc([p.nom,p.ref,p.empl,p.client,p.noteCli,p.notes].join(' ')).indexOf(q)>=0)};
@@ -932,7 +934,7 @@ function rendreStock(){
     return '<div class="item"><div class="txt"><b>'+esc(p.nom)+'</b><div class="sous">'+tag+det+'</div></div><div class="px">'+(p.prix?euros(p.prix)+' HT':'')+'</div></div>'};
   // disponibles rangés par emplacement
   var grp={},ordre=[];
-  dispo.forEach(function(p){var k=sansAcc(p.empl).replace(/\s+/g,' ').trim()||'sans emplacement';if(!grp[k]){grp[k]={nom:p.empl||'Sans emplacement',l:[]};ordre.push(k)}grp[k].l.push(p)});
+  dispo.forEach(function(p){var k=empStock(p.empl);if(!grp[k]){grp[k]={nom:k.replace(/(^|\s)\S/g,function(c){return c.toUpperCase()}),l:[]};ordre.push(k)}grp[k].l.push(p)});
   ordre.sort(function(a,b){return grp[b].l.length-grp[a].l.length});
   var corpsDispo=dispo.length?ordre.map(function(k){var g=grp[k];return '<div class="titre-bloc">'+esc(g.nom)+' ('+g.l.length+')</div>'+g.l.map(ligne).join('')}).join(''):'<div class="vide">Aucun poêle disponible'+(q?' pour cette recherche':'')+'.</div>';
   var h='<div class="stk-outils"><input type="search" id="stkQ" placeholder="🔍 Chercher un poêle, une réf., un client…" value="'+esc(STK_Q)+'" oninput="STK_Q=this.value;rendreStock();var i=document.getElementById(\'stkQ\');i.focus();i.setSelectionRange(i.value.length,i.value.length)">'+
