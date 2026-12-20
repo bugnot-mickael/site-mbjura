@@ -56,6 +56,31 @@ textarea{min-height:130px;resize:vertical}
 .vue{display:none}.vue.on{display:block}
 .pied{text-align:center;color:var(--mut);font-size:15px;margin-top:34px}
 .hp{position:absolute;left:-5000px}
+/* écran fixe : rien à faire défiler sur la tablette du magasin */
+@media (min-width:1000px) and (orientation:landscape){
+ html,body{height:100%;overflow:hidden}
+ .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:10px!important;padding-bottom:14px!important}
+ .vue.on{flex:1;min-height:0;display:flex;flex-direction:column}
+ #v-accueil.on{justify-content:center}
+ #v-form.on{overflow:auto}
+ #v-form h1{font-size:32px!important;margin:4px 0 2px!important}#v-form .sous{font-size:17px}
+ body.form header img{height:58px!important}body.form header{padding:0}
+ #v-form .carte{padding:12px 20px;margin-top:10px!important;border-radius:16px}
+ #v-form .carte h2{font-size:20px;margin:0 0 8px}
+ #v-form .carte h2[style]{margin-top:8px!important}
+ #v-form label{margin:8px 0 4px;font-size:17px}
+ #v-form input,#v-form textarea{padding:9px 14px;font-size:18px;border-radius:12px}
+ #v-form textarea{min-height:64px}
+ #v-form .bloc[data-b=sav] textarea,#v-form .bloc[data-b=autre] textarea{min-height:220px}
+ #v-form .pills{gap:8px}#v-form .pill{min-height:48px!important;font-size:17px!important;padding:0 14px}
+ #bDeja label{margin-top:0}
+ .retrouve{margin-top:8px;padding:8px 12px;font-size:16px}
+ .piedF{display:flex;align-items:center;gap:24px;margin-top:auto;padding-top:12px}
+ .piedF .cons{margin:0;flex:1;font-size:17px}
+ .piedF .bas{margin:0;flex:none;flex-direction:row-reverse}
+ .piedF .bas .msg{flex:none;max-width:330px;text-align:right}
+ #v-merci.on{justify-content:center;padding:0}
+}
 /* grande tablette en paysage (14 pouces) : plus grand, accueil plein écran, formulaire sur 2 colonnes */
 @media (min-width:1100px) and (orientation:landscape){
  html,body{font-size:20px}
@@ -113,6 +138,7 @@ textarea{min-height:130px;resize:vertical}
 <div><label for="ville">Commune <i>*</i></label><input id="ville" autocomplete="off" autocapitalize="words"></div></div>
 <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
 </div>
+<div class="carte bloc" data-b="devis"><label for="mDevis" style="margin-top:0">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" rows="3" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea></div>
 </div><div class="colD">
 
 <!-- 1 : devis -->
@@ -123,7 +149,6 @@ textarea{min-height:130px;resize:vertical}
 <div class="pills" data-g="projet"><button class="pill">Poêle à bois</button><button class="pill">Poêle à granulés</button><button class="pill">Chaudière à granulés</button><button class="pill">Chaudière à bois</button><button class="pill">Conduit / gainage</button><button class="pill">Autre</button></div>
 <h2 style="margin-top:26px">Surface de votre maison</h2>
 <div class="pills" data-g="surface" data-un="1"><button class="pill">50 à 80 m²</button><button class="pill">80 à 100 m²</button><button class="pill">100 à 120 m²</button><button class="pill">120 à 140 m²</button><button class="pill">Plus de 140 m²</button></div>
-<label for="mDevis">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea>
 </div>
 
 <!-- 2 : entretien -->
@@ -148,8 +173,8 @@ textarea{min-height:130px;resize:vertical}
 </div>
 
 </div></div>
-<label class="cons"><input type="checkbox" id="ok"> J'accepte que MB Énergie utilise ces informations pour me recontacter au sujet de ma demande.</label>
-<div class="bas"><button class="btn" id="go" disabled>Envoyer ma demande</button><span class="msg" id="msg"></span></div>
+<div class="piedF"><label class="cons"><input type="checkbox" id="ok"> J'accepte que MB Énergie utilise ces informations pour me recontacter au sujet de ma demande.</label>
+<div class="bas"><button class="btn" id="go" disabled>Envoyer ma demande</button><span class="msg" id="msg"></span></div></div>
 </section>
 
 <!-- Merci -->
@@ -172,7 +197,7 @@ var T={
   autre:{t:'Autre demande',s:'Vos coordonnées et votre demande : nous nous en occupons.',deja:true,merci:'Nous traitons votre demande et revenons vers vous rapidement.'}
 };
 var TYPE=null,CH={},minuteur=null,envoi=false;
-function vue(id){$$('.vue').forEach(function(v){v.classList.toggle('on',v.id===id)});$('#retour').hidden=id==='v-accueil';window.scrollTo(0,0)}
+function vue(id){document.body.classList.toggle('form',id==='v-form');$$('.vue').forEach(function(v){v.classList.toggle('on',v.id===id)});$('#retour').hidden=id==='v-accueil';window.scrollTo(0,0)}
 function vider(){$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
   CH={};$('#retrouve').style.display='none';$('#msg').textContent='';$('#msg').className='msg'}
 function accueil(){TYPE=null;vider();vue('v-accueil')}
@@ -196,11 +221,12 @@ $$('.pill').forEach(function(p){p.addEventListener('click',function(){choisir(p)
 var dernier='';
 $('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,'');if(d.length<10||d===dernier)return;dernier=d;
   var r=$('#retrouve');r.style.display='block';r.textContent='Recherche…';
-  fetch(API,{method:'POST',body:JSON.stringify({action:'magasinClient',tel:d})}).then(function(x){return x.json()}).then(function(c){
+  fetch(API,{method:'POST',body:JSON.stringify({action:'magasinClient',tel:d})}).then(function(x){return x.text()}).then(function(t){var c;try{c=JSON.parse(t)}catch(e){throw new Error('réponse : '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160))}
+    if(c&&c.ok===false)throw new Error(c.message||'erreur');
     if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=c.tel||$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';
       r.textContent='✔ Bonjour '+c.nom+', vos coordonnées sont remplies. Vérifiez-les ci-dessous.';r.style.color='';r.style.background=''}
     else{$('#tel').value=$('#qTel').value;r.textContent='Numéro inconnu : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'}verif()})
-  .catch(function(){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
+  .catch(function(e){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous. (détail : '+(e&&e.message||e)+')';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
 
 function v(id){return ($('#'+id).value||'').trim()}
 function verif(){var m=[];if(!v('nom'))m.push('votre nom');if(v('tel').replace(/\D/g,'').length<10)m.push('votre téléphone');if(!/^\d{5}$/.test(v('cp')))m.push('votre code postal');if(!v('ville'))m.push('votre commune');
