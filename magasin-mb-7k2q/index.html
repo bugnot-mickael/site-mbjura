@@ -74,11 +74,10 @@ textarea{min-height:130px;resize:vertical}
  #v-form .pills{gap:8px}#v-form .pill{min-height:48px!important;font-size:17px!important;padding:0 14px}
  #bDeja label{margin-top:0}
  .retrouve{margin-top:8px;padding:8px 12px;font-size:16px}
- .cols .piedF{margin-top:12px;background:var(--card);border:2px solid var(--red);border-radius:16px;padding:14px 18px}
- .piedF .cons{margin:0 0 12px;font-size:17px}
- .piedF .bas{margin:0;gap:14px}
- .piedF .bas .btn{width:100%}
- .piedF .bas .msg{font-size:16px}
+ .piedF{display:flex;align-items:center;gap:24px;padding-top:14px}
+ .piedF .cons{margin:0;flex:1;font-size:17px}
+ .piedF .bas{margin:0;flex:none;flex-direction:row-reverse}
+ .piedF .bas .msg{flex:none;max-width:330px;text-align:right}
 }
 /* grande tablette en paysage (14 pouces) : plus grand, accueil plein écran, formulaire sur 2 colonnes */
 @media (min-width:1100px) and (orientation:landscape){
@@ -137,6 +136,7 @@ textarea{min-height:130px;resize:vertical}
 <div><label for="ville">Commune <i>*</i></label><input id="ville" autocomplete="off" autocapitalize="words"></div></div>
 <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
 </div>
+<div class="carte bloc" data-b="devis"><label for="mDevis" style="margin-top:0">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" rows="3" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea></div>
 </div><div class="colD">
 
 <!-- 1 : devis -->
@@ -149,7 +149,6 @@ textarea{min-height:130px;resize:vertical}
 <div class="pills" data-g="surface" data-un="1"><button class="pill">50 à 80 m²</button><button class="pill">80 à 100 m²</button><button class="pill">100 à 120 m²</button><button class="pill">120 à 140 m²</button><button class="pill">Plus de 140 m²</button></div>
 </div>
 
-<div class="carte bloc" data-b="devis"><label for="mDevis" style="margin-top:0">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" rows="2" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea></div>
 <!-- 2 : entretien -->
 <div class="carte bloc" data-b="entretien">
 <h2>Vous souhaitez</h2>
@@ -172,7 +171,7 @@ textarea{min-height:130px;resize:vertical}
 </div>
 
 </div></div>
-<div class="piedF" id="piedF"><label class="cons"><input type="checkbox" id="ok"> J'accepte que MB Énergie utilise ces informations pour me recontacter au sujet de ma demande.</label>
+<div class="piedF"><label class="cons"><input type="checkbox" id="ok"> J'accepte que MB Énergie utilise ces informations pour me recontacter au sujet de ma demande.</label>
 <div class="bas"><button class="btn" id="go" disabled>Envoyer ma demande</button><span class="msg" id="msg"></span></div></div>
 </section>
 
@@ -217,8 +216,7 @@ var verrou=null;function eveil(){if('wakeLock' in navigator&&!verrou)navigator.w
 document.addEventListener('pointerdown',eveil);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')eveil()});
 
 $$('.choix').forEach(function(b){b.addEventListener('click',function(){TYPE=b.dataset.t;vider();var x=T[TYPE];$('#fTitre').textContent=x.t;$('#fSous').textContent=x.s;$('#bDeja').style.display=x.deja?'':'none';
-  $$('.bloc').forEach(function(k){k.style.display=k.dataset.b===TYPE?'':'none'});
-  var pf=$('#piedF');if(innerWidth>innerHeight&&innerWidth>=800)(TYPE==='devis'?$('.colG'):$('.colD')).appendChild(pf);else $('#v-form').appendChild(pf);if(TYPE==='entretien')choisir($('[data-g=presta] .pill'));vue('v-form');verif()})});
+  $$('.bloc').forEach(function(k){k.style.display=k.dataset.b===TYPE?'':'none'});if(TYPE==='entretien')choisir($('[data-g=presta] .pill'));vue('v-form');verif()})});
 $('#retour').addEventListener('click',accueil);$('#fin').addEventListener('click',accueil);
 
 // boutons à choisir (un seul choix ou plusieurs)
