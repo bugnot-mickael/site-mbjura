@@ -56,13 +56,11 @@ textarea{min-height:130px;resize:vertical}
 .vue{display:none}.vue.on{display:block}
 .pied{text-align:center;color:var(--mut);font-size:15px;margin-top:34px}
 .hp{position:absolute;left:-5000px}
-/* écran fixe : rien à faire défiler sur la tablette du magasin */
-@media (min-width:1000px) and (orientation:landscape){
- html,body{height:100%;overflow:hidden}
- .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:10px!important;padding-bottom:14px!important}
- .vue.on{flex:1;min-height:0;display:flex;flex-direction:column}
- #v-accueil.on{justify-content:center}
- #v-form.on{overflow:auto}
+/* tablette en paysage : présentation compacte ; la page est ensuite réduite automatiquement pour tenir sur l'écran */
+@media (min-width:800px) and (orientation:landscape){
+ html,body{overflow:hidden}
+ .wrap{padding-top:10px!important;padding-bottom:14px!important}
+ .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;align-items:start}
  #v-form h1{font-size:32px!important;margin:4px 0 2px!important}#v-form .sous{font-size:17px}
  body.form header img{height:58px!important}body.form header{padding:0}
  #v-form .carte{padding:12px 20px;margin-top:10px!important;border-radius:16px}
@@ -71,15 +69,14 @@ textarea{min-height:130px;resize:vertical}
  #v-form label{margin:8px 0 4px;font-size:17px}
  #v-form input,#v-form textarea{padding:9px 14px;font-size:18px;border-radius:12px}
  #v-form textarea{min-height:64px}
- #v-form .bloc[data-b=sav] textarea,#v-form .bloc[data-b=autre] textarea{min-height:220px}
+ #v-form .bloc[data-b=sav] textarea,#v-form .bloc[data-b=autre] textarea{min-height:200px}
  #v-form .pills{gap:8px}#v-form .pill{min-height:48px!important;font-size:17px!important;padding:0 14px}
  #bDeja label{margin-top:0}
  .retrouve{margin-top:8px;padding:8px 12px;font-size:16px}
- .piedF{display:flex;align-items:center;gap:24px;margin-top:auto;padding-top:12px}
+ .piedF{display:flex;align-items:center;gap:24px;padding-top:14px}
  .piedF .cons{margin:0;flex:1;font-size:17px}
  .piedF .bas{margin:0;flex:none;flex-direction:row-reverse}
  .piedF .bas .msg{flex:none;max-width:330px;text-align:right}
- #v-merci.on{justify-content:center;padding:0}
 }
 /* grande tablette en paysage (14 pouces) : plus grand, accueil plein écran, formulaire sur 2 colonnes */
 @media (min-width:1100px) and (orientation:landscape){
@@ -197,7 +194,16 @@ var T={
   autre:{t:'Autre demande',s:'Vos coordonnées et votre demande : nous nous en occupons.',deja:true,merci:'Nous traitons votre demande et revenons vers vous rapidement.'}
 };
 var TYPE=null,CH={},minuteur=null,envoi=false;
-function vue(id){document.body.classList.toggle('form',id==='v-form');$$('.vue').forEach(function(v){v.classList.toggle('on',v.id===id)});$('#retour').hidden=id==='v-accueil';window.scrollTo(0,0)}
+function vue(id){document.body.classList.toggle('form',id==='v-form');$$('.vue').forEach(function(v){v.classList.toggle('on',v.id===id)});$('#retour').hidden=id==='v-accueil';window.scrollTo(0,0);ajuste()}
+// la page entière est réduite juste ce qu'il faut pour tenir sur l'écran (pas de défilement)
+var hEcran=0;
+function ajuste(force){var paysage=innerWidth>innerHeight&&innerWidth>=800,b=document.body;
+  if(!paysage){b.style.zoom='';return}
+  if(force||!hEcran)hEcran=innerHeight;
+  b.style.zoom=1;var h=document.documentElement.scrollHeight;b.style.zoom=h>hEcran?Math.max(.55,(hEcran-4)/h).toFixed(3):1}
+window.addEventListener('orientationchange',function(){setTimeout(function(){ajuste(true)},300)});
+window.addEventListener('resize',function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste(true)});
+window.addEventListener('load',function(){ajuste(true)});
 function vider(){$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
   CH={};$('#retrouve').style.display='none';$('#msg').textContent='';$('#msg').className='msg'}
 function accueil(){TYPE=null;vider();vue('v-accueil')}
@@ -229,7 +235,7 @@ $('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,''
   .catch(function(e){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous. (détail : '+(e&&e.message||e)+')';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
 
 function v(id){return ($('#'+id).value||'').trim()}
-function verif(){var m=[];if(!v('nom'))m.push('votre nom');if(v('tel').replace(/\D/g,'').length<10)m.push('votre téléphone');if(!/^\d{5}$/.test(v('cp')))m.push('votre code postal');if(!v('ville'))m.push('votre commune');
+function verif(){setTimeout(function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste()},0);var m=[];if(!v('nom'))m.push('votre nom');if(v('tel').replace(/\D/g,'').length<10)m.push('votre téléphone');if(!/^\d{5}$/.test(v('cp')))m.push('votre code postal');if(!v('ville'))m.push('votre commune');
   if(v('mail')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('mail')))m.push('un e-mail valide');
   if(TYPE==='devis'){if(!(CH.chauffage||[]).length)m.push('votre chauffage actuel');if(!(CH.projet||[]).length)m.push('votre projet');if(!(CH.surface||[]).length)m.push('la surface')}
   if(TYPE==='entretien'&&!(CH.presta||[]).length)m.push('entretien ou ramonage');
