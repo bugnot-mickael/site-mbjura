@@ -156,6 +156,8 @@ textarea{min-height:130px;resize:vertical}
 <div class="pills" data-g="presta" data-un="1"><button class="pill">Entretien + ramonage</button><button class="pill">Entretien</button><button class="pill">Ramonage</button></div>
 <label for="appE">Votre appareil (marque, modèle – facultatif)</label><input id="appE" placeholder="Ex. : poêle à granulés Edilkamin Nara">
 <label for="mEnt">Une précision ? (facultatif)</label><textarea id="mEnt" placeholder="Ex. : plutôt le matin, accès par le portail…"></textarea>
+<div id="datesZone" hidden><h2 style="margin-top:14px">Choisir une date ? <span style="font-weight:500;font-size:.8em;color:var(--mut)">(facultatif)</span></h2>
+<div class="pills" id="dates"></div><div id="datesAide" style="font-size:15px;color:var(--mut);margin-top:6px"></div></div>
 </div>
 
 <!-- 3 : SAV -->
@@ -207,7 +209,7 @@ function ajuste(force){var paysage=innerWidth>innerHeight&&innerWidth>=800,b=doc
 window.addEventListener('orientationchange',function(){setTimeout(function(){ajuste(true)},300)});
 window.addEventListener('resize',function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste(true)});
 window.addEventListener('load',function(){ajuste(true)});
-function vider(){$('#villeSel').hidden=true;$('#ville').hidden=false;dernierCp='';$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
+function vider(){DATE=null;cleDates='';$('#datesZone').hidden=true;$('#villeSel').hidden=true;$('#ville').hidden=false;dernierCp='';$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
   CH={};$('#retrouve').style.display='none';$('#msg').textContent='';$('#msg').className='msg'}
 function accueil(){TYPE=null;vider();vue('v-accueil')}
 // retour automatique à l'accueil après 2 min sans toucher l'écran (la tablette est partagée)
@@ -237,6 +239,25 @@ $('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,''
     else{$('#tel').value=$('#qTel').value;r.textContent='Numéro inconnu : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'}verif()})
   .catch(function(e){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous. (détail : '+(e&&e.message||e)+')';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
 
+// entretien : 3 dates ouvertes par Andrea, dans le secteur du client (même calcul que la page RDV du site)
+var RDV_API='https://script.google.com/macros/s/AKfycbwPs_dcH0EnvFzK19_6ODV-rAYs91uT3hYUeqJFK9hGCHHwsfN4IJPodgLld8fwP8uPCg/exec';
+var DATE=null,DATE_TXT='',cleDates='',tDates=null;
+function typeRdv(){var x=(CH.presta||[])[0]||'';return x==='Entretien'?'Entretien seul':x}
+function aideDates(){$('#datesAide').textContent=DATE?'Date demandée : Andrea vous la confirme par mail sous 48 h. Adresse et e-mail nécessaires.':'Sans date choisie, nous vous rappelons pour fixer le rendez-vous.'}
+function chargerDates(){if(TYPE!=='entretien')return;var t=typeRdv(),cp=v('cp'),vi=v('ville'),n=v('nom'),tel=v('tel').replace(/\D/g,''),z=$('#datesZone');
+  if(!t||!/^\d{5}$/.test(cp)||!vi||!n||tel.length<10){if(!z.hidden){z.hidden=true;DATE=null;cleDates='';ajuste()}return}
+  var k=[t,cp,vi,n,tel].join('|');if(k===cleDates)return;cleDates=k;DATE=null;
+  $('#dates').innerHTML='';$('#datesAide').textContent='Recherche des prochaines dates dans votre secteur…';z.hidden=false;ajuste();
+  fetch(RDV_API,{method:'POST',body:JSON.stringify({action:'public',nom:'verifierEtDispos',args:[t,n,cp,vi,tel]})}).then(function(r){return r.json()}).then(function(r){
+    if(k!==cleDates)return;var res=r&&r.res,o=(res&&!res.erreur&&res.options)||[];
+    if(!o.length){z.hidden=true;ajuste();return}
+    var tri=o.map(function(x,i){x.i=i;return x});tri=tri.filter(function(x){return x.proche}).concat(tri.filter(function(x){return !x.proche})).slice(0,3).sort(function(a,b){return a.i-b.i});
+    var maj=function(s){return s.charAt(0).toUpperCase()+s.slice(1)};
+    $('#dates').innerHTML=tri.map(function(x){return '<button class="pill" data-id="'+String(x.id).replace(/"/g,'')+'">'+maj(x.jour)+' – '+x.heure+'</button>'}).join('')+'<button class="pill on" data-id="">Non, rappelez-moi</button>';
+    $$('#dates .pill').forEach(function(b){b.addEventListener('click',function(){$$('#dates .pill').forEach(function(x){x.classList.toggle('on',x===b)});DATE=b.dataset.id||null;DATE_TXT=DATE?b.textContent:'';aideDates();verif()})});
+    aideDates();ajuste();
+  }).catch(function(){if(k===cleDates){z.hidden=true;ajuste()}})}
+
 // code postal -> liste des communes (service public geo.api.gouv.fr)
 var dernierCp='';
 function communes(){var cp=v('cp');if(!/^\d{5}$/.test(cp)||cp===dernierCp)return;dernierCp=cp;
@@ -256,6 +277,8 @@ function verif(){setTimeout(function(){var a=document.activeElement;if(!a||!/INP
   if(v('mail')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('mail')))m.push('un e-mail valide');
   if(TYPE==='devis'){if(!(CH.chauffage||[]).length)m.push('votre chauffage actuel');if(!(CH.projet||[]).length)m.push('votre projet');if(!(CH.surface||[]).length)m.push('la surface')}
   if(TYPE==='entretien'&&!(CH.presta||[]).length)m.push('entretien ou ramonage');
+  if(TYPE==='entretien'&&DATE){if(!v('adr'))m.push('votre adresse (pour la date choisie)');if(!v('mail'))m.push('votre e-mail (pour la confirmation)')}
+  clearTimeout(tDates);tDates=setTimeout(chargerDates,700);
   if(TYPE==='sav'&&!v('mSav'))m.push('le problème');if(TYPE==='autre'&&!v('mAut'))m.push('votre demande');
   if(!$('#ok').checked)m.push('la case d\'accord');
   $('#go').disabled=!!m.length||envoi;$('#msg').className='msg';$('#msg').textContent=m.length?'Il manque : '+m.join(', ')+'.':'Tout est prêt !'}
@@ -265,13 +288,18 @@ $('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go')
   var d={action:'magasinDemande',type:TYPE,site:v('site'),nom:v('nom'),tel:v('tel'),mail:v('mail'),adr:v('adr'),cp:v('cp'),ville:v('ville'),
     chauffage:(CH.chauffage||[])[0]||'',projet:CH.projet||[],surface:(CH.surface||[])[0]||'',presta:(CH.presta||[])[0]||'',
     appareil:TYPE==='entretien'?v('appE'):TYPE==='sav'?v('appS'):'',message:TYPE==='devis'?v('mDevis'):TYPE==='entretien'?v('mEnt'):TYPE==='sav'?v('mSav'):v('mAut')};
+  if(TYPE==='entretien'&&DATE){var f={type:typeRdv(),cp:d.cp,ville:d.ville,nom:d.nom,adresse:d.adr,tel:d.tel,mail:d.mail,creneau:DATE,appareil:d.appareil,message:[d.message,'Demande faite au magasin'].filter(String).join(' – '),site:d.site},txt=DATE_TXT;
+    fetch(RDV_API,{method:'POST',body:JSON.stringify({action:'public',nom:'envoyerDemande',args:[f]})}).then(function(x){return x.json()}).then(function(r){envoi=false;var res=r&&r.res;
+      if(!res||!res.ok){cleDates='';DATE=null;verif();throw new Error((res&&res.erreur)||(r&&r.erreur)||'erreur')}
+      $('#merciTxt').textContent='Votre rendez-vous du '+txt+' est demandé. Andrea vous le confirme par mail sous 48 h (jours ouvrés).';vider();vue('v-merci');clearTimeout(minuteur);minuteur=setTimeout(accueil,15000)})
+    .catch(function(e){envoi=false;$('#msg').className='msg err';$('#msg').textContent=e.message;$('#go').disabled=false});return}
   fetch(API,{method:'POST',body:JSON.stringify(d)}).then(function(x){return x.json()}).then(function(r){envoi=false;if(!r||!r.ok)throw new Error(r&&r.message||'erreur');
     $('#merciTxt').textContent=T[TYPE].merci;vider();vue('v-merci');clearTimeout(minuteur);minuteur=setTimeout(accueil,12000)})
   .catch(function(e){envoi=false;$('#msg').className='msg err';$('#msg').textContent='L\'envoi n\'a pas marché ('+e.message+'). Réessayez, ou demandez à un conseiller.';$('#go').disabled=false})});
 })();
 
 /* Mise à jour automatique : la tablette recharge la page dès qu'une nouvelle version est en ligne */
-var VERSION_PAGE='2026-12-20e';
+var VERSION_PAGE='2026-12-20f';
 function verifMaj(){try{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  fetch(location.pathname+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
   var m=t.match(/VERSION_PAGE='([^']+)'/);if(m&&m[1]!==VERSION_PAGE&&document.querySelector('#v-accueil')&&getComputedStyle(document.querySelector('#v-accueil')).display!=='none')location.replace(location.pathname+'?v='+m[1]);
