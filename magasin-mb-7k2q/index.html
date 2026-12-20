@@ -201,7 +201,8 @@ var hEcran=0;
 function ajuste(force){var paysage=innerWidth>innerHeight&&innerWidth>=800,b=document.body;
   if(!paysage){b.style.zoom='';return}
   if(force||!hEcran)hEcran=innerHeight;
-  b.style.zoom=1;var h=document.documentElement.scrollHeight;b.style.zoom=h>hEcran?Math.max(.55,(hEcran-4)/h).toFixed(3):1}
+  var z=1;for(var i=0;i<3;i++){b.style.zoom=z;var h=document.body.scrollHeight+20;z=Math.max(.55,Math.min((hEcran-6)/h,1.4,innerWidth/1060))}
+  b.style.zoom=z.toFixed(3)}
 window.addEventListener('orientationchange',function(){setTimeout(function(){ajuste(true)},300)});
 window.addEventListener('resize',function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste(true)});
 window.addEventListener('load',function(){ajuste(true)});
@@ -230,7 +231,7 @@ $('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,''
   var r=$('#retrouve');r.style.display='block';r.textContent='Recherche…';
   fetch(API,{method:'POST',body:JSON.stringify({action:'magasinClient',tel:d})}).then(function(x){return x.text()}).then(function(t){var c;try{c=JSON.parse(t)}catch(e){throw new Error('réponse : '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160))}
     if(c&&c.ok===false)throw new Error(c.message||'erreur');
-    if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=c.tel||$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';
+    if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';
       r.textContent='✔ Bonjour '+c.nom+', vos coordonnées sont remplies. Vérifiez-les ci-dessous.';r.style.color='';r.style.background=''}
     else{$('#tel').value=$('#qTel').value;r.textContent='Numéro inconnu : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'}verif()})
   .catch(function(e){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous. (détail : '+(e&&e.message||e)+')';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
@@ -255,7 +256,7 @@ $('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go')
 })();
 
 /* Mise à jour automatique : la tablette recharge la page dès qu'une nouvelle version est en ligne */
-var VERSION_PAGE='2026-12-20c';
+var VERSION_PAGE='2026-12-20d';
 function verifMaj(){try{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  fetch(location.pathname+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
   var m=t.match(/VERSION_PAGE='([^']+)'/);if(m&&m[1]!==VERSION_PAGE&&document.querySelector('#v-accueil')&&getComputedStyle(document.querySelector('#v-accueil')).display!=='none')location.replace(location.pathname+'?v='+m[1]);
