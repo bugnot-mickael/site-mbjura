@@ -37,8 +37,8 @@ h1{font-size:38px;line-height:1.15;margin:18px 0 6px;font-weight:700}
 .carte h2{margin:0 0 14px;font-size:24px}
 label{display:block;font-weight:600;margin:14px 0 6px}
 label i{font-style:normal;color:var(--red)}
-input,textarea{width:100%;font:19px Barlow,sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
-input:focus,textarea:focus{outline:none;border-color:var(--red)}
+input,textarea,select{width:100%;font:19px Barlow,sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--red)}
 textarea{min-height:130px;resize:vertical}
 .l2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.l3{display:grid;grid-template-columns:180px 1fr;gap:0 18px}
 @media(max-width:720px){.l2,.l3{grid-template-columns:1fr}}
@@ -68,6 +68,7 @@ textarea{min-height:130px;resize:vertical}
  #v-form .carte h2{font-size:20px;margin:0 0 8px}
  #v-form .carte h2[style]{margin-top:8px!important}
  #v-form label{margin:8px 0 4px;font-size:17px}
+ #v-form select{padding:9px 14px;font-size:18px;border-radius:12px}
  #v-form input,#v-form textarea{padding:9px 14px;font-size:18px;border-radius:12px}
  #v-form textarea{min-height:64px}
  #v-form .bloc[data-b=sav] textarea,#v-form .bloc[data-b=autre] textarea{min-height:200px}
@@ -133,7 +134,7 @@ textarea{min-height:130px;resize:vertical}
 <div><label for="mail">E-mail</label><input id="mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off"></div></div>
 <label for="adr">Adresse</label><input id="adr" autocomplete="off">
 <div class="l3"><div><label for="cp">Code postal <i>*</i></label><input id="cp" inputmode="numeric" maxlength="5" autocomplete="off"></div>
-<div><label for="ville">Commune <i>*</i></label><input id="ville" autocomplete="off" autocapitalize="words"></div></div>
+<div><label for="ville">Commune <i>*</i></label><select id="villeSel" hidden></select><input id="ville" autocomplete="off" autocapitalize="words"></div></div>
 <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
 </div>
 <div class="carte bloc" data-b="devis"><label for="mDevis" style="margin-top:0">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" rows="3" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea></div>
@@ -206,7 +207,7 @@ function ajuste(force){var paysage=innerWidth>innerHeight&&innerWidth>=800,b=doc
 window.addEventListener('orientationchange',function(){setTimeout(function(){ajuste(true)},300)});
 window.addEventListener('resize',function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste(true)});
 window.addEventListener('load',function(){ajuste(true)});
-function vider(){$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
+function vider(){$('#villeSel').hidden=true;$('#ville').hidden=false;dernierCp='';$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
   CH={};$('#retrouve').style.display='none';$('#msg').textContent='';$('#msg').className='msg'}
 function accueil(){TYPE=null;vider();vue('v-accueil')}
 // retour automatique à l'accueil après 2 min sans toucher l'écran (la tablette est partagée)
@@ -231,10 +232,24 @@ $('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,''
   var r=$('#retrouve');r.style.display='block';r.textContent='Recherche…';
   fetch(API,{method:'POST',body:JSON.stringify({action:'magasinClient',tel:d})}).then(function(x){return x.text()}).then(function(t){var c;try{c=JSON.parse(t)}catch(e){throw new Error('réponse : '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160))}
     if(c&&c.ok===false)throw new Error(c.message||'erreur');
-    if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';
+    if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';dernierCp='';communes();
       r.textContent='✔ Bonjour '+c.nom+', vos coordonnées sont remplies. Vérifiez-les ci-dessous.';r.style.color='';r.style.background=''}
     else{$('#tel').value=$('#qTel').value;r.textContent='Numéro inconnu : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'}verif()})
   .catch(function(e){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous. (détail : '+(e&&e.message||e)+')';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
+
+// code postal -> liste des communes (service public geo.api.gouv.fr)
+var dernierCp='';
+function communes(){var cp=v('cp');if(!/^\d{5}$/.test(cp)||cp===dernierCp)return;dernierCp=cp;
+  fetch('https://geo.api.gouv.fr/communes?codePostal='+cp+'&fields=nom').then(function(r){return r.json()}).then(function(l){
+    if(v('cp')!==cp)return;var sel=$('#villeSel'),inp=$('#ville'),noms=(l||[]).map(function(c){return c.nom}).sort(function(a,b){return a.localeCompare(b,'fr')});
+    if(!noms.length){sel.hidden=true;inp.hidden=false;return}
+    var actuel=inp.value.trim(),trouve=noms.filter(function(n){return n.toLowerCase().replace(/[-']/g,' ')===actuel.toLowerCase().replace(/[-']/g,' ')})[0];
+    if(noms.length===1){inp.value=noms[0];sel.hidden=true;inp.hidden=false;verif();return}
+    sel.innerHTML='<option value="">— Choisissez votre commune —</option>'+noms.map(function(n){return '<option>'+n.replace(/</g,'')+'</option>'}).join('')+'<option value="*">Autre commune…</option>';
+    sel.value=trouve||'';inp.value=trouve||'';sel.hidden=false;inp.hidden=true;verif();
+  }).catch(function(){})}
+$('#cp').addEventListener('input',communes);
+$('#villeSel').addEventListener('change',function(){if(this.value==='*'){this.hidden=true;$('#ville').hidden=false;$('#ville').value='';$('#ville').focus()}else $('#ville').value=this.value;verif()});
 
 function v(id){return ($('#'+id).value||'').trim()}
 function verif(){setTimeout(function(){var a=document.activeElement;if(!a||!/INPUT|TEXTAREA/.test(a.tagName))ajuste()},0);var m=[];if(!v('nom'))m.push('votre nom');if(v('tel').replace(/\D/g,'').length<10)m.push('votre téléphone');if(!/^\d{5}$/.test(v('cp')))m.push('votre code postal');if(!v('ville'))m.push('votre commune');
@@ -256,7 +271,7 @@ $('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go')
 })();
 
 /* Mise à jour automatique : la tablette recharge la page dès qu'une nouvelle version est en ligne */
-var VERSION_PAGE='2026-12-20d';
+var VERSION_PAGE='2026-12-20e';
 function verifMaj(){try{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  fetch(location.pathname+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
   var m=t.match(/VERSION_PAGE='([^']+)'/);if(m&&m[1]!==VERSION_PAGE&&document.querySelector('#v-accueil')&&getComputedStyle(document.querySelector('#v-accueil')).display!=='none')location.replace(location.pathname+'?v='+m[1]);
