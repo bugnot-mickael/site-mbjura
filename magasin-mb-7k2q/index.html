@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#b3121b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MB Énergie – Prenez votre rendez-vous</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#b3121b;--redd:#8e0e15;--redl:#fbe9e9;--ink:#1b1a19;--mut:#6b655f;--bg:#f6f3ef;--card:#fff;--line:#e4ded7;--ok:#1f7a3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 26px 40px}
+header{display:flex;align-items:center;gap:20px;padding:10px 0 6px}
+header img{height:76px}
+header .bt{margin-left:auto}
+h1{font-size:38px;line-height:1.15;margin:18px 0 6px;font-weight:700}
+.sous{color:var(--mut);font-size:19px}
+.grille{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:28px}
+@media(max-width:720px){.grille{grid-template-columns:1fr}h1{font-size:30px}header img{height:56px}}
+.choix{display:flex;gap:18px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px 24px;cursor:pointer;min-height:150px;box-shadow:0 2px 10px #0000000d;transition:transform .08s,border-color .15s;font:inherit;color:inherit}
+.choix:active{transform:scale(.98);border-color:var(--red)}
+.choix .ic{flex:none;width:74px;height:74px;border-radius:18px;background:var(--redl);display:grid;place-items:center;font-size:38px}
+.choix b{display:block;font-size:26px;margin-bottom:4px}
+.choix span{color:var(--mut);font-size:17px}
+.choix .n{flex:none;margin-left:auto;font-size:34px;color:var(--red);font-weight:700}
+.btn{font:600 19px Barlow,sans-serif;border:0;border-radius:14px;padding:0 26px;min-height:58px;cursor:pointer;background:var(--red);color:#fff}
+.btn:disabled{opacity:.4}
+.btn.gris{background:#e9e4de;color:var(--ink)}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:20px}
+.carte h2{margin:0 0 14px;font-size:24px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+label i{font-style:normal;color:var(--red)}
+input,textarea{width:100%;font:19px Barlow,sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--red)}
+textarea{min-height:130px;resize:vertical}
+.l2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.l3{display:grid;grid-template-columns:180px 1fr;gap:0 18px}
+@media(max-width:720px){.l2,.l3{grid-template-columns:1fr}}
+.pills{display:flex;flex-wrap:wrap;gap:12px}
+.pill{font:600 19px Barlow,sans-serif;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:0 22px;min-height:56px;cursor:pointer}
+.pill.on{background:var(--red);border-color:var(--red);color:#fff}
+.retrouve{display:none;margin-top:12px;padding:12px 16px;border-radius:12px;background:#e8f5ec;color:var(--ok);font-weight:600}
+.cons{display:flex;gap:14px;align-items:flex-start;margin-top:22px;font-weight:500;cursor:pointer}
+.cons input{width:30px;height:30px;flex:none;accent-color:var(--red);margin:0}
+.bas{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:24px}
+.bas .msg{flex:1;color:var(--mut);font-size:17px}
+.err{color:var(--red)!important;font-weight:600}
+.merci{text-align:center;padding:70px 20px}
+.merci .ok{font-size:90px}
+.merci h1{font-size:40px}
+.vue{display:none}.vue.on{display:block}
+.pied{text-align:center;color:var(--mut);font-size:15px;margin-top:34px}
+.hp{position:absolute;left:-5000px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo.png" alt="MB Énergie – La maîtrise du feu"><button class="btn gris bt" id="retour" hidden>← Accueil</button></header>
+
+<!-- Accueil -->
+<section class="vue on" id="v-accueil">
+<h1>Prenez votre rendez-vous</h1>
+<div class="sous">Touchez la case qui correspond à votre demande. Cela prend moins de 2 minutes.</div>
+<div class="grille">
+<button class="choix" data-t="devis"><span class="ic">📐</span><div><b>Étude & devis</b><span>Un projet de poêle, de chaudière ou de conduit</span></div><span class="n">1</span></button>
+<button class="choix" data-t="entretien"><span class="ic">🔥</span><div><b>Entretien / ramonage</b><span>Votre entretien annuel ou votre ramonage</span></div><span class="n">2</span></button>
+<button class="choix" data-t="sav"><span class="ic">🔧</span><div><b>Service après-vente</b><span>Une panne, un souci avec votre appareil</span></div><span class="n">3</span></button>
+<button class="choix" data-t="autre"><span class="ic">📄</span><div><b>Autre demande</b><span>Commande de pièces, demande de facture…</span></div><span class="n">4</span></button>
+</div>
+<div class="pied">MB Énergie · Artisan RGE · Magasins de Bletterans et Tavaux · 03 84 44 08 38</div>
+</section>
+
+<!-- Formulaire (commun aux 4 demandes) -->
+<section class="vue" id="v-form">
+<h1 id="fTitre">Étude & devis</h1>
+<div class="sous" id="fSous"></div>
+
+<div class="carte" id="bDeja">
+<h2>Déjà client ?</h2>
+<label for="qTel">Tapez votre numéro de téléphone : on retrouve vos coordonnées.</label>
+<input id="qTel" type="tel" inputmode="tel" autocomplete="off" placeholder="06 12 34 56 78">
+<div class="retrouve" id="retrouve"></div>
+</div>
+
+<div class="carte">
+<h2>Vos coordonnées</h2>
+<label for="nom">Nom et prénom <i>*</i></label><input id="nom" autocomplete="off" autocapitalize="words">
+<div class="l2"><div><label for="tel">Téléphone <i>*</i></label><input id="tel" type="tel" inputmode="tel" autocomplete="off"></div>
+<div><label for="mail">E-mail</label><input id="mail" type="email" inputmode="email" autocomplete="off" autocapitalize="off"></div></div>
+<label for="adr">Adresse</label><input id="adr" autocomplete="off">
+<div class="l3"><div><label for="cp">Code postal <i>*</i></label><input id="cp" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+<div><label for="ville">Commune <i>*</i></label><input id="ville" autocomplete="off" autocapitalize="words"></div></div>
+<input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+</div>
+
+<!-- 1 : devis -->
+<div class="carte bloc" data-b="devis">
+<h2>Votre chauffage actuel</h2>
+<div class="pills" data-g="chauffage" data-un="1"><button class="pill">Fioul</button><button class="pill">Électrique</button><button class="pill">Gaz</button><button class="pill">Bois</button><button class="pill">Granulés</button><button class="pill">Autre</button></div>
+<h2 style="margin-top:26px">Votre projet <span class="sous" style="font-size:17px;font-weight:500">(plusieurs choix possibles)</span></h2>
+<div class="pills" data-g="projet"><button class="pill">Poêle à bois</button><button class="pill">Poêle à granulés</button><button class="pill">Chaudière à granulés</button><button class="pill">Chaudière à bois</button><button class="pill">Conduit / gainage</button><button class="pill">Autre</button></div>
+<h2 style="margin-top:26px">Surface de votre maison</h2>
+<div class="pills" data-g="surface" data-un="1"><button class="pill">50 à 80 m²</button><button class="pill">80 à 100 m²</button><button class="pill">100 à 120 m²</button><button class="pill">120 à 140 m²</button><button class="pill">Plus de 140 m²</button></div>
+<label for="mDevis">Un mot sur votre projet (facultatif)</label><textarea id="mDevis" placeholder="Ex. : remplacer ma vieille chaudière fioul, maison sur 2 niveaux…"></textarea>
+</div>
+
+<!-- 2 : entretien -->
+<div class="carte bloc" data-b="entretien">
+<h2>Vous souhaitez</h2>
+<div class="pills" data-g="presta" data-un="1"><button class="pill">Entretien + ramonage</button><button class="pill">Entretien</button><button class="pill">Ramonage</button></div>
+<label for="appE">Votre appareil (marque, modèle – facultatif)</label><input id="appE" placeholder="Ex. : poêle à granulés Edilkamin Nara">
+<label for="mEnt">Une précision ? (facultatif)</label><textarea id="mEnt" placeholder="Ex. : plutôt le matin, accès par le portail…"></textarea>
+</div>
+
+<!-- 3 : SAV -->
+<div class="carte bloc" data-b="sav">
+<h2>Votre appareil et le problème</h2>
+<label for="appS">Votre appareil (marque, modèle – facultatif)</label><input id="appS" placeholder="Ex. : poêle à granulés Edilkamin Blade">
+<label for="mSav">Décrivez le problème <i>*</i></label><textarea id="mSav" placeholder="Ex. : le poêle s'arrête après 10 minutes, message « allumage raté »…"></textarea>
+</div>
+
+<!-- 4 : autre -->
+<div class="carte bloc" data-b="autre">
+<h2>Votre demande</h2>
+<label for="mAut">Que pouvons-nous faire pour vous ? <i>*</i></label><textarea id="mAut" placeholder="Ex. : commander un joint de porte pour mon poêle, recevoir ma facture d'octobre…"></textarea>
+</div>
+
+<label class="cons"><input type="checkbox" id="ok"> J'accepte que MB Énergie utilise ces informations pour me recontacter au sujet de ma demande.</label>
+<div class="bas"><button class="btn" id="go" disabled>Envoyer ma demande</button><span class="msg" id="msg"></span></div>
+</section>
+
+<!-- Merci -->
+<section class="vue merci" id="v-merci">
+<div class="ok">✅</div>
+<h1>Merci, votre demande est bien envoyée !</h1>
+<div class="sous" id="merciTxt">Nous vous recontactons très rapidement.</div>
+<div style="margin-top:34px"><button class="btn" id="fin">Terminer</button></div>
+</section>
+</div>
+
+<script>
+(function(){
+var API='https://script.google.com/macros/s/AKfycbx6qrpLsx9s5K5sFNrYdoEqdyqgA35FQSixJ06QUL2rkab8zENZYAUNvEUVZ3STYPTK/exec'; // Porte MB Énergie (fichier Magasin.gs)
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var T={
+  devis:{t:'Étude & devis',s:'Laissez vos coordonnées et votre projet : Mickael vous rappelle pour fixer le rendez-vous.',deja:false,merci:'Mickael vous rappelle très rapidement pour fixer le rendez-vous d\'étude.'},
+  entretien:{t:'Entretien / ramonage',s:'Vos coordonnées et ce que vous souhaitez : nous vous rappelons pour fixer la date.',deja:true,merci:'Nous vous rappelons très rapidement pour fixer la date de l\'entretien.'},
+  sav:{t:'Service après-vente',s:'Vos coordonnées et le problème rencontré : notre technicien vous rappelle.',deja:true,merci:'Notre service technique vous rappelle très rapidement.'},
+  autre:{t:'Autre demande',s:'Vos coordonnées et votre demande : nous nous en occupons.',deja:true,merci:'Nous traitons votre demande et revenons vers vous rapidement.'}
+};
+var TYPE=null,CH={},minuteur=null,envoi=false;
+function vue(id){$$('.vue').forEach(function(v){v.classList.toggle('on',v.id===id)});$('#retour').hidden=id==='v-accueil';window.scrollTo(0,0)}
+function vider(){$$('input,textarea').forEach(function(e){if(e.type==='checkbox')e.checked=false;else e.value=''});$$('.pill').forEach(function(p){p.classList.remove('on')});
+  CH={};$('#retrouve').style.display='none';$('#msg').textContent='';$('#msg').className='msg'}
+function accueil(){TYPE=null;vider();vue('v-accueil')}
+// retour automatique à l'accueil après 2 min sans toucher l'écran (la tablette est partagée)
+function bouge(){clearTimeout(minuteur);minuteur=setTimeout(function(){if(!$('#v-accueil').classList.contains('on'))accueil()},120000)}
+['pointerdown','keydown','input'].forEach(function(ev){document.addEventListener(ev,bouge,{passive:true})});
+// écran toujours allumé (si la tablette le permet)
+var verrou=null;function eveil(){if('wakeLock' in navigator&&!verrou)navigator.wakeLock.request('screen').then(function(l){verrou=l;l.addEventListener('release',function(){verrou=null})}).catch(function(){})}
+document.addEventListener('pointerdown',eveil);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')eveil()});
+
+$$('.choix').forEach(function(b){b.addEventListener('click',function(){TYPE=b.dataset.t;vider();var x=T[TYPE];$('#fTitre').textContent=x.t;$('#fSous').textContent=x.s;$('#bDeja').style.display=x.deja?'':'none';
+  $$('.bloc').forEach(function(k){k.style.display=k.dataset.b===TYPE?'':'none'});if(TYPE==='entretien')choisir($('[data-g=presta] .pill'));vue('v-form');verif()})});
+$('#retour').addEventListener('click',accueil);$('#fin').addEventListener('click',accueil);
+
+// boutons à choisir (un seul choix ou plusieurs)
+function choisir(p){var g=p.parentNode,un=g.dataset.un,k=g.dataset.g;if(un)$$('[data-g='+k+'] .pill').forEach(function(x){if(x!==p)x.classList.remove('on')});
+  p.classList.toggle('on',un?true:!p.classList.contains('on'));CH[k]=$$('[data-g='+k+'] .pill.on').map(function(x){return x.textContent});verif()}
+$$('.pill').forEach(function(p){p.addEventListener('click',function(){choisir(p)})});
+
+// déjà client : recherche par numéro de téléphone
+var dernier='';
+$('#qTel').addEventListener('input',function(){var d=this.value.replace(/\D/g,'');if(d.length<10||d===dernier)return;dernier=d;
+  var r=$('#retrouve');r.style.display='block';r.textContent='Recherche…';
+  fetch(API,{method:'POST',body:JSON.stringify({action:'magasinClient',tel:d})}).then(function(x){return x.json()}).then(function(c){
+    if(c&&c.nom){$('#nom').value=c.nom;$('#tel').value=c.tel||$('#qTel').value;$('#mail').value=c.mail||'';$('#adr').value=c.adr||'';$('#cp').value=c.cp||'';$('#ville').value=c.ville||'';
+      r.textContent='✔ Bonjour '+c.nom+', vos coordonnées sont remplies. Vérifiez-les ci-dessous.';r.style.color='';r.style.background=''}
+    else{$('#tel').value=$('#qTel').value;r.textContent='Numéro inconnu : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'}verif()})
+  .catch(function(){r.textContent='Recherche impossible pour le moment : remplissez vos coordonnées ci-dessous.';r.style.color='var(--mut)';r.style.background='#f1ede8'})});
+
+function v(id){return ($('#'+id).value||'').trim()}
+function verif(){var m=[];if(!v('nom'))m.push('votre nom');if(v('tel').replace(/\D/g,'').length<10)m.push('votre téléphone');if(!/^\d{5}$/.test(v('cp')))m.push('votre code postal');if(!v('ville'))m.push('votre commune');
+  if(v('mail')&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('mail')))m.push('un e-mail valide');
+  if(TYPE==='devis'){if(!(CH.chauffage||[]).length)m.push('votre chauffage actuel');if(!(CH.projet||[]).length)m.push('votre projet');if(!(CH.surface||[]).length)m.push('la surface')}
+  if(TYPE==='entretien'&&!(CH.presta||[]).length)m.push('entretien ou ramonage');
+  if(TYPE==='sav'&&!v('mSav'))m.push('le problème');if(TYPE==='autre'&&!v('mAut'))m.push('votre demande');
+  if(!$('#ok').checked)m.push('la case d\'accord');
+  $('#go').disabled=!!m.length||envoi;$('#msg').className='msg';$('#msg').textContent=m.length?'Il manque : '+m.join(', ')+'.':'Tout est prêt !'}
+$$('#v-form input,#v-form textarea').forEach(function(e){e.addEventListener('input',verif);e.addEventListener('change',verif)});
+
+$('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go').disabled=true;$('#msg').textContent='Envoi en cours…';
+  var d={action:'magasinDemande',type:TYPE,site:v('site'),nom:v('nom'),tel:v('tel'),mail:v('mail'),adr:v('adr'),cp:v('cp'),ville:v('ville'),
+    chauffage:(CH.chauffage||[])[0]||'',projet:CH.projet||[],surface:(CH.surface||[])[0]||'',presta:(CH.presta||[])[0]||'',
+    appareil:TYPE==='entretien'?v('appE'):TYPE==='sav'?v('appS'):'',message:TYPE==='devis'?v('mDevis'):TYPE==='entretien'?v('mEnt'):TYPE==='sav'?v('mSav'):v('mAut')};
+  fetch(API,{method:'POST',body:JSON.stringify(d)}).then(function(x){return x.json()}).then(function(r){envoi=false;if(!r||!r.ok)throw new Error(r&&r.message||'erreur');
+    $('#merciTxt').textContent=T[TYPE].merci;vider();vue('v-merci');clearTimeout(minuteur);minuteur=setTimeout(accueil,12000)})
+  .catch(function(e){envoi=false;$('#msg').className='msg err';$('#msg').textContent='L\'envoi n\'a pas marché ('+e.message+'). Réessayez, ou demandez à un conseiller.';$('#go').disabled=false})});
+})();
+</script>
+</body>
+</html>
