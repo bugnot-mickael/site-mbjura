@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -254,6 +255,15 @@ $('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go')
     $('#merciTxt').textContent=T[TYPE].merci;vider();vue('v-merci');clearTimeout(minuteur);minuteur=setTimeout(accueil,12000)})
   .catch(function(e){envoi=false;$('#msg').className='msg err';$('#msg').textContent='L\'envoi n\'a pas marché ('+e.message+'). Réessayez, ou demandez à un conseiller.';$('#go').disabled=false})});
 })();
+
+/* Mise à jour automatique : la tablette recharge la page dès qu'une nouvelle version est en ligne */
+var VERSION_PAGE='2026-12-20b';
+function verifMaj(){try{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ fetch(location.pathname+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+  var m=t.match(/VERSION_PAGE='([^']+)'/);if(m&&m[1]!==VERSION_PAGE&&document.querySelector('#v-accueil')&&getComputedStyle(document.querySelector('#v-accueil')).display!=='none')location.replace(location.pathname+'?v='+m[1]);
+ }).catch(function(){})}catch(e){}}
+setInterval(verifMaj,5*60*1000);setTimeout(verifMaj,3000);
+(function(){var d=document.createElement('div');d.textContent='v '+VERSION_PAGE;d.style.cssText='position:fixed;right:6px;bottom:3px;font-size:10px;color:#bbb;z-index:9;pointer-events:none';document.body.appendChild(d)})();
 </script>
 </body>
 </html>
