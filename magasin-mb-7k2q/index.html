@@ -255,7 +255,7 @@ $('#go').addEventListener('click',function(){if(envoi)return;envoi=true;$('#go')
 })();
 
 /* Mise à jour automatique : la tablette recharge la page dès qu'une nouvelle version est en ligne */
-var VERSION_PAGE='2026-12-20b';
+var VERSION_PAGE='2026-12-20c';
 function verifMaj(){try{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  fetch(location.pathname+'?maj='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
   var m=t.match(/VERSION_PAGE='([^']+)'/);if(m&&m[1]!==VERSION_PAGE&&document.querySelector('#v-accueil')&&getComputedStyle(document.querySelector('#v-accueil')).display!=='none')location.replace(location.pathname+'?v='+m[1]);
