@@ -497,6 +497,7 @@ function signerExistant(sig,lieu){const it=SV.item;$('#svMsg').textContent='Sign
  .catch(e=>{$('#svMsg').textContent='Erreur : '+e.message;$('#svGo').disabled=false})}
 // --- onglet « Faire signer »
 let SGL=[],SGN={};
+if(location.hash==='#signer')setTimeout(()=>{if(SES)vueSigner()},400);
 function vueSigner(){document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.m==='S'));$('#formZone').hidden=true;$('#doneBox').hidden=true;$('#certBox').hidden=true;$('.bar').hidden=true;$('#signZone').hidden=false;$('#ttl').textContent='Faire signer';chargerSign();window.scrollTo({top:0})}
 function vueForm(){$('#formZone').hidden=false;$('.bar').hidden=false;$('#signZone').hidden=true}
 $('#sgRef').addEventListener('click',chargerSign);$('#sgQ').addEventListener('input',afficherSign);

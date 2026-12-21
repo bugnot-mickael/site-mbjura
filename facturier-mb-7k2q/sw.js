@@ -1,5 +1,5 @@
 // Facturier MB Énergie – fonctionnement sans réseau
-const V='facturier-v6';
+const V='facturier-v7';
 const FICHIERS=['./','./index.html','./manifest.webmanifest','./icone-192.png','./icone-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
