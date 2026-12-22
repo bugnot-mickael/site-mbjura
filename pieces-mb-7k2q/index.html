@@ -111,7 +111,7 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
 </main>
 <div id="barre"><button class="gros" id="voir" type="button"></button></div>
 <dialog id="zoom"><button class="lien" type="button" data-ferme>Fermer</button><div id="zplan"></div></dialog>
-<dialog id="cle"><h2>Mot de passe</h2><p class="info">Celui de Bonjour Mickael ou de Bonjour Andrea. Une seule fois sur cet appareil.</p>
+<dialog id="cle"><h2>Mot de passe</h2><p class="info">Celui de <b>Bonjour Mickael</b>. Une seule fois sur cet appareil. Celui d'Andrea permet seulement de chercher un client.</p>
   <form id="acces"><div class="main"><input id="mdp" type="password" autocomplete="current-password" aria-label="Mot de passe" required><button>Valider</button></div></form><p class="etat" id="cleEtat" role="status"></p><button class="lien" type="button" data-ferme>Annuler</button></dialog>
 <dialog id="devis">
   <div id="dvForm">
@@ -329,10 +329,12 @@ $('acces').addEventListener('submit',function(e){e.preventDefault();var m=$('mdp
 function porte(ops){return new Promise(function(ok,ko){
   (function essayer(neuf){var k=['pieces_jeton','mickael_jeton','porte_jeton_andrea'].filter(lireS);
     (function suivant(){var a=k.shift();
-      if(!a){if(neuf){ko(new Error('Ce mot de passe n\'ouvre pas les devis.'));return}var f=function(){essayer(true)};f.annule=function(){ko(new Error('Mot de passe non saisi.'))};demanderAcces(f);return}
+      if(!a){if(neuf){ko(new Error('Ce mot de passe n\'ouvre pas les devis. Il faut celui de Bonjour Mickael.'));return}var f=function(){essayer(true)};f.annule=function(){ko(new Error('Mot de passe non saisi.'))};demanderAcces(f);return}
       poster(PORTE,{action:'lot',jeton:lireS(a),ops:ops}).then(function(r){
         if(r.erreur==='session'){if(a==='pieces_jeton')ecrireS(a,null);suivant();return}
         if(r.erreur||!r.res){ko(new Error(r.erreur||'Réponse inattendue.'));return}
+        // accès trop limité (mot de passe d'Andrea) : rien n'a été fait, on passe à l'accès suivant ou on redemande
+        if(r.res.some(function(x){return /non autoris/i.test(x.erreur||'')})){suivant();return}
         ok(r.res)},function(){var e=new Error('Pas de réponse du réseau.');e.reseau=1;ko(e)})})()})()})}
 /* ===== Devis ===== */
 var DOSSIER_DEVIS='1BA7GHIxdcZ9BqB2JNjZ2gEVv0KDbOoxa'; // Drive : Devis MB Énergie / Devis pièces Hark (relu tout seul par le tableau des ventes)
