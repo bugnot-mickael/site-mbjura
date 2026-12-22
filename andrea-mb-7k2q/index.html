@@ -319,8 +319,10 @@ function chargerE(){
   document.getElementById('entretiens').style.display='none';
   var att=2,fin=function(){if(--att==0)afficherE();};
   if(D) att--; else gs().withSuccessHandler(function(d){D=d;fin();}).withFailureHandler(function(){fin();}).andreaJournee();
-  gs().withSuccessHandler(function(d){E2=d;fin();})
-    .withFailureHandler(function(err){ch.innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="chargerE()">Réessayer</button>';}).andreaDonneesEntretiens();
+  var lireE=function(){gs().withSuccessHandler(function(d){E2=d;fin();})
+    .withFailureHandler(function(err){ch.innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="chargerE()">Réessayer</button>';}).andreaDonneesEntretiens();};
+  // d'abord : interventions retirées / fixées sur les tablettes → mises à jour dans l'onglet Interventions
+  gs().withSuccessHandler(lireE).withFailureHandler(lireE).andreaSyncRetraitsTablette();
 }
 function optsTech(sel){return E2.techs.map(function(t){return '<option'+(t==sel?' selected':'')+'>'+e(t)+'</option>';}).join('');}
 function optsHeure(){return '<option value="">— sans heure —</option>'+E2.horaires.map(function(h){return '<option value="'+e(h)+'">Arrivée '+e(h.replace('-',' – '))+'</option>';}).join('')+'<option value="matin">Matin</option><option value="après-midi">Après-midi</option>';}
@@ -505,9 +507,16 @@ function carteAPlanifier(){
   L.forEach(function(a){
     c+='<div class="item"><div class="txt"><b>'+e(a.client)+'</b> – '+e(a.raison)+'<div class="sous">'+e(a.ville)+(a.tel?' · <a href="tel:'+e(a.tel)+'">'+e(a.tel)+'</a>':'')+'</div>'+
       '<div class="mini"><input type="date" id="iD'+a.l+'"><select id="iH'+a.l+'">'+optsHeure()+'</select><select id="iT'+a.l+'">'+optsTech(a.tech||techDefaut())+'</select>'+
-      '<button class="btn vert petit" onclick="planifier('+a.l+',false,this)">Planifier</button></div></div></div>';
+      '<button class="btn vert petit" onclick="planifier('+a.l+',false,this)">Planifier</button>'+
+      '<button class="btn petit" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5" onclick="retirerInterv('+a.l+',this)">✕ Retirer</button></div></div></div>';
   });
   return carte('🔧 Interventions à planifier',L.length,c);
+}
+function retirerInterv(l,b){
+  var a=(E2.interventions||[]).find(function(x){return x.l===l;});
+  if(!confirm('Retirer '+(a?a.client:'cette intervention')+' de la liste « Interventions à planifier » ?\n\n(La ligne reste dans l\'onglet Interventions avec le statut « Annulé ».)'))return;
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){libere(b);if(r.erreur){msg(r.erreur);return;}msg(r.texte);charger();}).withFailureHandler(echec(b)).andreaRetirerIntervention(l);
 }
 function planifier(l,forcer,b){
   var d=val('iD'+l),h=val('iH'+l),t=val('iT'+l);if(!d){msg('Choisissez une date');return;}
