@@ -18,7 +18,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #1a56c4;outline-offset:2px}
 header{background:var(--rouge);color:#fff;padding:14px 18px 18px}
-.titre{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}#ouvrirReprise{border:0;border-radius:8px;background:#fff;color:var(--rouge);font-weight:700;min-height:44px;padding:0 16px;cursor:pointer}
+.hbtn{display:flex;flex-direction:column;gap:6px}#tEx .rl>div{min-width:0}.nb{white-space:nowrap}#ouvrirTarif{border:1px solid #fff;border-radius:8px;background:transparent;color:#fff;min-height:44px;padding:0 16px;cursor:pointer}
+.titre{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 10px}#ouvrirReprise{border:0;border-radius:8px;background:#fff;color:var(--rouge);font-weight:700;min-height:44px;padding:0 16px;cursor:pointer}
 header h1{margin:0;font-size:24px;line-height:1.1}
 .cherche{display:flex;gap:8px;max-width:760px}
 .cherche input{flex:1;height:50px;border:0;border-radius:10px;padding:0 14px;font-size:18px;background:#fff;color:#222}
@@ -99,12 +100,13 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
 </head>
 <body>
 <header>
-  <div class="titre"><h1>Pièces Hark</h1><button type="button" id="ouvrirReprise">Reprendre un devis</button></div>
+  <div class="titre"><h1>Pièces Hark</h1><div class="hbtn"><button type="button" id="ouvrirReprise">Reprendre un devis</button><button type="button" id="ouvrirTarif">Actualiser les tarifs</button></div></div>
   <form class="cherche" id="form" role="search">
     <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Poêle ou pièce à chercher" placeholder="Ex. : vitre 44-5-5">
     <button type="button" id="vide">Effacer</button>
   </form>
   <p class="aide">Tape un modèle (57, 105 GTE), une pièce avec le modèle (pierre gauche 44-5-5) ou une référence.</p>
+  <p class="aide" id="tarifInfo" hidden></p>
 </header>
 <main>
   <section id="res" aria-live="polite"></section>
@@ -132,6 +134,11 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
   </div>
   <div id="dvOk" hidden></div>
 </dialog>
+<dialog id="tarif"><h2>Actualiser les tarifs</h2><p class="info" id="tNow"></p>
+  <form id="tForm"><div class="choix" role="radiogroup" aria-label="Sens"><label><input type="radio" name="tSens" value="1" checked><span>Augmenter (+)</span></label><label><input type="radio" name="tSens" value="-1"><span>Baisser (−)</span></label></div>
+  <label for="tPct">Pourcentage</label><div class="port"><input type="text" id="tPct" inputmode="decimal" autocomplete="off" placeholder="Ex. : 10"> %</div>
+  <p class="info">Le changement compte pour toutes les pièces de tous les poêles.</p><div id="tEx"></div><p class="etat" id="tEtat" role="status"></p><div class="actions"><button class="gros" id="tGo" disabled>Valider</button></div></form>
+  <button class="lien" type="button" id="tZero" hidden>Revenir aux prix de départ</button><br><button class="lien" type="button" data-ferme>Fermer</button></dialog>
 <dialog id="reprise"><h2>Devis enregistrés</h2><input id="rq" type="search" placeholder="Nom du client ou n° de devis" aria-label="Chercher un devis"><p class="etat" id="rEtat" role="status"></p><div id="rListe"></div><button class="lien" type="button" data-ferme>Fermer</button></dialog>
 <dialog id="mail">
   <div id="vueMail">
@@ -171,6 +178,18 @@ function eur(n){return n==null?'Prix à demander':n.toLocaleString('fr-FR',{mini
 // « 44-5-5 », « 44 5 5 » et « 44.5.5 » deviennent la même chose ; « ECOplus » devient « e »
 function prep(s){return sansAcc(s).replace(/hark/g,' ').replace(/\s*eco\s*(\+|plus|pus)?(?![a-z])/g,'e ').replace(/(\d)\s*[-.,\/ ]\s*(?=\d)/g,'$1.')}
 function cle(s){return prep(s).replace(/[^a-z0-9.]/g,'')}
+// ----- Tarifs : prix de départ (donnees.js) x coefficient choisi avec « Actualiser les tarifs » -----
+var TARIF_BASE='22/12/2026', TARIF=1, TARIF_LE=''; // changer TARIF_BASE quand les prix de donnees.js sont refaits : les anciens pourcentages ne comptent plus
+function cent(v){return Math.round((v+1e-9)*100)/100}
+function pieces(f){DATA.F.forEach(function(x){x.p.forEach(f)});Object.keys(DATA.X).forEach(function(m){DATA.X[m].forEach(f)})}
+var PRIX={};pieces(function(x){x.b=x.p;if(x.r&&x.p!=null)PRIX[x.r]=x.p});
+function mettreTarif(k,le){
+  // la liste en cours suit le nouveau tarif, sauf un prix changé à la main ou un devis déjà fait au client
+  if(typeof P!=='undefined'&&P&&!P.dv)P.c.forEach(function(c){var b=PRIX[c.r];if(b!=null&&c.p===cent(b*TARIF))c.p=cent(b*k)});
+  TARIF=k;TARIF_LE=le||'';pieces(function(x){x.p=x.b==null?null:cent(x.b*k)});
+  try{localStorage.setItem('pieces_tarif',JSON.stringify({k:k,le:TARIF_LE,b:TARIF_BASE}))}catch(e){}
+  $('tarifInfo').hidden=k===1;$('tarifInfo').textContent=k===1?'':'Tarifs actualisés'+(TARIF_LE?' le '+TARIF_LE:'')+' ('+pct((k-1)*100)+' par rapport au '+TARIF_BASE+').'}
+function pct(v){v=Math.round(v*100)/100;return (v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('fr-FR',{maximumFractionDigits:2})+' %'}
 var MODS=Object.keys(DATA.M).map(function(m){return {m:m,k:cle(m),f:1}}), AUTRES=Object.keys(DATA.X).map(function(m){return {m:m,k:cle(m)}});
 var ALIAS={nika:'700',jadou:'702',alero:'703',avenso:'707','708':'alano',antaris:'709',opos:'48n',palos:'113',linox:'17l',comfort:'77c',vivera:'77v'};
 var MOTS={vitre:'vitre',joint:'joint',pierre:'pierre',ceramique:'pierre',refractaire:'pierre',brique:'pierre',gauche:'gauche',droit:'droit',fond:'fond',arriere:'arriere',avant:'avant',devant:'devant',angle:'angle',coin:'angle',deflecteur:'deflecteur',filtre:'filtre',grille:'grille',porte:'porte',foyer:'foyer complet',complet:'foyer complet',kit:'foyer complet',set:'foyer complet',cendrier:'cendrier',cadre:'cadre',haut:'haut',bas:'bas',milieu:'milieu',support:'support',four:'four',barre:'barre',patte:'patte',lame:'lame',ressort:'lame',bac:'bac',canal:'canal',plaque:'plaque',laterale:'laterale'};
@@ -329,16 +348,42 @@ $('acces').addEventListener('submit',function(e){e.preventDefault();var m=$('mdp
     if(!l.some(function(x){return x.ok})){E.className='etat non';E.textContent=l.every(function(x){return x.net})?'Pas de réseau, réessaie.':(l[1].m||l[0].m||'Mot de passe incorrect.');return}
     $('mdp').value='';var t=ATTENTE;ATTENTE=null;$('cle').close();if(t)t()})});
 // Lecture / écriture dans les tableaux et le Drive, par la Porte du compte planning
-function porte(ops){return new Promise(function(ok,ko){
+function porte(ops,muet){return new Promise(function(ok,ko){
   (function essayer(neuf){var k=['pieces_jeton','mickael_jeton','porte_jeton_andrea'].filter(lireS);
     (function suivant(){var a=k.shift();
-      if(!a){if(neuf){ko(new Error('Ce mot de passe n\'ouvre pas les devis. Il faut celui de Bonjour Mickael.'));return}var f=function(){essayer(true)};f.annule=function(){ko(new Error('Mot de passe non saisi.'))};demanderAcces(f);return}
+      if(!a&&muet){ko(new Error('muet'));return}
+      if(!a){if(neuf){ko(new Error('Ce mot de passe ne suffit pas. Il faut celui de Bonjour Mickael.'));return}var f=function(){essayer(true)};f.annule=function(){ko(new Error('Mot de passe non saisi.'))};demanderAcces(f);return}
       poster(PORTE,{action:'lot',jeton:lireS(a),ops:ops}).then(function(r){
         if(r.erreur==='session'){if(a==='pieces_jeton')ecrireS(a,null);suivant();return}
         if(r.erreur||!r.res){ko(new Error(r.erreur||'Réponse inattendue.'));return}
         // accès trop limité (mot de passe d'Andrea) : rien n'a été fait, on passe à l'accès suivant ou on redemande
         if(r.res.some(function(x){return /non autoris/i.test(x.erreur||'')})){suivant();return}
         ok(r.res)},function(){var e=new Error('Pas de réponse du réseau.');e.reseau=1;ko(e)})})()})()})}
+/* ===== Tarifs ===== */
+var ONGLET_TARIF='Tarifs pièces Hark', ENTETES_TARIF=['Changé le','Changement %','Coefficient total','Prix de départ du'], TOCC=false;
+var LIRE_TARIF={op:'lire',f:'rdv',plage:"'"+ONGLET_TARIF+"'!A2:D2000"};
+function dernierTarif(r){if(r.erreur||!r.v)throw new Error(r.erreur||'Tarifs illisibles.');var d={k:1,le:''};
+  r.v.forEach(function(l){if(texte(l[3])===TARIF_BASE&&+l[2]>0)d={k:+l[2],le:texte(l[0])}});return d}
+function majTarif(d){if(d.k===TARIF&&d.le===TARIF_LE)return;mettreTarif(d.k,d.le);panier();afficher()}
+function syncTarif(){porte([LIRE_TARIF],true).then(function(r){if(!$('devis').open&&!TOCC)majTarif(dernierTarif(r[0]))}).catch(function(){})}
+function pctSaisi(){var t=$('tPct').value.replace(/\s|%/g,'').replace(',','.').replace('−','-');if(!/^[+-]?\d+(\.\d+)?$/.test(t))return null;var v=+t;return /^[+-]/.test(t)?v:v*document.querySelector('input[name=tSens]:checked').value}
+function exemples(){var v=pctSaisi(),ok=v&&Math.abs(v)<=50,l=[['Pierre gauche 44-5.5','ETSTO0600021A'],['Vitre 44-5.5','ETSTO0100095'],['Joint de porte 44-5.5','FD6101-2']];
+  $('tNow').textContent=TARIF===1?'Prix actuels : ceux du '+TARIF_BASE+'.':'Prix actuels : '+pct((TARIF-1)*100)+' par rapport au '+TARIF_BASE+(TARIF_LE?', changés le '+TARIF_LE:'')+'.';
+  $('tEx').innerHTML=ok?'<p class="info">Le pourcentage s\'applique aux prix actuels. Exemples :</p>'+l.filter(function(x){return PRIX[x[1]]!=null}).map(function(x){var b=PRIX[x[1]];return '<div class="rl"><div>'+x[0]+'</div><span class="nb">'+eur(cent(b*TARIF))+' → <b>'+eur(cent(b*coef(v)))+'</b></span></div>'}).join(''):'';
+  $('tGo').disabled=!ok||TOCC;$('tGo').textContent=ok?'Valider : '+pct(v)+' sur tous les prix':'Valider';$('tZero').hidden=TARIF===1;
+  $('tEtat').className='etat';$('tEtat').textContent=v&&!ok?'50 % au maximum en une fois.':''}
+function coef(v){return Math.round(TARIF*(1+v/100)*1e6)/1e6}
+$('ouvrirTarif').addEventListener('click',function(){$('tPct').value='';document.querySelector('input[name=tSens][value="1"]').checked=true;$('tZero').textContent='Revenir aux prix de départ';delete $('tZero').dataset.sur;exemples();$('tarif').showModal();$('tPct').focus()});
+$('tPct').addEventListener('input',function(){var t=$('tPct').value.trim(),n=/^[-−]/.test(t)?'-1':/^\+/.test(t)?'1':null;if(n)document.querySelector('input[name=tSens][value="'+n+'"]').checked=true;exemples()});
+Array.prototype.forEach.call(document.querySelectorAll('input[name=tSens]'),function(x){x.addEventListener('change',function(){$('tPct').value=$('tPct').value.replace(/^\s*[+\-−]/,'');exemples()})});
+function enregistrerTarif(v,k){if(TOCC)return;TOCC=true;$('tGo').disabled=$('tZero').disabled=true;var E=$('tEtat'),vu=TARIF;E.className='etat';E.textContent='Enregistrement…';
+  porte([LIRE_TARIF]).then(function(r){var d=dernierTarif(r[0]);
+    if(d.k!==vu){majTarif(d);var e=new Error('Les tarifs avaient déjà été changés sur un autre appareil. Vérifie les nouveaux prix, puis valide.');e.vu=1;throw e}
+    return porte([{op:'ajouter',f:'rdv',onglet:ONGLET_TARIF,entetes:ENTETES_TARIF,ligne:[{$d:new Date().toISOString()},v,k,"'"+TARIF_BASE]}])
+  }).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);TOCC=false;$('tZero').disabled=false;majTarif({k:k,le:jourFr(new Date())});$('tPct').value='';exemples();E.className='etat oui';E.textContent=k===1?'Prix de départ remis.':'C\'est fait : '+pct(v)+' sur tous les prix.'
+  }).catch(function(x){TOCC=false;$('tZero').disabled=false;exemples();E.className='etat non';E.textContent=x.reseau?'Pas de réponse du réseau. Ferme et rouvre l\'appli pour voir si le changement est passé avant de recommencer.':x.vu?x.message:'Pas enregistré : '+x.message})}
+$('tForm').addEventListener('submit',function(e){e.preventDefault();var v=pctSaisi();if(v&&Math.abs(v)<=50)enregistrerTarif(v,coef(v))});
+$('tZero').addEventListener('click',function(){var b=$('tZero');if(!b.dataset.sur){b.dataset.sur=1;b.textContent='Appuie encore pour remettre les prix du '+TARIF_BASE;return}delete b.dataset.sur;b.textContent='Revenir aux prix de départ';enregistrerTarif(Math.round((1/TARIF-1)*10000)/100,1)});
 /* ===== Devis ===== */
 var DOSSIER_DEVIS='1BA7GHIxdcZ9BqB2JNjZ2gEVv0KDbOoxa'; // Drive : Pièces Hark / Devis pièces Hark (hors de « Devis MB Énergie », pour ne pas entrer dans le tableau des ventes)
 var ONGLET_DEVIS='Devis pièces Hark', ENTETES_DEVIS=['Créé le','N° devis','Client','Adresse','CP','Ville','Téléphone','E-mail','Total HT','Total TTC','Fichier','Commandé le','Détail (ne pas toucher)'];
@@ -467,8 +512,10 @@ $('voir').addEventListener('click',function(){$('panier').scrollIntoView({behavi
 $('texte').addEventListener('input',liens);
 $('copie').addEventListener('click',function(){var t=$('texte');navigator.clipboard.writeText(t.value).then(function(){$('copie').textContent='Message copié'}).catch(function(){t.focus();t.select();$('copie').textContent='Texte sélectionné : copie-le'})});
 $('fini').addEventListener('click',function(){marquerCommande();toutVider();panier();afficher();$('mail').close()});
-document.querySelectorAll('[data-ferme]').forEach(function(b){b.addEventListener('click',function(){if(!ENCOURS&&!DOCC)b.closest('dialog').close()})});
-panier();afficher();
+document.querySelectorAll('[data-ferme]').forEach(function(b){b.addEventListener('click',function(){if(!ENCOURS&&!DOCC&&!TOCC)b.closest('dialog').close()})});
+try{var T0=JSON.parse(localStorage.getItem('pieces_tarif'));if(T0&&T0.b===TARIF_BASE&&T0.k>0){TARIF=T0.k;mettreTarif(T0.k,T0.le)}}catch(e){}
+panier();afficher();syncTarif();
+document.addEventListener('visibilitychange',function(){if(!document.hidden)syncTarif()});
 </script>
 </body>
 </html>
