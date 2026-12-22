@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pièces Hark</title>
+<meta name="claude:search" content="Appli MB Énergie pour trouver une pièce de poêle Hark et préparer la commande. On cherche un modèle ou une pièce, le dessin éclaté apparaît avec les références et prix de vente HT, on ajoute au panier puis le mail de commande est préparé.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#B3121B">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pièces Hark">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root{color-scheme:light;--rouge:#B3121B;--fond:#f4f1ee;--carte:#fff;--txt:#222;--gris:#666;--ligne:#e6e1dc;--vert:#1e7a37;--orange:#a85500}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.45 Arial,Helvetica,sans-serif;background:var(--fond);color:var(--txt)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1a56c4;outline-offset:2px}
+header{background:var(--rouge);color:#fff;padding:14px 18px 18px}
+.titre{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}#ouvrirReprise{border:0;border-radius:8px;background:#fff;color:var(--rouge);font-weight:700;min-height:44px;padding:0 16px;cursor:pointer}
+header h1{margin:0;font-size:24px;line-height:1.1}
+.cherche{display:flex;gap:8px;max-width:760px}
+.cherche input{flex:1;height:50px;border:0;border-radius:10px;padding:0 14px;font-size:18px;background:#fff;color:#222}
+.cherche button{height:50px;border:0;border-radius:10px;padding:0 16px;background:#7d0c13;color:#fff}
+.aide{margin:8px 0 0;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;max-width:1500px;margin:0 auto;padding:16px;align-items:start}
+.carte{background:var(--carte);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puces button{min-height:44px;border:1px solid #cfc7c0;border-radius:22px;background:#fff;padding:0 16px}
+.puces button.on{background:var(--txt);color:#fff;border-color:var(--txt)}
+.alerte{background:#fff1dc;border-radius:12px;padding:14px;margin-bottom:14px}
+.alerte h2{color:#7a3d00}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.choix button{display:flex;gap:12px;text-align:left;border:2px solid #e2cfb4;border-radius:10px;background:#fff;padding:10px;align-items:center}
+.choix button.on{border-color:var(--rouge)}
+.choix img{width:84px;height:104px;object-fit:contain;flex:none}
+.choix b{display:block}.choix span span{font-size:14px;color:#444}
+.fiche{display:grid;grid-template-columns:minmax(230px,38%) minmax(0,1fr);gap:18px;align-items:start}
+.dessin{border:1px solid var(--ligne);border-radius:10px;background:#fff;padding:8px;position:sticky;top:10px}
+.plan{position:relative;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plan img{display:block;width:100%;height:auto}
+.pt{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;pointer-events:none;border:3px solid transparent}
+.pt.vu{border-color:var(--rouge);background:rgba(179,18,27,.18)}.pt.mis{border-color:var(--vert);background:rgba(30,122,55,.2)}.pt.sel{width:38px;height:38px;margin:-19px;border-color:#1a56c4;background:rgba(26,86,196,.22)}
+.bulle{position:absolute;z-index:3;width:min(290px,96%);background:#fff;border:2px solid #1a56c4;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.28);padding:10px 12px;cursor:default}
+.bulle .piece{grid-template-columns:minmax(0,1fr) auto;padding:6px 0}.bulle .no{display:none}.bulle .piece .plus{grid-column:1/-1}
+.bulle .x{display:block;width:40px;height:34px;margin:-6px -8px -4px auto;border:0;background:none;font-size:22px}
+.sousplan{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--gris)}
+.filtre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:15px}
+.lien{border:0;background:none;color:var(--rouge);text-decoration:underline;padding:10px 4px}
+.piece{display:grid;grid-template-columns:58px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ligne)}
+.piece:last-child{border:0}
+.no{background:#231f20;color:#fff;border-radius:14px;font-size:13px;font-weight:bold;text-align:center;padding:3px 4px}
+.no:empty{visibility:hidden}
+.piece .r{font-size:14px;color:#444;overflow-wrap:anywhere}
+.piece .t{font-size:13px;color:var(--orange)}
+.prix{text-align:right;font-weight:bold;white-space:nowrap}.prix small{display:block;font-weight:normal;color:var(--gris);font-size:12px}
+.plus{min-width:92px;min-height:44px;border:0;border-radius:8px;background:var(--rouge);color:#fff;padding:0 12px}
+.plus.mis{background:var(--vert)}.plus[disabled]{background:#ddd;color:#666;cursor:default}
+#panier{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;margin:0}
+.lg{padding:10px 0;border-bottom:1px solid var(--ligne)}
+.lg .bas{display:flex;align-items:center;gap:6px;margin-top:6px}
+.lg .bas b{margin-left:auto;white-space:nowrap}
+.lg small{color:#555;display:block;overflow-wrap:anywhere}
+.q{width:44px;height:44px;border:1px solid #cfc7c0;border-radius:8px;background:#fff;font-size:20px}
+.qn{min-width:30px;text-align:center;font-weight:bold}
+.tot{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;padding:12px 0}
+.gros{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:10px;background:var(--rouge);color:#fff;font-size:17px;font-weight:bold;text-decoration:none;text-align:center;padding:6px 12px}
+.gros.clair{background:#ece7e2;color:#222;font-weight:normal}.gros[disabled]{background:#ddd;color:#666;cursor:default}
+details{margin:10px 0}summary{cursor:pointer;padding:10px 0;color:var(--rouge)}
+.main{display:flex;gap:6px}.main input{height:44px;border:1px solid #cfc7c0;border-radius:8px;padding:0 10px;flex:1;background:#fff}.main button{min-height:44px;border:0;border-radius:8px;background:#ece7e2;padding:0 14px}
+dialog{border:0;border-radius:14px;padding:18px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);color:#222;background:#fff}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+#zoom{width:min(1000px,calc(100vw - 16px));padding:10px}#zoom .plan{width:100%}
+label{display:block;font-size:14px;margin:10px 0 4px}
+.etat{margin:8px 0 0;font-size:15px}.etat:empty{display:none}.etat.non{color:#a11018;font-weight:bold}.etat.oui{color:var(--vert);font-weight:bold}[hidden]{display:none!important}
+select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10px;background:#fff}select{height:46px}textarea{min-height:230px;resize:vertical}
+.actions{display:grid;gap:8px;margin-top:12px}
+.suggere{position:relative}#dSugg{position:absolute;z-index:5;left:0;right:0;top:100%;background:#fff;border:1px solid #cfc7c0;border-radius:0 0 10px 10px;box-shadow:0 8px 20px rgba(0,0,0,.2);max-height:300px;overflow:auto}
+#dSugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ligne);background:#fff;padding:10px 12px;min-height:44px}#dSugg button:hover,#dSugg button:focus{background:#fbe9ea}#dSugg small{display:block;color:var(--gris)}
+#devis input:not([type=checkbox]),#reprise input,#cle input{width:100%;height:46px;border:1px solid #cfc7c0;border-radius:8px;padding:0 10px;background:#fff}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.deux .large{grid-column:1/-1}h3{font-size:16px;margin:18px 0 6px}
+.case{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-size:15px;cursor:pointer}.case input{width:22px;height:22px;flex:none;accent-color:var(--rouge)}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) 54px 96px 30px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ligne)}.dl input{text-align:right}.dl .vide{border-color:#a11018!important;background:#fff1f1!important}
+.port{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.port .case{flex:1}.port input[type=text]{width:84px;height:44px;border:1px solid #cfc7c0;border-radius:8px;text-align:right;padding:0 8px;background:#fff}
+.reprise{background:#e8f0fe;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
+.rl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--ligne)}.rl>div{flex:1;min-width:180px}.rl small{display:block;color:var(--gris)}.rl button,.rl a{min-height:44px;border:0;border-radius:8px;background:#ece7e2;color:#222;padding:0 14px;display:flex;align-items:center;text-decoration:none}.rl .on{background:var(--rouge);color:#fff}
+.main.pile{flex-wrap:wrap}.main.pile #ltxt{flex:1 1 100%}.main select{height:44px;flex:1 1 170px;width:auto;padding:0 8px}.main #lprix{flex:0 0 104px}
+@media(max-width:560px){.deux{grid-template-columns:1fr}.dl{grid-template-columns:minmax(0,1fr) 46px 88px 26px}}
+.info{font-size:14px;color:#444;margin:4px 0;overflow-wrap:anywhere}
+#barre{display:none}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr);padding:12px 12px 90px}#panier{position:static;max-height:none}
+#barre{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.18);padding:10px 12px}}
+@media(max-width:680px){.fiche{grid-template-columns:minmax(0,1fr)}.dessin{position:static}
+.piece{grid-template-columns:54px minmax(0,1fr) auto}.piece .plus{grid-column:2/4}.bulle .piece .plus{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="titre"><h1>Pièces Hark</h1><button type="button" id="ouvrirReprise">Reprendre un devis</button></div>
+  <form class="cherche" id="form" role="search">
+    <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Poêle ou pièce à chercher" placeholder="Ex. : vitre 44-5-5">
+    <button type="button" id="vide">Effacer</button>
+  </form>
+  <p class="aide">Tape un modèle (57, 105 GTE), une pièce avec le modèle (pierre gauche 44-5-5) ou une référence.</p>
+</header>
+<main>
+  <section id="res" aria-live="polite"></section>
+  <aside class="carte" id="panier" aria-label="Liste de commande"></aside>
+</main>
+<div id="barre"><button class="gros" id="voir" type="button"></button></div>
+<dialog id="zoom"><button class="lien" type="button" data-ferme>Fermer</button><div id="zplan"></div></dialog>
+<dialog id="cle"><h2>Mot de passe</h2><p class="info">Celui de Bonjour Mickael ou de Bonjour Andrea. Une seule fois sur cet appareil.</p>
+  <form id="acces"><div class="main"><input id="mdp" type="password" autocomplete="current-password" aria-label="Mot de passe" required><button>Valider</button></div></form><p class="etat" id="cleEtat" role="status"></p><button class="lien" type="button" data-ferme>Annuler</button></dialog>
+<dialog id="devis">
+  <div id="dvForm">
+    <h2>Passer en devis</h2>
+    <label for="dNom">Client</label>
+    <div class="suggere"><input id="dNom" autocomplete="off" placeholder="Tape le nom : client du listing ou nouveau client"><div id="dSugg" hidden></div></div>
+    <p class="info" id="dListe" role="status"></p>
+    <div class="deux"><div class="large"><label for="dAdr">Adresse</label><input id="dAdr"></div><div><label for="dCp">Code postal</label><input id="dCp" inputmode="numeric"></div><div><label for="dVille">Ville</label><input id="dVille"></div><div><label for="dTel">Téléphone</label><input id="dTel" type="tel"></div><div><label for="dMail">E-mail</label><input id="dMail" type="email"></div></div>
+    <h3>Lignes du devis</h3><div id="dLignes"></div>
+    <div class="deux"><div><label for="dTva">TVA</label><select id="dTva"><option value="10">10 % : pièces posées par nous</option><option value="5.5">5,5 %</option><option value="20">20 % : pièces seules, sans pose</option></select></div>
+    <div class="cases"><label class="case"><input type="checkbox" id="dAc" checked> Acompte de 30 %</label><label class="case"><input type="checkbox" id="dRef"> Montrer les références Hark au client</label></div></div>
+    <div class="tot"><span>Total TTC</span><span id="dTtc"></span></div>
+    <p class="etat" id="dEtat" role="status"></p>
+    <div class="actions"><button class="gros" id="dCreer" type="button">Créer le devis</button><button class="gros clair" id="dVoir" type="button">Voir un aperçu, sans l'enregistrer</button></div>
+    <button class="lien" type="button" data-ferme>Revenir à la liste</button>
+  </div>
+  <div id="dvOk" hidden></div>
+</dialog>
+<dialog id="reprise"><h2>Devis enregistrés</h2><input id="rq" type="search" placeholder="Nom du client ou n° de devis" aria-label="Chercher un devis"><p class="etat" id="rEtat" role="status"></p><div id="rListe"></div><button class="lien" type="button" data-ferme>Fermer</button></dialog>
+<dialog id="mail">
+  <div id="vueMail">
+    <h2>Commande à envoyer</h2>
+    <p class="info" id="entete"></p>
+    <label for="texte">Message (tu peux le modifier)</label>
+    <textarea id="texte"></textarea>
+    <p class="etat" id="etat" role="status"></p>
+    <div class="actions">
+      <button class="gros" id="envoyer" type="button">Envoyer la commande à Laurent</button>
+      <button class="gros clair" id="essai" type="button">M'envoyer un essai, sans commander</button>
+    </div>
+    <details><summary>Autres façons d'envoyer</summary><div class="actions">
+      <a class="gros clair" id="gmail" target="_blank" rel="noopener">Ouvrir dans Gmail</a>
+      <a class="gros clair" id="appli">Ouvrir dans l'application mail</a>
+      <button class="gros clair" id="copie" type="button">Copier le message</button>
+      <button class="gros clair" id="fini" type="button">C'est envoyé : vider la liste</button>
+    </div></details>
+    <button class="lien" type="button" data-ferme>Revenir à la liste</button>
+  </div>
+  <div id="vueOk" hidden><h2>Commande envoyée à Laurent</h2><p>La liste a été vidée. Une copie est dans les messages envoyés de la boîte mail.</p><button class="gros" type="button" data-ferme>Fermer</button></div>
+</dialog>
+<script src="donnees.js"></script>
+<script src="devis.js"></script>
+<script>
+/* ===== Réglages ===== */
+var A=['l.leme','hark.de'].join('@'), COPIE=['mbenergiejura','gmail.com'].join('@'), OBJET='Commande de pièces';
+var SIGNATURE="MB Énergie\n2 bis rue d'Amont\n39140 Bletterans\nTél. : 03.84.44.08.38\nMail : "+COPIE;
+// Les deux « Portes » déjà utilisées par Bonjour Mickael et Bonjour Andrea : la 1re envoie depuis mbenergiejura, la 2e depuis planning
+var PORTE_MOI='https://script.google.com/macros/s/AKfycbxcd-XogDAjEzZL43X2LzeSDPImOt960bDbGIlj4rv82mxrqsOP51_91vakfS8_PzMheg/exec';
+var PORTE='https://script.google.com/macros/s/AKfycbx6qrpLsx9s5K5sFNrYdoEqdyqgA35FQSixJ06QUL2rkab8zENZYAUNvEUVZ3STYPTK/exec';
+/* ===== Outils ===== */
+var $=function(i){return document.getElementById(i)}, CLE='pieces_hark_v1';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function sansAcc(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function eur(n){return n==null?'Prix à demander':n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
+// « 44-5-5 », « 44 5 5 » et « 44.5.5 » deviennent la même chose ; « ECOplus » devient « e »
+function prep(s){return sansAcc(s).replace(/hark/g,' ').replace(/\s*eco\s*(\+|plus|pus)?(?![a-z])/g,'e ').replace(/(\d)\s*[-.,\/ ]\s*(?=\d)/g,'$1.')}
+function cle(s){return prep(s).replace(/[^a-z0-9.]/g,'')}
+var MODS=Object.keys(DATA.M).map(function(m){return {m:m,k:cle(m),f:1}}), AUTRES=Object.keys(DATA.X).map(function(m){return {m:m,k:cle(m)}});
+var ALIAS={nika:'700',jadou:'702',alero:'703',avenso:'707','708':'alano',antaris:'709',opos:'48n',palos:'113',linox:'17l',comfort:'77c',vivera:'77v'};
+var MOTS={vitre:'vitre',joint:'joint',pierre:'pierre',ceramique:'pierre',refractaire:'pierre',brique:'pierre',gauche:'gauche',droit:'droit',fond:'fond',arriere:'arriere',avant:'avant',devant:'devant',angle:'angle',coin:'angle',deflecteur:'deflecteur',filtre:'filtre',grille:'grille',porte:'porte',foyer:'foyer complet',complet:'foyer complet',kit:'foyer complet',set:'foyer complet',cendrier:'cendrier',cadre:'cadre',haut:'haut',bas:'bas',milieu:'milieu',support:'support',four:'four',barre:'barre',patte:'patte',lame:'lame',ressort:'lame',bac:'bac',canal:'canal',plaque:'plaque',laterale:'laterale'};
+var VIDES=/^(de|du|des|la|le|les|un|une|pour|en|et|d|l|poele|poeles|avec|piece|pieces|sur|a)$/;
+function motPiece(t){if(MOTS[t])return MOTS[t];var s=t.replace(/(es|s|e)$/,'');return MOTS[s]||MOTS[s+'e']||null}
+function lire(txt){
+  var p=[],m=[],r=null;
+  prep(txt).split(/[^a-z0-9.]+/).filter(Boolean).forEach(function(t){
+    if(/^(etsto|etrad|et01|fd\d|moiso)/.test(t)){r=t.replace(/\./g,'');return}
+    if(VIDES.test(t))return;
+    var w=motPiece(t);if(w){if(p.indexOf(w)<0)p.push(w)}else m.push(t)});
+  return {p:p,m:m,r:r}}
+function correspond(k,ts){
+  var j=ts.join('');if(k===j)return 4;
+  var bord=function(i){return !/\d$/.test(j)||!/\d/.test(k.charAt(i)||'')};
+  if(k.indexOf(j)===0&&bord(j.length))return 3;
+  if(/^\d/.test(k)&&j.indexOf(k)===0&&/^[a-z]+$/.test(j.slice(k.length)))return 1; // « 44.5.5gte » → 44-5.5
+  var pos=0;for(var i=0;i<ts.length;i++){var n=k.indexOf(ts[i],pos);
+    if(n<0||(i===0&&/^\d/.test(ts[i])&&n!==0))return 0;
+    pos=n+ts[i].length;if(/\d$/.test(ts[i])&&/\d/.test(k.charAt(pos)))return 0}
+  return 2}
+function trouver(liste,ts){
+  var v=[ts],a=ALIAS[ts[0]];if(a)v.push([a].concat(ts.slice(1)));
+  var l=liste.map(function(x){return {x:x,s:Math.max.apply(null,v.map(function(t){return correspond(x.k,t)}))}}).filter(function(x){return x.s});
+  if(l.some(function(x){return x.s>1}))l=l.filter(function(x){return x.s>1});
+  else if(l.length){var g=Math.max.apply(null,l.map(function(x){return x.x.k.length}));l=l.filter(function(x){return x.x.k.length===g})}
+  if(!l.length){var j=ts.join('');if(/^\d{3,}$/.test(j))l=liste.filter(function(x){return x.k.replace(/\./g,'')===j}).map(function(x){return {x:x,s:4}})}
+  return l.sort(function(a,b){return b.s-a.s||a.x.k.localeCompare(b.x.k,'fr',{numeric:true})})}
+/* ===== État ===== */
+var S={mod:null,fiche:null,tout:false}, P={c:[]};
+try{var g=JSON.parse(localStorage.getItem(CLE));if(g&&g.c)P=g}catch(e){}
+function garder(){try{localStorage.setItem(CLE,JSON.stringify(P))}catch(e){}}
+var LIGNES=[];
+/* ===== Affichage de la recherche ===== */
+function filtrer(l,p){return l.filter(function(x){var d=sansAcc(x.d);
+  if(p.indexOf('vitre')>=0&&p.indexOf('joint')<0&&/^joint/.test(d))return false;
+  if(p.indexOf('pierre')<0&&p.indexOf('joint')<0&&p.length===1&&p[0]==='porte'&&/^pierre/.test(d))return false;
+  return p.every(function(w){return d.indexOf(w)>=0})})}
+function pour(i,m){return DATA.F[i].p.filter(function(x){return !x.o||x.o.indexOf(m)>=0})}
+function ligne(x,m){
+  LIGNES.push({x:x,m:m});var i=LIGNES.length-1,n=P.c.filter(function(c){return c.r===x.r&&c.m===m&&c.d===x.d}).reduce(function(a,c){return a+c.q},0);
+  var t=[];if(x.q>1)t.push(x.q+' par poêle');if(x.t)t.push(x.t);if(x.s)t.push(x.s==='À vérifier'?'Disponibilité à vérifier':x.s);
+  return '<div class="piece"><span class="no">'+esc(x.n)+'</span><div><b>'+esc(x.d)+'</b><div class="r">'+(x.r?esc(x.r):'Référence manquante')+'</div>'+(t.length?'<div class="t">'+esc(t.join(' · '))+'</div>':'')+'</div>'+
+   '<div class="prix">'+eur(x.p)+(x.p!=null?'<small>HT</small>':'')+'</div><button type="button" class="plus'+(n?' mis':'')+'" data-add="'+i+'" aria-label="Ajouter '+esc(x.d)+'">'+(n?'Ajouté ('+n+')':'Ajouter')+'</button></div>'}
+function table(l,m,p,titre){
+  var f=p.length?filtrer(l,p):[],h='';
+  if(p.length&&!f.length)h='<p class="filtre">Pas de pièce avec ces mots pour ce poêle. Voici toutes ses pièces.</p>';
+  var v=f.length&&!S.tout?f:l;
+  if(f.length)h='<div class="filtre"><span>'+(S.tout?'Toutes les pièces':f.length+(f.length>1?' pièces trouvées':' pièce trouvée'))+'</span><button type="button" class="lien" data-tout>'+(S.tout?'Voir seulement ma recherche':'Voir toutes les pièces')+'</button></div>';
+  return '<h2>'+esc(titre)+'</h2>'+h+v.map(function(x){return ligne(x,m)}).join('')}
+// Dessin cliquable : DATA.F[].pt = [numéro, x %, y %] ; « @… » = pièce sans numéro, « !… » = numéro qui n'est pas dans la liste
+var VUE=null; // {f:n° de fiche, m:modèle, l:pièces, v:pièces trouvées par la recherche}
+function cles(x){return x.n?x.n.toLowerCase().split(/\s*[&\/]\s*/).map(function(t){return t.replace(/^0+/,'').split('-')[0]}):['@'+x.d]}
+function auPoint(k){return VUE.l.filter(function(x){return cles(x).some(function(c){return c===k||(k.charAt(0)==='@'&&c.indexOf(k)===0)})})}
+function plan(f,large){
+  return '<div class="plan"'+(large?'':' style="max-width:calc(74vh*'+(f.W/f.H).toFixed(3)+')"')+'><img src="dessins/'+f.i+'.webp" width="'+f.W+'" height="'+f.H+'" alt="Dessin éclaté du '+esc(VUE.m)+'">'+
+   (f.pt||[]).map(function(p,i){if(p[0].charAt(0)==='!')return '';var l=auPoint(p[0]),c=S.pt&&S.pt.k===p[0]?' sel':l.some(function(x){return dansListe(x,VUE.m)})?' mis':l.some(function(x){return VUE.v.indexOf(x)>=0})?' vu':'';return c?'<span class="pt'+c+'" style="left:'+p[1]+'%;top:'+p[2]+'%"></span>':''}).join('')+bulle(f)+'</div>'}
+function bulle(f){
+  if(!S.pt)return '';var p=S.pt,l=auPoint(p.k),bas=p.y<50;
+  return '<div class="bulle" style="'+(p.x<50?'left:'+Math.max(1,p.x-18)+'%':'right:'+Math.max(1,82-p.x)+'%')+';'+(bas?'top:calc('+p.y+'% + 24px)':'bottom:calc('+(100-p.y)+'% + 24px)')+'"><button type="button" class="x" data-xbulle aria-label="Fermer">×</button>'+
+   (l.length?l.map(function(x){return ligne(x,VUE.m)}).join(''):'<p class="info">La pièce '+esc(p.k.replace(/^!0*/,''))+' est sur le dessin mais pas dans notre liste. Tu peux l\'ajouter à la main dans la liste de commande.</p>')+'</div>'}
+function dessin(f){return '<div class="dessin"><div id="plan">'+plan(f)+'</div><div class="sousplan"><span>Appuie sur une pièce pour l\'ajouter</span><button type="button" class="lien" data-zoom>Agrandir</button></div></div>'}
+function dansListe(x,m){return P.c.some(function(c){return c.r===x.r&&c.m===m&&c.d===x.d})}
+function redessiner(){if(!VUE)return;var f=DATA.F[VUE.f],e=$('plan');if(e)e.innerHTML=plan(f);if($('zoom').open)$('zplan').innerHTML=plan(f,true)}
+function toucher(e){
+  var pl=e.target.closest('.plan');if(!pl||!VUE||e.target.closest('.bulle'))return;
+  var b=pl.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,mieux=null,d0=Math.max(38,b.width*.13);
+  (DATA.F[VUE.f].pt||[]).forEach(function(p){var d=Math.hypot(p[1]/100*b.width-X,p[2]/100*b.height-Y);if(d<d0){d0=d;mieux=p}});
+  S.pt=mieux?{k:mieux[0],x:mieux[1],y:mieux[2]}:null;redessiner()}
+function afficher(){
+  LIGNES=[];VUE=null;var txt=$('q').value.trim(),R=lire(txt),h='';
+  if(!txt){$('res').innerHTML='<div class="carte"><h2>Quel poêle ?</h2><div class="puces">'+['44-5.5','57','105','17','38','Roma'].map(function(m){return '<button type="button" data-q="'+m+'">Hark '+m+'</button>'}).join('')+'</div><p class="info">Ou tape directement ta recherche en haut.</p></div>';return}
+  if(R.r){ // recherche par référence
+    var vu={},l=[];
+    Object.keys(DATA.M).forEach(function(m){DATA.M[m].forEach(function(i){pour(i,m).forEach(function(x){var k=cle(x.r).replace(/\./g,'');if(x.r&&k.indexOf(R.r)===0){if(!vu[x.r]){vu[x.r]={x:x,m:[]};l.push(vu[x.r])}if(vu[x.r].m.indexOf(m)<0)vu[x.r].m.push(m)}})})});
+    $('res').innerHTML='<div class="carte"><h2>'+(l.length?'Référence trouvée':'Référence introuvable')+'</h2>'+l.slice(0,40).map(function(o){return ligne(o.x,o.m.length===1?o.m[0]:'')+'<p class="info">Va sur : '+esc(o.m.join(', '))+'</p>'}).join('')+'</div>';return}
+  if(!R.m.length){$('res').innerHTML='<div class="carte"><h2>Pour quel poêle ?</h2><p class="info">Ajoute le modèle à ta recherche, par exemple « '+esc(txt)+' 44-5-5 ».</p></div>';return}
+  var ra=trouver(MODS,R.m),rb=trouver(AUTRES,R.m),sur=ra.length&&ra[0].s>1,net=function(l){return l.map(function(x){return x.x})};
+  if(!sur&&rb.length&&rb[0].s>1)ra=[];                      // « 57 WW » : la version exacte passe avant « 57 »
+  var montre=!ra.length||/rua/.test(R.m.join('')),a=net(ra),b=net(rb),tous=a.concat(montre?b:[]).slice(0,40),caches=montre?[]:b.filter(function(x){return rb[0].s>1});
+  if(!tous.length){$('res').innerHTML='<div class="carte"><h2>Modèle introuvable</h2><p class="info">Vérifie le nom sur la plaque du poêle. Tu peux aussi ajouter la pièce à la main dans la liste.</p></div>';return}
+  var mod=tous.concat(caches).filter(function(x){return x.m===S.mod})[0]||(tous.length===1?tous[0]:null);
+  var puce=function(x){return '<button type="button" data-mod="'+esc(x.m)+'" class="'+(mod===x?'on':'')+'" aria-pressed="'+(mod===x)+'">'+esc(x.m)+'</button>'},plusLoin=caches.length?'<details'+(caches.indexOf(mod)>=0?' open':'')+'><summary>Autres versions sans dessin, vitre et joints seulement ('+caches.length+')</summary><div class="puces">'+caches.slice(0,40).map(puce).join('')+'</div></details>':'';
+  if(tous.length>1)h+='<div class="carte"><h2>'+tous.length+' modèles possibles : lequel ?</h2><div class="puces">'+tous.map(puce).join('')+'</div>'+plusLoin+'</div>';
+  if(mod&&!mod.f)h+='<div class="carte"><p class="info">Pas de dessin pour ce modèle : seulement la vitre et les joints.</p>'+table(DATA.X[mod.m],mod.m,R.p,mod.m)+'</div>';
+  if(mod&&mod.f){
+    var fs=DATA.M[mod.m],i=fs.length===1?fs[0]:(fs.indexOf(S.fiche)>=0?S.fiche:null),pareil=false;
+    if(fs.length>1){
+      if(R.p.length){var refs=fs.map(function(n){return filtrer(pour(n,mod.m),R.p).map(function(x){return x.r}).sort().filter(function(r,k,l){return r!==l[k-1]}).join()});pareil=refs[0]&&refs.every(function(r){return r===refs[0]})}
+      h+='<div class="alerte"><h2>Attention : '+fs.length+' montages existent pour le '+esc(mod.m)+'</h2><p class="info">'+(pareil?'Pour ta recherche, la référence est la même dans tous les cas.':'Les pièces ne sont pas les mêmes. Regarde le poêle et choisis le bon montage.')+'</p><div class="choix">'+fs.map(function(n){var f=DATA.F[n];return '<button type="button" data-fiche="'+n+'" class="'+(n===i?'on':'')+'" aria-pressed="'+(n===i)+'"><img src="dessins/'+f.i+'.webp" alt=""><span><b>'+esc(f.v||'Montage')+'</b><span>'+esc(f.h)+'</span></span></button>'}).join('')+'</div></div>';
+      if(i==null&&pareil)i=fs[0]}
+    if(i!=null){var pi=pour(i,mod.m);VUE={f:i,m:mod.m,l:pi,v:R.p.length?filtrer(pi,R.p):[]};h+='<div class="carte fiche">'+dessin(DATA.F[i])+'<div>'+table(pour(i,mod.m),mod.m,R.p,mod.m+(DATA.F[i].v&&!pareil?' – '+DATA.F[i].v:''))+'</div></div>'}}
+  if(tous.length===1&&plusLoin)h+='<div class="carte">'+plusLoin+'</div>';
+  $('res').innerHTML=h}
+/* ===== Liste de commande ===== */
+var MOYEN=16; // port moyen quand le poids n'est pas connu
+function portEstime(){var kg=0;P.c.forEach(function(c){if(!c.mo)kg+=(c.w||0)*c.q});if(!P.c.some(function(c){return !c.mo}))return 0;if(!kg)return MOYEN;
+  var g=[[2,14.5],[5,16.5],[10,21.5],[20,32.5],[31.5,45.5]].filter(function(t){return kg<=t[0]})[0];return g?g[1]:null}
+function port(){return P.pv!=null?P.pv:portEstime()}
+function prixLu(t){t=String(t).replace(/\s|€/g,'').replace(',','.');return t===''||isNaN(t)||+t<0?null:Math.round(+t*100)/100}
+function fr2(n){return n==null?'':n.toFixed(2).replace('.',',')}
+function panier(){
+  var n=P.c.reduce(function(a,c){return a+c.q},0),t=0,mq=0,kg=0,sk=0;
+  P.c.forEach(function(c){c.p==null?mq++:t+=c.p*c.q;if(c.mo)return;c.w?kg+=c.w*c.q:sk++});
+  var po=port(),tot=t+(P.port&&po?po:0),hark=P.c.some(function(c){return !c.mo});
+  $('panier').innerHTML=(P.dv?'<div class="reprise">Devis <b>'+esc(P.dv.num)+'</b> · '+esc(P.dv.client)+'<br><button type="button" class="lien" id="lacher">Ne plus suivre ce devis</button></div>':'')+
+   '<h2>Ma liste'+(n?' ('+n+')':'')+'</h2>'+(P.c.length?P.c.map(function(c,i){return '<div class="lg"><b>'+esc(c.d)+'</b><small>'+esc((c.mo?['Sur le devis seulement']:[c.m,c.r]).filter(Boolean).join(' · '))+'</small><div class="bas"><button type="button" class="q" data-moins="'+i+'" aria-label="Enlever un">−</button><span class="qn">'+c.q+'</span><button type="button" class="q" data-plus="'+i+'" aria-label="Ajouter un">+</button><b>'+(c.p==null?'Prix à demander':eur(c.p*c.q))+'</b></div></div>'}).join('')+
+   (hark?'<div class="port"><label class="case"><input type="checkbox" id="avecPort"'+(P.port?' checked':'')+'> Ajouter le transport</label><input type="text" inputmode="decimal" id="prixPort" value="'+fr2(po)+'" aria-label="Frais de transport HT"> € HT</div><p class="info">'+(P.pv!=null?'Montant modifié à la main.':po==null?'Plus de 31,5 kg : demande le prix à Laurent et écris-le ici.':kg?'Coût estimé pour '+kg.toLocaleString('fr-FR',{maximumFractionDigits:1})+' kg'+(sk?', sans compter '+sk+(sk>1?' lignes':' ligne')+' au poids inconnu':'')+'.':'Coût moyen, poids inconnu.')+'</p>':'')+
+   '<div class="tot"><span>Total vente HT</span><span>'+eur(tot)+'</span></div>'+(mq?'<p class="info">'+mq+(mq>1?' lignes':' ligne')+' sans prix, pas comptée'+(mq>1?'s':'')+' dans le total.</p>':''):'<p class="info">La liste est vide. Cherche un poêle puis appuie sur « Ajouter ».</p>')+
+   '<div class="actions"><button type="button" class="gros" id="commander"'+(hark?'':' disabled')+'>Commander à Laurent</button><button type="button" class="gros clair" id="endevis"'+(P.c.length?'':' disabled')+'>Passer en devis</button></div>'+
+   '<details'+(P.ouvert?' open':'')+'><summary>Ajouter une ligne à la main</summary><form class="main pile" id="libre"><input id="ltxt" aria-label="Ligne à ajouter" placeholder="Ex. : plaque noire façade Hark 106"><select id="ltype" aria-label="Type de ligne"><option value="">Pièce à commander</option><option value="mo">Main-d\'œuvre, déplacement</option></select><input id="lprix" inputmode="decimal" aria-label="Prix HT" placeholder="Prix HT"><button>Ajouter</button></form></details>'+
+   (P.c.length?'<button type="button" class="lien" id="vider">Vider la liste</button>':'');
+  $('voir').textContent=n?'Voir ma liste ('+n+') · '+eur(tot)+' HT':'Ma liste est vide';garder()}
+function ajouter(x,m){var c=P.c.filter(function(c){return c.r===x.r&&c.m===m&&c.d===x.d})[0];if(c)c.q++;else P.c.push({r:x.r||'',d:x.d,m:m,q:1,p:x.p==null?null:x.p,w:x.w||0,mo:x.mo?1:0});panier()}
+function toutVider(){P.c=[];P.dv=null;P.cl=null;P.port=false;P.pv=null}
+/* ===== Mail ===== */
+function message(){return 'Bonjour Laurent,\n\nCi-joint une commande de pièces :\n\n'+P.c.filter(function(c){return !c.mo}).map(function(c){return c.q+' x '+(c.r?c.r+' - ':'')+c.d+(c.m?' ('+c.m+')':'')}).join('\n')+'\n\nMerci,\n\n'+SIGNATURE}
+function liens(){var t=$('texte').value,e=encodeURIComponent;
+  $('gmail').href='https://mail.google.com/mail/?authuser='+e(COPIE)+'&view=cm&fs=1&to='+e(A)+'&su='+e(OBJET)+'&body='+e(t);
+  $('appli').href='mailto:'+A+'?cc='+COPIE+'&subject='+e(OBJET)+'&body='+e(t.replace(/\n/g,'\r\n'))}
+function ouvrirMail(){$('vueMail').hidden=false;$('vueOk').hidden=true;etat('');occupe(false);$('entete').textContent='À : '+A+' · Objet : '+OBJET;$('texte').value=message();$('copie').textContent='Copier le message';liens();
+  $('mail').showModal();$('texte').scrollTop=0;$('envoyer').focus()}
+/* ===== Envoi automatique ===== */
+function lireS(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function ecrireS(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function etat(t,c){$('etat').textContent=t;$('etat').className='etat'+(c?' '+c:'')}
+var ENCOURS=false,ATTENTE=null;
+function occupe(o){ENCOURS=o;$('envoyer').disabled=$('essai').disabled=o}
+function poster(u,o){return fetch(u,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+// Essaie chaque accès connu de cet appareil. On ne passe au suivant que si Google a répondu « non envoyé », jamais après une coupure réseau (risque de doublon).
+function envoyer(dest,essai){
+  if(ENCOURS)return;if(!$('texte').value.trim()){etat('Le message est vide.','non');return}
+  occupe(true);etat('Envoi en cours…');
+  var acces=[[PORTE_MOI,'pieces_jeton_moi'],[PORTE_MOI,'mickael_jeton_moi'],[PORTE,'pieces_jeton'],[PORTE,'mickael_jeton'],[PORTE,'porte_jeton_andrea']].filter(function(a){return lireS(a[1])}),refus='';
+  var ops=[{op:'mail',a:dest,objet:(essai?'ESSAI - ':'')+OBJET,texte:$('texte').value,pj:[]}];
+  (function suivant(){
+    var a=acces.shift();
+    if(!a){occupe(false);if(refus){etat('Pas envoyé : '+refus+' Utilise « Autres façons d\'envoyer ».','non');return}
+      etat('');demanderAcces(function(){envoyer(dest,essai)});return}
+    poster(a[0],{action:'lot',jeton:lireS(a[1]),ops:ops}).then(function(r){
+      if(r.erreur==='session'){if(/^pieces/.test(a[1]))ecrireS(a[1],null);suivant();return}
+      var x=r.res&&r.res[0];
+      if(r.erreur||!x||x.erreur){refus=String(r.erreur||x&&x.erreur||'réponse inattendue')+'.';if(!r.erreur&&!x){acces=[]}suivant();return}
+      occupe(false);
+      if(essai){etat('Essai envoyé à '+dest+'. Rien n\'est parti chez Laurent.','oui');return}
+      marquerCommande();toutVider();panier();afficher();$('vueMail').hidden=true;$('vueOk').hidden=false
+    }).catch(function(){occupe(false);etat('Pas de réponse du réseau. Regarde dans les messages envoyés avant de recommencer, pour ne pas commander deux fois.','non')})})()}
+$('envoyer').addEventListener('click',function(){envoyer(A,false)});
+$('essai').addEventListener('click',function(){envoyer(COPIE,true)});
+function demanderAcces(suite){ATTENTE=suite;$('mdp').value='';$('cleEtat').textContent='';$('cle').showModal();$('mdp').focus()}
+$('cle').addEventListener('close',function(){if(ATTENTE&&ATTENTE.annule){var a=ATTENTE;ATTENTE=null;a.annule()}});
+$('acces').addEventListener('submit',function(e){e.preventDefault();var m=$('mdp').value,E=$('cleEtat'),B=$('acces').querySelector('button');B.disabled=true;E.className='etat';E.textContent='Vérification…';
+  Promise.all([[PORTE_MOI,'pieces_jeton_moi'],[PORTE,'pieces_jeton']].map(function(a){return poster(a[0],{action:'connexion',mdp:m}).then(function(r){if(r.ok&&r.jeton){ecrireS(a[1],r.jeton);return {ok:1}}return {m:r.message||r.erreur}},function(){return {net:1}})})).then(function(l){
+    B.disabled=false;
+    if(!l.some(function(x){return x.ok})){E.className='etat non';E.textContent=l.every(function(x){return x.net})?'Pas de réseau, réessaie.':(l[1].m||l[0].m||'Mot de passe incorrect.');return}
+    $('mdp').value='';var t=ATTENTE;ATTENTE=null;$('cle').close();if(t)t()})});
+// Lecture / écriture dans les tableaux et le Drive, par la Porte du compte planning
+function porte(ops){return new Promise(function(ok,ko){
+  (function essayer(neuf){var k=['pieces_jeton','mickael_jeton','porte_jeton_andrea'].filter(lireS);
+    (function suivant(){var a=k.shift();
+      if(!a){if(neuf){ko(new Error('Ce mot de passe n\'ouvre pas les devis.'));return}var f=function(){essayer(true)};f.annule=function(){ko(new Error('Mot de passe non saisi.'))};demanderAcces(f);return}
+      poster(PORTE,{action:'lot',jeton:lireS(a),ops:ops}).then(function(r){
+        if(r.erreur==='session'){if(a==='pieces_jeton')ecrireS(a,null);suivant();return}
+        if(r.erreur||!r.res){ko(new Error(r.erreur||'Réponse inattendue.'));return}
+        ok(r.res)},function(){var e=new Error('Pas de réponse du réseau.');e.reseau=1;ko(e)})})()})()})}
+/* ===== Devis ===== */
+var DOSSIER_DEVIS='1BA7GHIxdcZ9BqB2JNjZ2gEVv0KDbOoxa'; // Drive : Devis MB Énergie / Devis pièces Hark (relu tout seul par le tableau des ventes)
+var ONGLET_DEVIS='Devis pièces Hark', ENTETES_DEVIS=['Créé le','N° devis','Client','Adresse','CP','Ville','Téléphone','E-mail','Total HT','Total TTC','Fichier','Commandé le','Détail (ne pas toucher)'];
+var CLIENTS=null,DL=[],DOCC=false,DERNIER=null,REPRISES=[],URLPDF=null;
+function dEtat(t,c){$('dEtat').textContent=t;$('dEtat').className='etat'+(c?' '+c:'')}
+function jourFr(d){return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}
+function moisApres(d){var x=new Date(d),j=x.getDate();x.setMonth(x.getMonth()+1);if(x.getDate()!==j)x.setDate(0);return x}
+function texte(v){return v==null?'':String(typeof v==='object'?(v.$d?jourFr(new Date(v.$d)):''):v).trim()}
+function ouvrirDevis(){
+  $('dvForm').hidden=false;$('dvOk').hidden=true;dEtat('');
+  DL=P.c.map(function(c){return {d:c.mo||!c.m?c.d:c.d.charAt(0).toUpperCase()+c.d.slice(1)+' pour poêle '+c.m,r:c.r,q:c.q,p:c.p}});
+  if(P.port&&P.c.some(function(c){return !c.mo}))DL.push({d:'Frais de transport',r:'',q:1,p:port(),tr:1});
+  var c=P.cl||{};[['dNom','nom'],['dAdr','adr'],['dCp','cp'],['dVille','ville'],['dTel','tel'],['dMail','mail']].forEach(function(f){$(f[0]).value=c[f[1]]||''});
+  lignesDevis();$('dSugg').hidden=true;$('devis').showModal();$('dNom').focus();chargerClients()}
+function lignesDevis(){
+  $('dLignes').innerHTML=DL.map(function(l,i){return '<div class="dl"><span>'+esc(l.d)+($('dRef').checked&&l.r?' <small>réf. '+esc(l.r)+'</small>':'')+'</span><input inputmode="numeric" data-dq="'+i+'" value="'+l.q+'" aria-label="Quantité"><input inputmode="decimal" data-dp="'+i+'" value="'+fr2(l.p)+'" class="'+(l.p==null?'vide':'')+'" placeholder="Prix HT" aria-label="Prix unitaire HT"><span>€</span></div>'}).join('');totalDevis()}
+function totalDevis(){var ht=DL.reduce(function(a,l){return Math.round((a+Math.round((l.p||0)*l.q*100)/100)*100)/100},0);$('dTtc').textContent=eur(Math.round((ht+Math.round((ht*$('dTva').value/100+1e-9)*100)/100)*100)/100)}
+function chargerClients(){if(CLIENTS)return;$('dListe').textContent='Chargement du listing clients…';
+  porte([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);
+    CLIENTS=(r[0].v||[]).filter(function(c){return c[0]}).map(function(c){return {nom:texte(c[0]),adr:texte(c[1]),cp:texte(c[2]),ville:texte(c[3]),tel:texte(c[4]),mail:texte(c[5]),k:sansAcc(c[0]+' '+(c[3]||''))}});
+    $('dListe').textContent=CLIENTS.length+' clients dans le listing. Pour un nouveau client, remplis simplement les cases.';chercherClient()
+  }).catch(function(e){$('dListe').textContent='Listing non disponible ('+e.message+') Tu peux remplir le client à la main.'})}
+function chercherClient(){
+  var q=sansAcc($('dNom').value).trim(),z=$('dSugg');if(!CLIENTS||q.length<2||document.activeElement!==$('dNom')){z.hidden=true;return}
+  var m=q.split(/\s+/),l=CLIENTS.filter(function(c){return m.every(function(w){return c.k.indexOf(w)>=0})}).slice(0,8);
+  z.innerHTML=l.map(function(c){return '<button type="button" data-cl="'+CLIENTS.indexOf(c)+'">'+esc(c.nom)+'<small>'+esc([c.adr,c.cp,c.ville].filter(Boolean).join(' ')+(c.tel?' · '+c.tel:''))+'</small></button>'}).join('');z.hidden=!l.length}
+$('dNom').addEventListener('input',chercherClient);$('dNom').addEventListener('focus',chercherClient);
+$('dSugg').addEventListener('pointerdown',function(e){var b=e.target.closest('[data-cl]');if(!b)return;e.preventDefault();choisirClient(CLIENTS[+b.dataset.cl])});
+$('dSugg').addEventListener('click',function(e){var b=e.target.closest('[data-cl]');if(b)choisirClient(CLIENTS[+b.dataset.cl])});
+$('devis').addEventListener('click',function(e){if(!e.target.closest('.suggere'))$('dSugg').hidden=true});
+function choisirClient(c){$('dNom').value=c.nom;$('dAdr').value=c.adr;$('dCp').value=c.cp;$('dVille').value=c.ville;$('dTel').value=c.tel;$('dMail').value=c.mail;$('dSugg').hidden=true;dEtat('')}
+$('dLignes').addEventListener('input',function(e){var d=e.target.dataset;if('dq' in d){var q=parseFloat(e.target.value.replace(',','.'));DL[+d.dq].q=q>0?q:0}else{DL[+d.dp].p=prixLu(e.target.value);e.target.className=DL[+d.dp].p==null?'vide':''}totalDevis()});
+$('dTva').addEventListener('change',totalDevis);$('dRef').addEventListener('change',lignesDevis);
+function lireDevis(num){
+  var v=function(i){return $(i).value.trim()},c={nom:v('dNom'),adr:v('dAdr'),cp:v('dCp'),ville:v('dVille'),tel:v('dTel'),mail:v('dMail')};
+  if(!c.nom){dEtat('Il manque le nom du client.','non');$('dNom').focus();return null}
+  if(c.mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.mail)){dEtat('L\'e-mail du client n\'est pas correct.','non');return null}
+  if(DL.some(function(l){return l.p==null})){dEtat('Il manque un prix (case rouge).','non');return null}
+  if(DL.some(function(l){return !(l.q>0)})){dEtat('Une quantité est vide ou à zéro.','non');return null}
+  if(/^0?\d{9}$/.test(c.tel.replace(/[ .]/g,''))){var t=c.tel.replace(/[ .]/g,'');c.tel=(t.length===9?'0'+t:t).replace(/(..)(?=.)/g,'$1 ')}
+  // les prix et quantités corrigés ici restent dans la liste, donc aussi à la reprise du devis
+  DL.forEach(function(l,i){if(l.tr)P.pv=l.p;else if(P.c[i]){P.c[i].q=l.q;P.c[i].p=l.p}});
+  var d=new Date();P.cl=c;panier();
+  return {num:num,date:jourFr(d),valid:jourFr(moisApres(d)),compte:c.nom.split(/\s+/)[0].toUpperCase(),client:c,tva:+$('dTva').value,acompte:$('dAc').checked,lignes:DL.map(function(l){return {d:l.d+($('dRef').checked&&l.r?' (réf. '+l.r+')':''),q:l.q,pu:l.p}})}}
+function occupeD(o){DOCC=o;$('dCreer').disabled=$('dVoir').disabled=o}
+function lienPdf(u){if(URLPDF)URL.revokeObjectURL(URLPDF);URLPDF=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));return URLPDF}
+function enB64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+$('dVoir').addEventListener('click',function(){if(DOCC)return;var d=lireDevis('APERÇU');if(!d)return;occupeD(true);dEtat('Préparation de l\'aperçu…');
+  fabriquerDevis(d).then(function(r){occupeD(false);$('dEtat').className='etat oui';$('dEtat').innerHTML='Aperçu prêt : <a href="'+lienPdf(r.pdf)+'" target="_blank" rel="noopener">ouvrir le PDF</a>'}).catch(function(e){occupeD(false);dEtat(e.message,'non')})});
+$('dCreer').addEventListener('click',function(){
+  if(DOCC)return;var essai=lireDevis('');if(!essai)return;var d,f;occupeD(true);dEtat('Recherche du numéro…');
+  porte([{op:'lire',f:'ventes',plage:"'Devis'!U8:U990"},{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!B2:B3000"}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);
+    // suite des devis en « -C » : le plus grand numéro déjà pris, plus un (l'onglet des pièces n'existe pas avant le 1er devis)
+    var max=0;(r[0].v||[]).concat(r[1].v||[]).forEach(function(l){var m=/^DE(\d+)-C$/i.exec(texte(l[0]));if(m)max=Math.max(max,+m[1])});
+    if(!max)throw new Error('Impossible de lire les numéros de devis.');
+    d=lireDevis('DE'+(max+1)+'-C');dEtat('Création du '+d.num+'…');return fabriquerDevis(d)
+  }).then(function(x){f=x;dEtat('Enregistrement dans le Drive…');
+    return porte([{op:'fichierCreer',dossier:DOSSIER_DEVIS,nom:'Devis '+d.num+' '+d.client.nom.replace(/[\\\/:*?"<>|]/g,' ')+'.pdf',b64:enB64(x.pdf)}])
+  }).then(function(r){if(r[0].erreur)throw new Error('Drive : '+r[0].erreur);
+    var id=texte(r[0].v),c=d.client,detail=JSON.stringify({c:P.c,port:P.port,pv:P.pv,cl:c,tva:d.tva});
+    DERNIER={num:d.num,id:id,client:c,pdf:f.pdf,nom:'Devis '+d.num+' '+c.nom+'.pdf'};
+    var ligne=[{$d:new Date().toISOString()},d.num,c.nom,c.adr,c.cp?"'"+c.cp:'',c.ville,c.tel?"'"+c.tel:'',c.mail,f.ht,f.ttc,'https://drive.google.com/file/d/'+id+'/view','',detail];
+    return porte([{op:'ajouter',f:'rdv',onglet:ONGLET_DEVIS,entetes:ENTETES_DEVIS,ligne:ligne}]).then(function(z){return z[0].erreur},function(e){return e.message})
+  }).then(function(err){occupeD(false);dEtat('');P.dv={num:d.num,client:d.client.nom};panier();devisPret(f,err)
+  }).catch(function(e){occupeD(false);dEtat(e.reseau?'Pas de réponse du réseau. Regarde dans le Drive, dossier Devis pièces Hark, avant de recommencer.':'Devis non créé : '+e.message,'non')})});
+function devisPret(f,err){var x=DERNIER,u=lienPdf(x.pdf);
+  $('dvForm').hidden=true;$('dvOk').hidden=false;
+  $('dvOk').innerHTML='<h2>Devis '+esc(x.num)+' créé</h2><p>'+esc(x.client.nom)+' · '+eur(f.ttc)+' TTC</p>'+(err?'<p class="etat non">Le PDF est bien dans le Drive, mais il ne pourra pas être repris ici : '+esc(err)+'</p>':'<p class="info">Rangé dans le Drive, dossier Devis pièces Hark. Il apparaîtra dans l\'onglet Devis du tableau des ventes. Tu le retrouves ici avec « Reprendre un devis ».</p>')+
+   '<div class="actions"><a class="gros" href="'+u+'" target="_blank" rel="noopener">Ouvrir le devis</a><a class="gros clair" href="'+u+'" download="'+esc(x.nom)+'">Télécharger</a></div>'+
+   '<h3>Envoyer au client</h3><label for="cA">E-mail</label><input id="cA" type="email" value="'+esc(x.client.mail)+'"><label for="cT">Message</label><textarea id="cT">'+esc('Bonjour Monsieur/Madame '+x.client.nom+',\n\nVous trouverez ci-joint votre devis n° '+x.num+'.\n\nNous restons à votre disposition pour toute question.\n\nCordialement,\nÉquipe MB Énergie\n03.84.44.08.38')+'</textarea><p class="etat" id="cEtat" role="status"></p><div class="actions"><button type="button" class="gros clair" id="cGo">Envoyer le devis au client</button><button type="button" class="gros clair" data-fdevis>Fermer</button></div>'}
+$('dvOk').addEventListener('click',function(e){
+  if(e.target.closest('[data-fdevis]')){$('devis').close();return}
+  if(e.target.id!=='cGo')return;var b=e.target,a=$('cA').value.trim(),E=$('cEtat');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)){E.className='etat non';E.textContent='Adresse mail incorrecte.';return}
+  b.disabled=true;E.className='etat';E.textContent='Envoi…';
+  porte([{op:'mail',a:a,objet:'Votre devis '+DERNIER.num+' – MB Énergie',texte:$('cT').value,pj:[DERNIER.id]}]).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);E.className='etat oui';E.textContent='Devis envoyé à '+a+'.'
+  }).catch(function(x){b.disabled=!!x.reseau;E.className='etat non';E.textContent=x.reseau?'Pas de réponse du réseau. Regarde les messages envoyés avant de recommencer.':'Pas envoyé : '+x.message})});
+/* ----- Reprendre un devis ----- */
+function ouvrirReprise(){$('rq').value='';$('rListe').innerHTML='';$('rEtat').className='etat';$('rEtat').textContent='Chargement…';$('reprise').showModal();
+  porte([{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!A2:M3000"}]).then(function(r){
+    REPRISES=(r[0].v||[]).map(function(l,i){return {l:i+2,le:texte(l[0]),num:texte(l[1]),client:texte(l[2]),ttc:l[9],lien:texte(l[10]),cmd:texte(l[11]),det:texte(l[12])}}).filter(function(d){return d.num}).reverse();
+    $('rEtat').textContent=r[0].erreur||!REPRISES.length?'Aucun devis de pièces enregistré pour l\'instant.':'';listeReprise()
+  }).catch(function(e){$('rEtat').className='etat non';$('rEtat').textContent=e.message})}
+function listeReprise(){var q=sansAcc($('rq').value).trim().split(/\s+/);
+  $('rListe').innerHTML=REPRISES.filter(function(d){var k=sansAcc(d.num+' '+d.client);return q.every(function(m){return k.indexOf(m)>=0})}).slice(0,50).map(function(d){return '<div class="rl"><div><b>'+esc(d.client)+'</b><small>'+esc(d.num+' · '+d.le+(typeof d.ttc==='number'?' · '+eur(d.ttc)+' TTC':''))+'</small>'+(d.cmd?'<small>Pièces commandées le '+esc(d.cmd)+'</small>':'')+'</div>'+(/^https:\/\/drive\.google\.com\//.test(d.lien)?'<a href="'+esc(d.lien)+'" target="_blank" rel="noopener">PDF</a>':'')+'<button type="button" class="on" data-rep="'+REPRISES.indexOf(d)+'">Reprendre</button></div>'}).join('')}
+$('rq').addEventListener('input',listeReprise);
+$('rListe').addEventListener('click',function(e){var b=e.target.closest('[data-rep]');if(!b)return;var d=REPRISES[+b.dataset.rep],x;try{x=JSON.parse(d.det)}catch(z){x=null}
+  if(!x||!x.c){$('rEtat').className='etat non';$('rEtat').textContent='Le détail de ce devis est illisible.';return}
+  if(P.c.length&&!b.dataset.sur){b.dataset.sur=1;b.textContent='Remplacer ma liste ?';return}
+  P.c=x.c;P.port=!!x.port;P.pv=x.pv==null?null:x.pv;P.cl=x.cl||null;P.dv={num:d.num,client:d.client,l:d.l};panier();afficher();$('reprise').close();$('panier').scrollIntoView({block:'start'})});
+// Après une commande à Laurent : note la date en face du devis repris (sans bloquer si ça échoue)
+function marquerCommande(){if(!P.dv||!P.dv.num)return;var num=P.dv.num;
+  porte([{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!B2:B3000"}]).then(function(r){var i=-1;(r[0].v||[]).forEach(function(l,n){if(texte(l[0])===num)i=n});if(i>=0)return porte([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!L"+(i+2),valeurs:[[{$d:new Date().toISOString()}]]}])}).catch(function(){})}
+/* ===== Actions ===== */
+$('q').addEventListener('input',function(){S.mod=null;S.fiche=null;S.pt=null;S.tout=false;afficher()});
+$('form').addEventListener('submit',function(e){e.preventDefault();$('q').blur()});
+$('ouvrirReprise').addEventListener('click',ouvrirReprise);
+$('vide').addEventListener('click',function(){$('q').value='';S={mod:null,fiche:null,tout:false,pt:null};afficher();$('q').focus()});
+function clic(e){toucher(e);var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+  if('q' in d){$('q').value=d.q;S.mod=null;S.pt=null;afficher()}
+  else if('mod' in d){S.mod=d.mod;S.fiche=null;S.pt=null;S.tout=false;afficher()}
+  else if('fiche' in d){S.fiche=+d.fiche;S.pt=null;afficher()}
+  else if('tout' in d){S.tout=!S.tout;afficher()}
+  else if('xbulle' in d){S.pt=null;redessiner()}
+  else if('zoom' in d){S.pt=null;$('zoom').showModal();redessiner()}
+  else if('add' in d){var l=LIGNES[+d.add];ajouter(l.x,l.m);var y=scrollY;afficher();redessiner();scrollTo(0,y);var nb=document.querySelector('[data-add="'+d.add+'"]');if(nb&&!$('zoom').open)nb.focus({preventScroll:true})}}
+$('res').addEventListener('click',clic);$('zoom').addEventListener('click',clic);
+$('zoom').addEventListener('close',function(){S.pt=null;redessiner()});
+$('panier').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+  if('plus' in d)P.c[+d.plus].q++;else if('moins' in d){var c=P.c[+d.moins];if(--c.q<1)P.c.splice(+d.moins,1)}
+  else if(b.id==='vider'){if(b.dataset.sur){toutVider()}else{b.dataset.sur=1;b.textContent='Appuie encore pour tout vider';return}}
+  else if(b.id==='commander'){ouvrirMail();return}else if(b.id==='endevis'){ouvrirDevis();return}else if(b.id==='lacher'){P.dv=null}else return;
+  panier();afficher()});
+$('panier').addEventListener('change',function(e){if(e.target.id==='avecPort'){P.port=e.target.checked;panier()}else if(e.target.id==='prixPort'){P.pv=prixLu(e.target.value);if(P.pv!=null)P.port=true;panier()}});
+$('panier').addEventListener('submit',function(e){e.preventDefault();var t=$('ltxt').value.trim();if(!t)return;P.ouvert=true;ajouter({r:'',d:t,p:prixLu($('lprix').value),mo:$('ltype').value==='mo'},'');$('ltxt').focus()});
+$('devis').addEventListener('cancel',function(e){if(DOCC)e.preventDefault()});
+$('mail').addEventListener('cancel',function(e){if(ENCOURS)e.preventDefault()});
+$('voir').addEventListener('click',function(){$('panier').scrollIntoView({behavior:'smooth'})});
+$('texte').addEventListener('input',liens);
+$('copie').addEventListener('click',function(){var t=$('texte');navigator.clipboard.writeText(t.value).then(function(){$('copie').textContent='Message copié'}).catch(function(){t.focus();t.select();$('copie').textContent='Texte sélectionné : copie-le'})});
+$('fini').addEventListener('click',function(){marquerCommande();toutVider();panier();afficher();$('mail').close()});
+document.querySelectorAll('[data-ferme]').forEach(function(b){b.addEventListener('click',function(){if(!ENCOURS&&!DOCC)b.closest('dialog').close()})});
+panier();afficher();
+</script>
+</body>
+</html>
