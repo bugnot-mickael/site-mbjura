@@ -76,7 +76,8 @@ a{color:var(--rouge)}
 .mini input,.mini select{width:auto;padding:6px}
 .chip{display:inline-block;background:#e8f5e9;color:var(--vert);border-radius:12px;padding:2px 9px;font-size:12px;margin:2px}
 .st{font-size:12px;border-radius:10px;padding:1px 8px;background:#eee}
-.st.ok{background:#e8f5e9;color:var(--vert)}.st.att{background:#fff4e5;color:var(--orange)}
+.st.ok{background:#e8f5e9;color:var(--vert)}.st.att{background:#fff4e5;color:var(--orange)}.st.ko{background:#fdecea;color:var(--rouge,#B3121B)}
+.hist{display:inline-block;font-size:12px;border-radius:10px;padding:2px 9px;margin-top:3px;background:#f1f1f1;color:#555}.hist.go{background:#e8f5e9;color:#1b6b2a;font-weight:600}.hist.pause{background:#fff4e5;color:#9a5b00}.hist.non{background:#fdecea;color:#a11}
 .info{background:#eef4fb;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
 #connexion{position:fixed;inset:0;background:var(--fond);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px}
 #connexion[hidden]{display:none}
@@ -317,7 +318,8 @@ function refuser(l,b){
 function chargerE(){
   var ch=document.getElementById('chargement');ch.innerHTML='Chargement des entretiens…';ch.style.display='block';
   document.getElementById('entretiens').style.display='none';
-  var att=2,fin=function(){if(--att==0)afficherE();};
+  var att=3,fin=function(){if(--att==0)afficherE();};
+  gs().withSuccessHandler(function(h){HISTO=h;fin();}).withFailureHandler(function(){HISTO=null;fin();}).andreaHistoProps();
   if(D) att--; else gs().withSuccessHandler(function(d){D=d;fin();}).withFailureHandler(function(){fin();}).andreaJournee();
   var lireE=function(){gs().withSuccessHandler(function(d){E2=d;fin();})
     .withFailureHandler(function(err){ch.innerHTML='Erreur : '+e(err.message)+'<br><br><button class="btn" onclick="chargerE()">Réessayer</button>';}).andreaDonneesEntretiens();};
@@ -331,7 +333,7 @@ function afficherE(){
   if(ONG!='entretiens'||!E2)return;
   document.getElementById('chargement').style.display='none';
   var h='<div class="barre"><span class="sous">'+E2.clients.length+' clients dans l\'onglet Entretiens</span><button class="btn" onclick="charger()">↻ Actualiser</button></div><div class="grille">';
-  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteOuvrir()+carteTablettes();
+  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteARepro()+carteOuvrir()+carteTablettes();
   h+='</div>';
   var z=document.getElementById('entretiens');z.innerHTML=h;z.style.display='block';
   majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();chargerTablettes();
@@ -393,7 +395,7 @@ function choisir(i){
   document.getElementById('fVille').value=c.v;document.getElementById('fTel').value=c.t;document.getElementById('fMail').value=c.m;
   if(c.ty){var ty=/ramonage seul/i.test(c.ty)?'Ramonage':/\+/.test(c.ty)?'Entretien + ramonage':'Entretien seul';document.getElementById('fType').value=ty;majType();}
   document.getElementById('sugg').style.display='none';
-  majSugR();document.getElementById('fInfo').innerHTML='Client trouvé dans Entretiens'+(c.s?' · statut : <b>'+e(c.s)+'</b>':'')+(c.d?' · date : '+e(c.d):'');
+  majSugR();document.getElementById('fInfo').innerHTML='Client trouvé dans Entretiens'+(c.s?' · statut : <b>'+e(c.s)+'</b>':'')+(c.d?' · date : '+e(c.d):'')+tagHisto(histo(c.n));
 }
 document.addEventListener('click',function(ev){var s=document.getElementById('sugg');if(s&&!ev.target.closest('.rech'))s.style.display='none';});
 function viderForm(){ENV_TAB=false;DESTS={};var pj=document.getElementById('fPJ');if(pj)pj.value='';setTimeout(majTab,0);['fNom','fAdr','fCp','fVille','fTel','fMail','fRaison','fDate','fNotes'].forEach(function(i){document.getElementById(i).value='';});document.getElementById('fHeure').value='';CHOIX=null;document.getElementById('fInfo').textContent='';var sg=document.getElementById('fSug');if(sg)sg.style.display='none';}
@@ -462,7 +464,7 @@ function ouvrirPanneau(iso,tech){
   if(!iso||!tech){msg('Date et technicien');return;}
   PANNEAU={iso:iso,tech:tech,data:null,choix:null};
   var c=document.getElementById('pCorps');if(c){c.innerHTML='Chargement…';document.getElementById('pDate').value=iso;document.getElementById('pTech').value=tech;document.getElementById('cPanneau').scrollIntoView({behavior:'smooth'});}
-  gs().withSuccessHandler(function(r){PANNEAU.data=r;dessinerPanneau();}).withFailureHandler(echec()).andreaJourneeTech(iso,tech);
+  gs().withSuccessHandler(function(r){if(r&&r.clients)triHisto(r);PANNEAU.data=r;dessinerPanneau();}).withFailureHandler(echec()).andreaJourneeTech(iso,tech);
 }
 function dessinerPanneau(){
   var c=document.getElementById('pCorps');if(!c||!PANNEAU||!PANNEAU.data)return;var r=PANNEAU.data;
@@ -476,7 +478,7 @@ function dessinerPanneau(){
   else if(!r.clients.length) h+='<div class="sous" style="margin-top:8px">Aucun client à proposer dans le secteur (rayon des entretiens à proposer).</div>';
   else h+='<table style="margin-top:10px"><tr><th>Client</th><th>Km</th><th>Dernier entretien</th><th></th></tr>'+r.clients.map(function(x,i){
     if(x.cache)return '';
-    return '<tr><td><b>'+e(x.nom)+'</b><div class="sous">'+e(x.cp)+' '+e(x.ville)+' · '+e(x.st)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div></td><td>'+x.km+'</td><td>'+e(x.dernier||'—')+'<div class="sous">échéance '+e(x.ech||'—')+'</div></td><td>'+
+    return '<tr><td><b>'+e(x.nom)+'</b><div class="sous">'+e(x.cp)+' '+e(x.ville)+' · '+e(x.st)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div>'+tagHisto(histo(x.nom))+'</td><td>'+x.km+'</td><td>'+e(x.dernier||'—')+'<div class="sous">échéance '+e(x.ech||'—')+'</div></td><td>'+
       (x.proposee?'<span class="st att">déjà proposé</span>':x.mail?'<button class="btn rouge petit" onclick="proposer('+i+',this)" '+(r.libres.length?'':'disabled')+'>✉ Proposer</button>':'<span class="sous">pas de mail : appeler</span>')+
       '<br><button class="x" onclick="nePlusProposer('+i+',this)">✕ Ne plus proposer</button></td></tr>';
   }).join('')+'</table><div class="sous" style="margin-top:6px">Seuls les clients dont le dernier entretien date de 10 à 24 mois sont proposés. Le client reçoit un mail avec un bouton par heure cochée : il choisit, c\'est confirmé et rangé tout seul. Sans réponse sous 2 jours, une tâche « appeler » apparaît dans Ma journée.</div>';
@@ -527,14 +529,52 @@ function planifier(l,forcer,b){
   }).withFailureHandler(echec(b)).andreaPlanifierIntervention(l,t,d,h,forcer);
 }
 
+/* --- Historique des propositions : refus, sans réponse --- */
+var HISTO=null;
+function histo(nom){return HISTO&&HISTO.clients?HISTO.clients[nrm(nom).replace(/[^a-z0-9]/g,'')]||null:null;}
+function tagHisto(h){
+  if(!h)return '';
+  var n=h.note?' (« '+e(h.note)+' »)':'';
+  if(h.etat=='refus')return '<div class="hist pause">⏳ Refusé le '+e(h.reponse||h.envoyee)+n+' – à reproposer à partir du '+e(h.reproTxt)+'</div>';
+  if(h.etat=='repro')return '<div class="hist go">🔁 Refusé le '+e(h.reponse||h.envoyee)+n+' – on peut lui reproposer</div>';
+  if(h.etat=='sansrep')return '<div class="hist go">📨 Proposé le '+e(h.envoyee)+' pour le '+e(h.jourPropose)+', sans réponse – on peut lui reproposer</div>';
+  if(h.etat=='jamais')return '<div class="hist non">🚫 A refusé : ne plus proposer'+n+'</div>';
+  return '';
+}
+function triHisto(r){
+  var rang=function(x){var h=histo(x.nom);if(!h)return 1;return h.etat=='repro'||h.etat=='sansrep'?0:h.etat=='refus'?2:3;};
+  r.clients.forEach(function(x,i){x._i=i;if(rang(x)==3)x.cache=true;});
+  r.clients.sort(function(a,b){return (rang(a)-rang(b))||(a._i-b._i);});
+}
+function refusProp(id,b){
+  var td=b.parentNode;
+  td.innerHTML='<select id="rfD_'+e(id)+'"><option value="mois" selected>Reproposer dans 1 mois</option><option value="semaine">Reproposer dans 1 semaine</option><option value="jamais">Ne plus proposer</option></select>'+
+    '<input id="rfN_'+e(id)+'" placeholder="Note (ex : pas maintenant)" style="margin-top:4px;width:100%">'+
+    '<div style="margin-top:4px"><button class="btn vert petit" onclick="validerRefus(\''+e(id)+'\',this)">Valider le refus</button> <button class="x" onclick="afficherE()">Annuler</button></div>';
+}
+function validerRefus(id,b){
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){if(r.erreur){libere(b);msg(r.erreur);return;}msg(r.texte);charger();})
+    .withFailureHandler(echec(b)).andreaRefusProposition(id,val('rfD_'+id),val('rfN_'+id));
+}
+function carteARepro(){
+  var L=HISTO&&HISTO.aReproposer?HISTO.aReproposer:[],c;
+  if(!HISTO)c=vide('Liste indisponible (script Google à mettre à jour).');
+  else if(!L.length)c=vide('Personne à reproposer pour le moment.');
+  else c=L.map(function(x){
+    return '<div class="item"><div class="txt"><b>'+e(x.nom)+'</b><div class="sous">'+e(x.cp)+' '+e(x.ville)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div>'+tagHisto(x)+'</div></div>';
+  }).join('')+'<div class="sous" style="margin-top:6px">Ils remontent en tête dans « Compléter une journée » dès que le secteur correspond.</div>';
+  return carte('🔁 À reproposer',HISTO?L.length:null,c);
+}
+
 /* --- Propositions envoyées --- */
 function cartePropositions(){
   var L=E2.propositions||[],c;
   if(!L.length) c=vide('Aucune proposition en cours.');
   else c='<table><tr><th>Client</th><th>Jour proposé</th><th>Statut</th><th></th></tr>'+L.map(function(x){
-    var st=x.statut=='Acceptée'?'<span class="st ok">✅ '+e(x.choisi.replace(/^arrivée du technicien /,''))+'</span>':x.statut=='En attente'?'<span class="st att">en attente'+(x.attente>=48?' – à appeler':'')+'</span>':'<span class="st">'+e(x.statut)+'</span>';
+    var st=x.statut=='Acceptée'?'<span class="st ok">✅ '+e(x.choisi.replace(/^arrivée du technicien /,''))+'</span>':x.statut=='En attente'?'<span class="st att">en attente'+(x.attente>=48?' – à appeler':'')+'</span>':x.statut=='Refusée'?'<span class="st ko">❌ refusée</span>'+((HISTO&&HISTO.parId&&HISTO.parId[x.id])?'<div class="sous">'+(HISTO.parId[x.id].note?'« '+e(HISTO.parId[x.id].note)+' » · ':'')+(HISTO.parId[x.id].reproTxt?'reproposer : '+e(HISTO.parId[x.id].reproTxt):'')+'</div>':''):'<span class="st">'+e(x.statut)+'</span>';
     return '<tr><td><b>'+e(x.client)+'</b><div class="sous">envoyée '+e(x.envoyee)+(x.tel?' · <a href="tel:'+e(x.tel)+'">'+e(x.tel)+'</a>':'')+'</div></td><td>'+e(x.date)+'<div class="sous">'+e(x.tech)+'</div></td><td>'+st+'</td><td>'+
-      (x.statut=='En attente'?'<button class="x" onclick="annulerProp(\''+e(x.id)+'\',this)">Annuler</button>':'')+'</td></tr>';
+      (x.statut=='En attente'?'<button class="btn rouge petit" onclick="refusProp(\''+e(x.id)+'\',this)">❌ Refusé</button> <button class="x" onclick="annulerProp(\''+e(x.id)+'\',this)">Annuler</button>':'')+'</td></tr>';
   }).join('')+'</table>';
   return carte('✉️ Propositions envoyées',L.length,c);
 }
