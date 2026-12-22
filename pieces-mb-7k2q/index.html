@@ -337,7 +337,7 @@ function porte(ops){return new Promise(function(ok,ko){
         if(r.res.some(function(x){return /non autoris/i.test(x.erreur||'')})){suivant();return}
         ok(r.res)},function(){var e=new Error('Pas de réponse du réseau.');e.reseau=1;ko(e)})})()})()})}
 /* ===== Devis ===== */
-var DOSSIER_DEVIS='1BA7GHIxdcZ9BqB2JNjZ2gEVv0KDbOoxa'; // Drive : Devis MB Énergie / Devis pièces Hark (relu tout seul par le tableau des ventes)
+var DOSSIER_DEVIS='1BA7GHIxdcZ9BqB2JNjZ2gEVv0KDbOoxa'; // Drive : Pièces Hark / Devis pièces Hark (hors de « Devis MB Énergie », pour ne pas entrer dans le tableau des ventes)
 var ONGLET_DEVIS='Devis pièces Hark', ENTETES_DEVIS=['Créé le','N° devis','Client','Adresse','CP','Ville','Téléphone','E-mail','Total HT','Total TTC','Fichier','Commandé le','Détail (ne pas toucher)'];
 var CLIENTS=null,DL=[],DOCC=false,DERNIER=null,REPRISES=[],URLPDF=null;
 function dEtat(t,c){$('dEtat').textContent=t;$('dEtat').className='etat'+(c?' '+c:'')}
@@ -405,7 +405,7 @@ $('dCreer').addEventListener('click',function(){
   }).catch(function(e){occupeD(false);dEtat(e.reseau?'Pas de réponse du réseau. Regarde dans le Drive, dossier Devis pièces Hark, avant de recommencer.':'Devis non créé : '+e.message,'non')})});
 function devisPret(f,err){var x=DERNIER,u=lienPdf(x.pdf);
   $('dvForm').hidden=true;$('dvOk').hidden=false;
-  $('dvOk').innerHTML='<h2>Devis '+esc(x.num)+' créé</h2><p>'+esc(x.client.nom)+' · '+eur(f.ttc)+' TTC</p>'+(err?'<p class="etat non">Le PDF est bien dans le Drive, mais il ne pourra pas être repris ici : '+esc(err)+'</p>':'<p class="info">Rangé dans le Drive, dossier Devis pièces Hark. Il apparaîtra dans l\'onglet Devis du tableau des ventes. Tu le retrouves ici avec « Reprendre un devis ».</p>')+
+  $('dvOk').innerHTML='<h2>Devis '+esc(x.num)+' créé</h2><p>'+esc(x.client.nom)+' · '+eur(f.ttc)+' TTC</p>'+(err?'<p class="etat non">Le PDF est bien dans le Drive, mais il ne pourra pas être repris ici : '+esc(err)+'</p>':'<p class="info">Rangé dans le Drive, dossier Devis pièces Hark. Tu le retrouves ici avec « Reprendre un devis ».</p>')+
    '<div class="actions"><a class="gros" href="'+u+'" target="_blank" rel="noopener">Ouvrir le devis</a><a class="gros clair" href="'+u+'" download="'+esc(x.nom)+'">Télécharger</a></div>'+
    '<h3>Envoyer au client</h3><label for="cA">E-mail</label><input id="cA" type="email" value="'+esc(x.client.mail)+'"><label for="cT">Message</label><textarea id="cT">'+esc('Bonjour Monsieur/Madame '+x.client.nom+',\n\nVous trouverez ci-joint votre devis n° '+x.num+'.\n\nNous restons à votre disposition pour toute question.\n\nCordialement,\nÉquipe MB Énergie\n03.84.44.08.38')+'</textarea><p class="etat" id="cEtat" role="status"></p><div class="actions"><button type="button" class="gros clair" id="cGo">Envoyer le devis au client</button><button type="button" class="gros clair" data-fdevis>Fermer</button></div>'}
 $('dvOk').addEventListener('click',function(e){
