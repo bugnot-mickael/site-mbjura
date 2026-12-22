@@ -83,7 +83,8 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}.deux .large{grid-column:1/-1}h3{font-size:16px;margin:18px 0 6px}
 .case{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-size:15px;cursor:pointer}.case input{width:22px;height:22px;flex:none;accent-color:var(--rouge)}
 .dl{display:grid;grid-template-columns:minmax(0,1fr) 54px 96px 30px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ligne)}.dl input{text-align:right}.dl .vide{border-color:#a11018!important;background:#fff1f1!important}
-.port{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.port .case{flex:1}.port input[type=text]{width:84px;height:44px;border:1px solid #cfc7c0;border-radius:8px;text-align:right;padding:0 8px;background:#fff}
+.port{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.port .case{flex:1}.port .vide{border-color:#a11018!important;background:#fff1f1!important}.port input[type=text]{width:84px;height:44px;border:1px solid #cfc7c0;border-radius:8px;text-align:right;padding:0 8px;background:#fff}
+.choix{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}.choix label{margin:0;cursor:pointer;position:relative}.choix input{position:absolute;opacity:0;width:100%!important;height:100%!important;margin:0;cursor:pointer}.choix label span{display:flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #cfc7c0;border-radius:8px;background:#fff}.choix input:checked+span{background:var(--rouge);border-color:var(--rouge);color:#fff;font-weight:700}.choix input:focus-visible+span{outline:3px solid #1a56c4;outline-offset:2px}
 .reprise{background:#e8f0fe;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:15px}
 .rl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--ligne)}.rl>div{flex:1;min-width:180px}.rl small{display:block;color:var(--gris)}.rl button,.rl a{min-height:44px;border:0;border-radius:8px;background:#ece7e2;color:#222;padding:0 14px;display:flex;align-items:center;text-decoration:none}.rl .on{background:var(--rouge);color:#fff}
 .main.pile{flex-wrap:wrap}.main.pile #ltxt{flex:1 1 100%}.main select{height:44px;flex:1 1 170px;width:auto;padding:0 8px}.main #lprix{flex:0 0 104px}
@@ -121,9 +122,10 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
     <p class="info" id="dListe" role="status"></p>
     <div class="deux"><div class="large"><label for="dAdr">Adresse</label><input id="dAdr"></div><div><label for="dCp">Code postal</label><input id="dCp" inputmode="numeric"></div><div><label for="dVille">Ville</label><input id="dVille"></div><div><label for="dTel">Téléphone</label><input id="dTel" type="tel"></div><div><label for="dMail">E-mail</label><input id="dMail" type="email"></div></div>
     <h3>Lignes du devis</h3><div id="dLignes"></div>
-    <div class="deux"><div><label for="dTva">TVA</label><select id="dTva"><option value="10">10 % : pièces posées par nous</option><option value="5.5">5,5 %</option><option value="20">20 % : pièces seules, sans pose</option></select></div>
-    <div class="cases"><label class="case"><input type="checkbox" id="dAc" checked> Acompte de 30 %</label><label class="case"><input type="checkbox" id="dRef"> Montrer les références Hark au client</label></div></div>
-    <div class="tot"><span>Total TTC</span><span id="dTtc"></span></div>
+    <div class="deux"><div><label for="dTva">TVA</label><select id="dTva"><option value="20">20 % : pièces seules, sans pose</option><option value="10">10 % : pièces posées par nous</option><option value="5.5">5,5 %</option></select></div>
+    <div class="cases"><label class="case"><input type="checkbox" id="dRef"> Montrer les références Hark au client</label></div></div>
+    <div class="choix" role="radiogroup" aria-label="Acompte"><span>Acompte</span><label><input type="radio" name="dAc" value="30" checked><span>30 %</span></label><label><input type="radio" name="dAc" value="50"><span>50 %</span></label><label><input type="radio" name="dAc" value="0"><span>Sans</span></label></div>
+    <div class="tot"><span>Total TTC</span><span id="dTtc"></span></div><p class="info" id="dAcM"></p>
     <p class="etat" id="dEtat" role="status"></p>
     <div class="actions"><button class="gros" id="dCreer" type="button">Créer le devis</button><button class="gros clair" id="dVoir" type="button">Voir un aperçu, sans l'enregistrer</button></div>
     <button class="lien" type="button" data-ferme>Revenir à la liste</button>
@@ -153,7 +155,7 @@ select,textarea{width:100%;border:1px solid #cfc7c0;border-radius:8px;padding:10
   <div id="vueOk" hidden><h2>Commande envoyée à Laurent</h2><p>La liste a été vidée. Une copie est dans les messages envoyés de la boîte mail.</p><button class="gros" type="button" data-ferme>Fermer</button></div>
 </dialog>
 <script src="donnees.js"></script>
-<script src="devis.js"></script>
+<script src="devis.js?v=2"></script>
 <script>
 /* ===== Réglages ===== */
 var A=['l.leme','hark.de'].join('@'), COPIE=['mbenergiejura','gmail.com'].join('@'), OBJET='Commande de pièces';
@@ -273,17 +275,18 @@ function fr2(n){return n==null?'':n.toFixed(2).replace('.',',')}
 function panier(){
   var n=P.c.reduce(function(a,c){return a+c.q},0),t=0,mq=0,kg=0,sk=0;
   P.c.forEach(function(c){c.p==null?mq++:t+=c.p*c.q;if(c.mo)return;c.w?kg+=c.w*c.q:sk++});
-  var po=port(),tot=t+(P.port&&po?po:0),hark=P.c.some(function(c){return !c.mo});
+  var po=port(),tot=t+(P.port&&po?po:0)+(P.ins&&P.iv?P.iv:0),hark=P.c.some(function(c){return !c.mo});
   $('panier').innerHTML=(P.dv?'<div class="reprise">Devis <b>'+esc(P.dv.num)+'</b> · '+esc(P.dv.client)+'<br><button type="button" class="lien" id="lacher">Ne plus suivre ce devis</button></div>':'')+
    '<h2>Ma liste'+(n?' ('+n+')':'')+'</h2>'+(P.c.length?P.c.map(function(c,i){return '<div class="lg"><b>'+esc(c.d)+'</b><small>'+esc((c.mo?['Sur le devis seulement']:[c.m,c.r]).filter(Boolean).join(' · '))+'</small><div class="bas"><button type="button" class="q" data-moins="'+i+'" aria-label="Enlever un">−</button><span class="qn">'+c.q+'</span><button type="button" class="q" data-plus="'+i+'" aria-label="Ajouter un">+</button><b>'+(c.p==null?'Prix à demander':eur(c.p*c.q))+'</b></div></div>'}).join('')+
    (hark?'<div class="port"><label class="case"><input type="checkbox" id="avecPort"'+(P.port?' checked':'')+'> Ajouter le transport</label><input type="text" inputmode="decimal" id="prixPort" value="'+fr2(po)+'" aria-label="Frais de transport HT"> € HT</div><p class="info">'+(P.pv!=null?'Montant modifié à la main.':po==null?'Plus de 31,5 kg : demande le prix à Laurent et écris-le ici.':kg?'Coût estimé pour '+kg.toLocaleString('fr-FR',{maximumFractionDigits:1})+' kg'+(sk?', sans compter '+sk+(sk>1?' lignes':' ligne')+' au poids inconnu':'')+'.':'Coût moyen, poids inconnu.')+'</p>':'')+
+   '<div class="port"><label class="case"><input type="checkbox" id="avecIns"'+(P.ins?' checked':'')+'> Ajouter déplacement et installation</label><input type="text" inputmode="decimal" id="prixIns" value="'+fr2(P.iv)+'" placeholder="Prix" aria-label="Frais de déplacement et installation HT"'+(P.ins&&P.iv==null?' class="vide"':'')+'> € HT</div>'+(P.ins&&P.iv==null?'<p class="info">Écris le montant HT du déplacement et de l\'installation.</p>':'')+
    '<div class="tot"><span>Total vente HT</span><span>'+eur(tot)+'</span></div>'+(mq?'<p class="info">'+mq+(mq>1?' lignes':' ligne')+' sans prix, pas comptée'+(mq>1?'s':'')+' dans le total.</p>':''):'<p class="info">La liste est vide. Cherche un poêle puis appuie sur « Ajouter ».</p>')+
    '<div class="actions"><button type="button" class="gros" id="commander"'+(hark?'':' disabled')+'>Commander à Laurent</button><button type="button" class="gros clair" id="endevis"'+(P.c.length?'':' disabled')+'>Passer en devis</button></div>'+
    '<details'+(P.ouvert?' open':'')+'><summary>Ajouter une ligne à la main</summary><form class="main pile" id="libre"><input id="ltxt" aria-label="Ligne à ajouter" placeholder="Ex. : plaque noire façade Hark 106"><select id="ltype" aria-label="Type de ligne"><option value="">Pièce à commander</option><option value="mo">Main-d\'œuvre, déplacement</option></select><input id="lprix" inputmode="decimal" aria-label="Prix HT" placeholder="Prix HT"><button>Ajouter</button></form></details>'+
    (P.c.length?'<button type="button" class="lien" id="vider">Vider la liste</button>':'');
   $('voir').textContent=n?'Voir ma liste ('+n+') · '+eur(tot)+' HT':'Ma liste est vide';garder()}
 function ajouter(x,m){var c=P.c.filter(function(c){return c.r===x.r&&c.m===m&&c.d===x.d})[0];if(c)c.q++;else P.c.push({r:x.r||'',d:x.d,m:m,q:1,p:x.p==null?null:x.p,w:x.w||0,mo:x.mo?1:0});panier()}
-function toutVider(){P.c=[];P.dv=null;P.cl=null;P.port=false;P.pv=null}
+function toutVider(){P.c=[];P.dv=null;P.cl=null;P.port=false;P.pv=null;P.ins=false;P.iv=null;P.tva=null;P.ac=null}
 /* ===== Mail ===== */
 function message(){return 'Bonjour Laurent,\n\nCi-joint une commande de pièces :\n\n'+P.c.filter(function(c){return !c.mo}).map(function(c){return c.q+' x '+(c.r?c.r+' - ':'')+c.d+(c.m?' ('+c.m+')':'')}).join('\n')+'\n\nMerci,\n\n'+SIGNATURE}
 function liens(){var t=$('texte').value,e=encodeURIComponent;
@@ -348,11 +351,15 @@ function ouvrirDevis(){
   $('dvForm').hidden=false;$('dvOk').hidden=true;dEtat('');
   DL=P.c.map(function(c){return {d:c.mo||!c.m?c.d:c.d.charAt(0).toUpperCase()+c.d.slice(1)+' pour poêle '+c.m,r:c.r,q:c.q,p:c.p}});
   if(P.port&&P.c.some(function(c){return !c.mo}))DL.push({d:'Frais de transport',r:'',q:1,p:port(),tr:1});
+  if(P.ins)DL.push({d:'Frais de déplacement et installation',r:'',q:1,p:P.iv,ins:1});
+  // TVA : 20 % par défaut, 10 % quand on pose les pièces ; un choix fait à la main est gardé
+  $('dTva').value=String(P.tva!=null?P.tva:P.ins?10:20);var a=document.querySelector('input[name=dAc][value="'+(P.ac!=null?P.ac:30)+'"]');if(a)a.checked=true;
   var c=P.cl||{};[['dNom','nom'],['dAdr','adr'],['dCp','cp'],['dVille','ville'],['dTel','tel'],['dMail','mail']].forEach(function(f){$(f[0]).value=c[f[1]]||''});
   lignesDevis();$('dSugg').hidden=true;$('devis').showModal();$('dNom').focus();chargerClients()}
 function lignesDevis(){
   $('dLignes').innerHTML=DL.map(function(l,i){return '<div class="dl"><span>'+esc(l.d)+($('dRef').checked&&l.r?' <small>réf. '+esc(l.r)+'</small>':'')+'</span><input inputmode="numeric" data-dq="'+i+'" value="'+l.q+'" aria-label="Quantité"><input inputmode="decimal" data-dp="'+i+'" value="'+fr2(l.p)+'" class="'+(l.p==null?'vide':'')+'" placeholder="Prix HT" aria-label="Prix unitaire HT"><span>€</span></div>'}).join('');totalDevis()}
-function totalDevis(){var ht=DL.reduce(function(a,l){return Math.round((a+Math.round((l.p||0)*l.q*100)/100)*100)/100},0);$('dTtc').textContent=eur(Math.round((ht+Math.round((ht*$('dTva').value/100+1e-9)*100)/100)*100)/100)}
+function acompte(){return +document.querySelector('input[name=dAc]:checked').value}
+function totalDevis(){var c=function(v){return Math.round((v+1e-9)*100)/100},ht=DL.reduce(function(a,l){return c(a+c((l.p||0)*l.q))},0),ttc=c(ht+c(ht*$('dTva').value/100)),a=acompte();$('dTtc').textContent=eur(ttc);$('dAcM').textContent=a?'Acompte de '+a+' % : '+eur(c(ttc*a/100)):'Pas d\'acompte sur ce devis.'}
 function chargerClients(){if(CLIENTS)return;$('dListe').textContent='Chargement du listing clients…';
   porte([{op:'lire',f:'ventes',plage:"'Fichier clients'!A8:F4000",affiche:true}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
@@ -369,7 +376,8 @@ $('dSugg').addEventListener('click',function(e){var b=e.target.closest('[data-cl
 $('devis').addEventListener('click',function(e){if(!e.target.closest('.suggere'))$('dSugg').hidden=true});
 function choisirClient(c){$('dNom').value=c.nom;$('dAdr').value=c.adr;$('dCp').value=c.cp;$('dVille').value=c.ville;$('dTel').value=c.tel;$('dMail').value=c.mail;$('dSugg').hidden=true;dEtat('')}
 $('dLignes').addEventListener('input',function(e){var d=e.target.dataset;if('dq' in d){var q=parseFloat(e.target.value.replace(',','.'));DL[+d.dq].q=q>0?q:0}else{DL[+d.dp].p=prixLu(e.target.value);e.target.className=DL[+d.dp].p==null?'vide':''}totalDevis()});
-$('dTva').addEventListener('change',totalDevis);$('dRef').addEventListener('change',lignesDevis);
+$('dTva').addEventListener('change',function(){P.tva=+$('dTva').value;garder();totalDevis()});
+Array.prototype.forEach.call(document.querySelectorAll('input[name=dAc]'),function(x){x.addEventListener('change',function(){P.ac=acompte();garder();totalDevis()})});$('dRef').addEventListener('change',lignesDevis);
 function lireDevis(num){
   var v=function(i){return $(i).value.trim()},c={nom:v('dNom'),adr:v('dAdr'),cp:v('dCp'),ville:v('dVille'),tel:v('dTel'),mail:v('dMail')};
   if(!c.nom){dEtat('Il manque le nom du client.','non');$('dNom').focus();return null}
@@ -378,9 +386,9 @@ function lireDevis(num){
   if(DL.some(function(l){return !(l.q>0)})){dEtat('Une quantité est vide ou à zéro.','non');return null}
   if(/^0?\d{9}$/.test(c.tel.replace(/[ .]/g,''))){var t=c.tel.replace(/[ .]/g,'');c.tel=(t.length===9?'0'+t:t).replace(/(..)(?=.)/g,'$1 ')}
   // les prix et quantités corrigés ici restent dans la liste, donc aussi à la reprise du devis
-  DL.forEach(function(l,i){if(l.tr)P.pv=l.p;else if(P.c[i]){P.c[i].q=l.q;P.c[i].p=l.p}});
+  DL.forEach(function(l,i){if(l.tr)P.pv=Math.round(l.p*l.q*100)/100;else if(l.ins)P.iv=Math.round(l.p*l.q*100)/100;else if(P.c[i]){P.c[i].q=l.q;P.c[i].p=l.p}});
   var d=new Date();P.cl=c;panier();
-  return {num:num,date:jourFr(d),valid:jourFr(moisApres(d)),compte:c.nom.split(/\s+/)[0].toUpperCase(),client:c,tva:+$('dTva').value,acompte:$('dAc').checked,lignes:DL.map(function(l){return {d:l.d+($('dRef').checked&&l.r?' (réf. '+l.r+')':''),q:l.q,pu:l.p}})}}
+  return {num:num,date:jourFr(d),valid:jourFr(moisApres(d)),compte:c.nom.split(/\s+/)[0].toUpperCase(),client:c,tva:+$('dTva').value,acompte:acompte(),pose:!!P.ins,lignes:DL.map(function(l){return {d:l.d+($('dRef').checked&&l.r?' (réf. '+l.r+')':''),q:l.q,pu:l.p}})}}
 function occupeD(o){DOCC=o;$('dCreer').disabled=$('dVoir').disabled=o}
 function lienPdf(u){if(URLPDF)URL.revokeObjectURL(URLPDF);URLPDF=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));return URLPDF}
 function enB64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
@@ -396,7 +404,7 @@ $('dCreer').addEventListener('click',function(){
   }).then(function(x){f=x;dEtat('Enregistrement dans le Drive…');
     return porte([{op:'fichierCreer',dossier:DOSSIER_DEVIS,nom:'Devis '+d.num+' '+d.client.nom.replace(/[\\\/:*?"<>|]/g,' ')+'.pdf',b64:enB64(x.pdf)}])
   }).then(function(r){if(r[0].erreur)throw new Error('Drive : '+r[0].erreur);
-    var id=texte(r[0].v),c=d.client,detail=JSON.stringify({c:P.c,port:P.port,pv:P.pv,cl:c,tva:d.tva});
+    var id=texte(r[0].v),c=d.client,detail=JSON.stringify({c:P.c,port:P.port,pv:P.pv,ins:P.ins,iv:P.iv,ac:d.acompte,cl:c,tva:d.tva});
     DERNIER={num:d.num,id:id,client:c,pdf:f.pdf,nom:'Devis '+d.num+' '+c.nom+'.pdf'};
     var ligne=[{$d:new Date().toISOString()},d.num,c.nom,c.adr,c.cp?"'"+c.cp:'',c.ville,c.tel?"'"+c.tel:'',c.mail,f.ht,f.ttc,'https://drive.google.com/file/d/'+id+'/view','',detail];
     return porte([{op:'ajouter',f:'rdv',onglet:ONGLET_DEVIS,entetes:ENTETES_DEVIS,ligne:ligne}]).then(function(z){return z[0].erreur},function(e){return e.message})
@@ -427,7 +435,7 @@ $('rq').addEventListener('input',listeReprise);
 $('rListe').addEventListener('click',function(e){var b=e.target.closest('[data-rep]');if(!b)return;var d=REPRISES[+b.dataset.rep],x;try{x=JSON.parse(d.det)}catch(z){x=null}
   if(!x||!x.c){$('rEtat').className='etat non';$('rEtat').textContent='Le détail de ce devis est illisible.';return}
   if(P.c.length&&!b.dataset.sur){b.dataset.sur=1;b.textContent='Remplacer ma liste ?';return}
-  P.c=x.c;P.port=!!x.port;P.pv=x.pv==null?null:x.pv;P.cl=x.cl||null;P.dv={num:d.num,client:d.client,l:d.l};panier();afficher();$('reprise').close();$('panier').scrollIntoView({block:'start'})});
+  P.c=x.c;P.port=!!x.port;P.pv=x.pv==null?null:x.pv;P.ins=!!x.ins;P.iv=x.iv==null?null:x.iv;P.tva=x.tva==null?null:x.tva;P.ac=x.ac==null?null:x.ac;P.cl=x.cl||null;P.dv={num:d.num,client:d.client,l:d.l};panier();afficher();$('reprise').close();$('panier').scrollIntoView({block:'start'})});
 // Après une commande à Laurent : note la date en face du devis repris (sans bloquer si ça échoue)
 function marquerCommande(){if(!P.dv||!P.dv.num)return;var num=P.dv.num;
   porte([{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!B2:B3000"}]).then(function(r){var i=-1;(r[0].v||[]).forEach(function(l,n){if(texte(l[0])===num)i=n});if(i>=0)return porte([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!L"+(i+2),valeurs:[[{$d:new Date().toISOString()}]]}])}).catch(function(){})}
@@ -451,7 +459,7 @@ $('panier').addEventListener('click',function(e){var b=e.target.closest('button'
   else if(b.id==='vider'){if(b.dataset.sur){toutVider()}else{b.dataset.sur=1;b.textContent='Appuie encore pour tout vider';return}}
   else if(b.id==='commander'){ouvrirMail();return}else if(b.id==='endevis'){ouvrirDevis();return}else if(b.id==='lacher'){P.dv=null}else return;
   panier();afficher()});
-$('panier').addEventListener('change',function(e){if(e.target.id==='avecPort'){P.port=e.target.checked;panier()}else if(e.target.id==='prixPort'){P.pv=prixLu(e.target.value);if(P.pv!=null)P.port=true;panier()}});
+$('panier').addEventListener('change',function(e){if(e.target.id==='avecPort'){P.port=e.target.checked;panier()}else if(e.target.id==='prixPort'){P.pv=prixLu(e.target.value);if(P.pv!=null)P.port=true;panier()}else if(e.target.id==='avecIns'){P.ins=e.target.checked;P.tva=null;panier();if(P.ins&&P.iv==null)$('prixIns').focus()}else if(e.target.id==='prixIns'){P.iv=prixLu(e.target.value);if(P.iv!=null&&!P.ins){P.ins=true;P.tva=null}panier()}});
 $('panier').addEventListener('submit',function(e){e.preventDefault();var t=$('ltxt').value.trim();if(!t)return;P.ouvert=true;ajouter({r:'',d:t,p:prixLu($('lprix').value),mo:$('ltype').value==='mo'},'');$('ltxt').focus()});
 $('devis').addEventListener('cancel',function(e){if(DOCC)e.preventDefault()});
 $('mail').addEventListener('cancel',function(e){if(ENCOURS)e.preventDefault()});
