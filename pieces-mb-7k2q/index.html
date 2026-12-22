@@ -388,12 +388,11 @@ $('dVoir').addEventListener('click',function(){if(DOCC)return;var d=lireDevis('A
   fabriquerDevis(d).then(function(r){occupeD(false);$('dEtat').className='etat oui';$('dEtat').innerHTML='Aperçu prêt : <a href="'+lienPdf(r.pdf)+'" target="_blank" rel="noopener">ouvrir le PDF</a>'}).catch(function(e){occupeD(false);dEtat(e.message,'non')})});
 $('dCreer').addEventListener('click',function(){
   if(DOCC)return;var essai=lireDevis('');if(!essai)return;var d,f;occupeD(true);dEtat('Recherche du numéro…');
-  porte([{op:'lire',f:'ventes',plage:"'Devis'!U8:U990"},{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!B2:B3000"}]).then(function(r){
-    if(r[0].erreur)throw new Error(r[0].erreur);
-    // suite des devis en « -C » : le plus grand numéro déjà pris, plus un (l'onglet des pièces n'existe pas avant le 1er devis)
-    var max=0;(r[0].v||[]).concat(r[1].v||[]).forEach(function(l){var m=/^DE(\d+)-C$/i.exec(texte(l[0]));if(m)max=Math.max(max,+m[1])});
-    if(!max)throw new Error('Impossible de lire les numéros de devis.');
-    d=lireDevis('DE'+(max+1)+'-C');dEtat('Création du '+d.num+'…');return fabriquerDevis(d)
+  porte([{op:'lire',f:'rdv',plage:"'"+ONGLET_DEVIS+"'!B2:B3000"}]).then(function(r){
+    if(r[0].erreur||!r[0].v)throw new Error(r[0].erreur||'Impossible de lire les numéros de devis.');
+    // série à part pour les pièces : PH0001-C, PH0002-C… (les DE…-C restent pour les autres devis)
+    var max=0;r[0].v.forEach(function(l){var m=/^PH(\d+)-C$/i.exec(texte(l[0]));if(m)max=Math.max(max,+m[1])});
+    d=lireDevis('PH'+('000'+(max+1)).slice(-Math.max(4,String(max+1).length))+'-C');dEtat('Création du '+d.num+'…');return fabriquerDevis(d)
   }).then(function(x){f=x;dEtat('Enregistrement dans le Drive…');
     return porte([{op:'fichierCreer',dossier:DOSSIER_DEVIS,nom:'Devis '+d.num+' '+d.client.nom.replace(/[\\\/:*?"<>|]/g,' ')+'.pdf',b64:enB64(x.pdf)}])
   }).then(function(r){if(r[0].erreur)throw new Error('Drive : '+r[0].erreur);
