@@ -452,7 +452,7 @@ function htmlOuv(O){
 /* ======================= Planning (agendas) ======================= */
 function personnes(){return [{cle:'moi',nom:'Moi',couleur:COULEUR_MOI}].concat(TECHS.map(function(t){return {cle:t.nom,nom:t.prenom,couleur:t.couleur}}))}
 // Planning : bande continue de jours sur plusieurs semaines, qu'on fait glisser au doigt ; les semaines voisines se chargent toutes seules
-var PL_DEB=plusJ(lundi(new Date()),-7),PL_FIN=plusJ(lundi(new Date()),14),PL_CIBLE=new Date(),ENCOURS={};
+var VOIR_PASSE=false,PL_DEB=lundi(new Date()),PL_FIN=plusJ(lundi(new Date()),14),PL_CIBLE=new Date(),ENCOURS={};
 function chargerSem(k){if(AG[k]||ENCOURS[k])return;ENCOURS[k]=1;
   var deb=k,fin=+plusJ(new Date(k),7),cals=[{cal:AGENDA_PLANNING,qui:null}];
   TECHS.forEach(function(t){if(t.perso)cals.push({cal:t.perso,qui:t.nom})});
@@ -460,9 +460,9 @@ function chargerSem(k){if(AG[k]||ENCOURS[k])return;ENCOURS[k]=1;
   Promise.all([
     lot(cals.map(function(c){return {op:'agenda',cal:c.cal,debut:deb,fin:fin}})).then(function(r){
       r.forEach(function(x,i){var c=cals[i];if(x.erreur){errs.push(x.erreur);return}
-        x.v.forEach(function(e){e.qui=c.qui||techDe(e);e.perso=!!c.qui;evs.push(e)})})}).catch(function(e){errs.push(e.message)}),
+        x.v.forEach(function(e){e.cal=c.cal;e.qui=c.qui||techDe(e);e.perso=!!c.qui;evs.push(e)})})}).catch(function(e){errs.push(e.message)}),
     lotMoi([{op:'agenda',cal:'moi',debut:deb,fin:fin}]).then(function(r){if(r[0].erreur){errs.push(r[0].erreur);return}
-      r[0].v.forEach(function(e){e.qui='moi';evs.push(e)})}).catch(function(e){errs.push(e.message);AGMOI_KO=true})
+      r[0].v.forEach(function(e){e.cal='moi';e.qui='moi';evs.push(e)})}).catch(function(e){errs.push(e.message);AGMOI_KO=true})
   ]).then(function(){delete ENCOURS[k];AG[k]={evs:evs,errs:errs};dessinerPlanning();if(k===+lundi(new Date()))resumeJour()})}
 function chargerSemaine(){var c=+lundi(new Date());
   if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+SEM>=+PL_FIN)PL_FIN=plusJ(SEM,7);
@@ -473,7 +473,7 @@ function techDe(e){
   if(m){var n=sansAcc(m[1]).split(/\s+/)[0];for(var j=0;j<TECHS.length;j++)if(sansAcc(TECHS[j].prenom)===n)return TECHS[j].nom}
   return 'autre'}
 function filtrer(f){FILTRE=f;dessinerPlanning()}
-function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);
+function semaine(n){SEM=n===0?lundi(new Date()):plusJ(SEM,7*n);if(n===0)VOIR_PASSE=false;if(n<0)VOIR_PASSE=true;
   if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+plusJ(SEM,7)>=+PL_FIN)PL_FIN=plusJ(SEM,14);
   PL_CIBLE=n===0?new Date():new Date(SEM);dessinerPlanning()}
 // adresse d'un RDV : le lieu de l'agenda, sinon l'adresse écrite dans la description
@@ -517,6 +517,7 @@ function dessinerPlanning(){
   for(var q=0;q<nbJ;q++){var q1=+plusJ(PL_DEB,q),q2=+plusJ(PL_DEB,q+1);nJ=Math.max(nJ,evs.filter(function(e){return e.j&&e.d<q2&&e.f>q1}).length)}
   for(var i=0;i<nbJ;i++){var d=plusJ(PL_DEB,i),d1=+d,d2=+plusJ(d,1),charge=!!AG[+lundi(d)];
     var du=evs.filter(function(e){return e.d<d2&&e.f>d1});
+    if(!VOIR_PASSE&&d2<=auj)continue;
     if(i%7>=5&&!du.length)continue;
     var jr=du.filter(function(e){return e.j}),hr=du.filter(function(e){return !e.j}).sort(function(a,b){return a.d-b.d||b.f-a.f});
     h+='<div class="jour'+(d1===auj?' auj':'')+(i%7===0?' lundi':'')+'" data-d="'+d1+'"><div class="tj">'+jourCourt(d)+(charge?'':' <span class="sous">…</span>')+'</div>';
@@ -661,8 +662,22 @@ function ficheEv(i){var e=EVS[i];if(!e)return;
     lgF('👤',qui?esc(qui)+(e.perso?' (agenda perso)':''):'')+
     lgF('📞',t?tel(t):'')+lgF('✉️',a?'<a href="mailto:'+esc(a)+'">'+esc(a)+'</a>':'')+
     lgF('📝',desc?'<div style="white-space:pre-wrap">'+esc(desc.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''))+'</div>':'<span class="sous">Pas de détails dans l\'agenda</span>')+
-    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+(a?'<button class="ap-fix" onclick="repondreEv('+i+')">✉️ Envoyer un mail</button>':'')+'</div></div>';
+    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+(a?'<button class="ap-fix" onclick="repondreEv('+i+')">✉️ Envoyer un mail</button>':'')+'</div>'+
+    (e.id&&e.cal?'<div class="titre-bloc">📅 Changer la date</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="evD" value="'+isoJ(d)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">'+
+      (e.j?'':'<input type="time" id="evH" value="'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">')+
+      '<button class="ap-fix" onclick="modifEv('+i+',this)">💾 Déplacer</button></div><div class="sous" style="margin-top:4px">La durée reste la même.</div>'+
+      '<div class="ap-bt" style="margin-top:14px"><button class="btn" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5" onclick="supprEv('+i+',this)">🗑 Supprimer ce rendez-vous</button></div>':'')+'</div>';
   fenetre(esc(e.t),h)}
+function isoJ(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function lotCal(e,ops){return e.cal==='moi'?lotMoi(ops):lot(ops)}
+function apresModifEv(texte){AG={};ENCOURS={};fermer();msg(texte);dessinerPlanning()}
+function modifEv(i,b){var e=EVS[i];if(!e)return;var dj=document.getElementById('evD').value,hh=document.getElementById('evH');if(!dj){msg('Choisis la date.');return}
+  var deb=e.j?new Date(dj+'T00:00:00'):new Date(dj+'T'+((hh&&hh.value)||'09:00')+':00'),fin=new Date(+deb+(e.f-e.d));
+  b.disabled=true;lotCal(e,[{op:'evenementModifier',cal:e.cal,id:e.id,debut:+deb,fin:+fin}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    apresModifEv('Rendez-vous déplacé au '+(e.j?jourLong(deb):dateHeure(deb))+'.')}).catch(function(x){b.disabled=false;msg('Erreur : '+x.message)})}
+function supprEv(i,b){var e=EVS[i];if(!e)return;if(!confirm('Supprimer « '+e.t+' » de l\'agenda ?\n\nCette suppression est définitive.'))return;
+  b.disabled=true;lotCal(e,[{op:'evenementSupprimer',cal:e.cal,id:e.id}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    apresModifEv('Rendez-vous supprimé.')}).catch(function(x){b.disabled=false;msg('Erreur : '+x.message)})}
 function nomPolitesse(c){return String(c||'').split(/\s+/)[0]}
 function formMail(a,objet,texte,retour,cite){
   if(REP)REP.cite=cite||'';
