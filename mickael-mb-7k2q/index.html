@@ -565,7 +565,7 @@ function resumeJour(){
 
 function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=9?d:''}
 function boutonsAP(x){var n=telNum(x.tel);
-  return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+
+  return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+(n?'<button class="btn" style="background:#f1f1f1;color:#444;font-weight:600" onclick="pasRepondu('+x.l+',this)">📵 Pas répondu</button>':'')+
     '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
 
 
@@ -596,9 +596,9 @@ function ficheRdv(l){
         return '<label class="sous" style="display:block;margin-top:6px">'+c[1]+'</label><input id="'+c[0]+'" type="'+c[3]+'" value="'+esc(c[2]||'')+'" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px">'}).join('')+
       '<div class="ap-bt" style="margin-top:10px"><button class="ap-fix" onclick="modifCoord('+l+')">💾 Enregistrer</button></div></div>'+
     (/^W/.test(x.id)?'<div class="titre-bloc">📩 Message du client</div><div id="fMsgCli"><div class="vide">Lecture du mail…</div></div>':'')+
-    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+
+    '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>'+'<button class="btn" style="background:#f1f1f1;color:#444;font-weight:600" onclick="pasRepondu('+l+',this)">📵 Pas répondu</button>':'')+
     (x.mail?'<button class="ap-fix" onclick="repondre('+l+')">✉️ Répondre par mail</button>':'')+'</div>'+
-    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,''):'')+
+    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,'').replace(/<button[^>]*pasRepondu[^>]*>[^<]*<\/button>/,''):'')+
     // prendre une note
     '<div class="titre-bloc">📝 Ajouter une note</div><textarea id="fnNote" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px" placeholder="Ex. : rappeler après 18 h, veut un devis granulés…"></textarea>'+
     '<div style="margin-top:6px"><button class="ap-fix" onclick="ajouterNote('+l+')">💾 Enregistrer la note</button></div>'+
@@ -622,6 +622,12 @@ function modifCoord(l){var g=function(i){var e=document.getElementById(i);return
     var row=D.mesRdv[l-2];row[3]=v[0];row[4]=v[1];row[5]=g('fmCp');row[6]=v[3];row[7]=g('fmTel');row[8]=v[5];
     msg('Coordonnées enregistrées.');ficheRdv(l);if(ONG==='rdv')afficherRdv();if(!RAPIDE)afficherBonjour();
     if(document.getElementById('planning'))dessinerPlanning()}).catch(function(e){msg('Erreur : '+e.message)})}
+// 📵 appelé sans réponse : ajoute « jj/mm à 10h32 : 📵 appelé, pas de réponse » aux notes du client
+function pasRepondu(l,b){var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;var d=new Date();
+  var n=(x.notes?x.notes+' · ':'')+dateCourte(d)+' à '+heure(+d)+' : 📵 appelé, pas de réponse';if(b)b.disabled=true;
+  lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!K"+l,valeurs:[[n]]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
+    D.mesRdv[l-2][10]=n;msg('Noté : appelé à '+heure(+d)+', pas de réponse.');if(document.getElementById('fnNote'))ficheRdv(l);if(ONG==='rdv')afficherRdv();if(!RAPIDE)afficherBonjour()})
+  .catch(function(e){if(b)b.disabled=false;msg('Erreur : '+e.message)})}
 function ajouterNote(l){var t=document.getElementById('fnNote'),v=t?t.value.trim().replace(/\s*\n\s*/g,' – '):'';if(!v){msg('Écris ta note.');return}
   var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
   var n=(x.notes?x.notes+' · ':'')+dateCourte(new Date())+' : '+v;
