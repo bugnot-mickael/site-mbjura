@@ -333,10 +333,10 @@ function afficherE(){
   if(ONG!='entretiens'||!E2)return;
   document.getElementById('chargement').style.display='none';
   var h='<div class="barre"><span class="sous">'+E2.clients.length+' clients dans l\'onglet Entretiens</span><button class="btn" onclick="charger()">↻ Actualiser</button></div><div class="grille">';
-  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+cartePropositions()+carteARepro()+carteOuvrir()+carteTablettes();
+  h+=carteSaisie()+cartePanneau()+(D?carteDemandes():'')+carteAPlanifier()+carteDecaler()+cartePropositions()+carteARepro()+carteOuvrir()+carteTablettes();
   h+='</div>';
   var z=document.getElementById('entretiens');z.innerHTML=h;z.style.display='block';
-  majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();chargerTablettes();
+  majType();majTab();if(PANNEAU)dessinerPanneau();chargerOuv();chargerTablettes();chargerDecaler();
 }
 function carteSaisie(){
   var c='<div class="form">'+
@@ -500,6 +500,46 @@ function proposer(i,b){
   occupe(b,'Envoi…');
   gs().withSuccessHandler(function(r){if(r.erreur){libere(b);msg(r.erreur);return;}msg(r.texte);x.proposee=true;dessinerPanneau();E2=null;})
     .withFailureHandler(echec(b)).andreaProposer(PANNEAU.iso,PANNEAU.tech,x);
+}
+
+
+/* --- Décaler un rendez-vous (entretien, ramonage, intervention) --- */
+var DEC=null;
+function carteDecaler(){
+  return carte('📅 Décaler un rendez-vous',null,'<div class="sous" style="margin-bottom:6px">Entretiens, ramonages et interventions « Prévu ». Les installations se décalent dans l\'onglet du mois du tableau des ventes.</div>'+
+    '<input id="decF" placeholder="Chercher un client…" oninput="dessinerDecaler()" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;margin-bottom:6px"><div id="decalerZone">Chargement…</div>');
+}
+function chargerDecaler(){
+  gs().withSuccessHandler(function(d){DEC=d;dessinerDecaler();})
+    .withFailureHandler(function(){var z=document.getElementById('decalerZone');if(z)z.innerHTML=vide('Indisponible (script Google « DecalerRdv » à ajouter).');}).andreaRdvADecaler();
+}
+function dessinerDecaler(){
+  var z=document.getElementById('decalerZone');if(!z||!DEC)return;
+  var q=nrm(val('decF')||''),L=DEC.rdv.filter(function(x){return !q||nrm(x.client+' '+x.ville).indexOf(q)>=0;});
+  if(!L.length){z.innerHTML=vide(q?'Aucun résultat.':'Aucun rendez-vous prévu.');return;}
+  z.innerHTML=L.map(function(x){var k=x.src+x.l;
+    return '<div class="item"><div class="txt"><b>'+e(x.client)+'</b> – '+e(x.quoi)+'<div class="sous">'+e(x.date)+(x.creneau?' · '+e(x.creneau):'')+' · '+e(x.ville)+(x.tech?' · '+e(x.tech):'')+'</div>'+
+      '<div id="decB'+k+'"><button class="btn petit" onclick="ouvrirDecal(\''+k+'\')">📅 Décaler</button></div></div></div>';}).join('');
+}
+function ouvrirDecal(k){
+  var x=DEC.rdv.filter(function(r){return r.src+r.l==k;})[0];if(!x)return;
+  var hs='<option value="">— sans heure —</option>'+DEC.horaires.map(function(h){return '<option value="'+e(h)+'"'+(h==x.h?' selected':'')+'>Arrivée '+e(h.replace('-',' – '))+'</option>';}).join('')+
+    '<option value="matin"'+(x.h=='matin'?' selected':'')+'>Matin</option><option value="après-midi"'+(x.h=='après-midi'?' selected':'')+'>Après-midi</option>';
+  var ts=DEC.techs.map(function(t){return '<option'+(t==x.tech?' selected':'')+'>'+e(t)+'</option>';}).join('');
+  document.getElementById('decB'+k).innerHTML='<div class="mini"><input type="date" id="dD'+k+'" value="'+e(x.iso)+'"><select id="dH'+k+'">'+hs+'</select><select id="dT'+k+'">'+ts+'</select></div>'+
+    '<label style="display:block;margin:6px 0;font-size:14px"><input type="checkbox" id="dM'+k+'"'+(x.mail?' checked':' disabled')+'> Prévenir le client par mail'+(x.mail?' ('+e(x.mail)+')':' (pas d\'adresse mail)')+'</label>'+
+    '<button class="btn vert petit" onclick="validerDecal(\''+k+'\',false,this)">Valider le changement</button> <button class="x" onclick="dessinerDecaler()">Annuler</button>';
+}
+function validerDecal(k,forcer,b){
+  var x=DEC.rdv.filter(function(r){return r.src+r.l==k;})[0],d=val('dD'+k),h=val('dH'+k),t=val('dT'+k),m=document.getElementById('dM'+k).checked;
+  if(!d){msg('Choisissez la nouvelle date');return;}
+  if(d==x.iso&&h==x.h&&t==x.tech){msg('Rien n\'a changé');return;}
+  if(!forcer&&!confirm('Décaler '+x.client+' au '+d.split('-').reverse().join('/')+(h?' ('+h.replace('-',' – ')+')':'')+' avec '+t+(m?' et prévenir le client par mail':' (sans prévenir le client)')+' ?'))return;
+  occupe(b,'…');
+  gs().withSuccessHandler(function(r){libere(b);
+    if(r.conflit){if(confirm('Attention : '+r.conflit+'.\n\nDécaler quand même ?'))validerDecal(k,true,b);return;}
+    if(r.erreur){msg(r.erreur);return;}msg(r.texte);E2=null;D=null;charger();
+  }).withFailureHandler(echec(b)).andreaDecalerRdv(x.src,x.l,d,h,t,m,!!forcer);
 }
 
 /* --- Interventions à planifier --- */
