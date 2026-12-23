@@ -388,7 +388,7 @@ function afficherBonjour(){if(RAPIDE||!D||!D.taches)return;
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
   var hr=aPrendre.length?aPrendre.map(function(x){return '<div class="item"><div class="txt"><div class="clic" onclick="ficheRdv('+x.l+')">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.ville)+' <span class="voir">› fiche</span>'+
-    '<div class="sous">'+esc(txt(x.tel))+(x.notes?' · '+liensPJ(x.notes):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div></div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
+    '<div class="sous">'+esc(txt(x.tel))+(sansAppels(x.notes)?' · '+liensPJ(sansAppels(x.notes)):'')+'</div><div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+'</div></div>'+boutonsAP(x)+'</div></div>'}).join(''):'<div class="vide">Aucun rendez-vous à prendre.</div>';
   var parSource={};aPrendre.forEach(function(x){var k=source(x.par);parSource[k]=(parSource[k]||0)+1});
   var src=Object.keys(parSource).map(function(k){return k+' : '+parSource[k]}).join(' · ');
   if(plusTard.length)hr+='<div class="sous" style="margin-top:8px">🔔 '+plusTard.length+' prospect(s) à rappeler plus tard (prochain : '+esc(plusTard.sort(function(a,b){return a.date-b.date})[0].client)+' le '+dateCourte(plusTard[0].date)+')</div>';
@@ -564,9 +564,13 @@ function resumeJour(){
   el.innerHTML=h}
 
 function telNum(t){var d=txt(t).split(/[\/,;]/)[0].replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d.length>=9?d:''}
+function appels(no){return txt(no).split(' · ').filter(function(t){return t.indexOf('📵')>=0})}
+function sansAppels(no){return txt(no).split(' · ').filter(function(t){return t.indexOf('📵')<0}).join(' · ')}
+function listeAppels(x){var a=appels(x.notes);return a.length?'<div class="ap-appels" style="margin-top:6px;font-size:14px;color:#666"><b style="color:#444">📵 Appels sans réponse ('+a.length+')</b>'+
+  a.map(function(t){return '<div style="padding-left:22px">• '+esc(t.replace(/\s*:\s*📵.*$/,''))+'</div>'}).join('')+'</div>':''}
 function boutonsAP(x){var n=telNum(x.tel);
   return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+(n?'<button class="btn" style="background:#f1f1f1;color:#444;font-weight:600" onclick="pasRepondu('+x.l+',this)">📵 Pas répondu</button>':'')+
-    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'}
+    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'+listeAppels(x)}
 
 
 /* ======================= Fiche d'un rendez-vous (clic sur un client ou un RDV) ======================= */
@@ -598,7 +602,7 @@ function ficheRdv(l){
     (/^W/.test(x.id)?'<div class="titre-bloc">📩 Message du client</div><div id="fMsgCli"><div class="vide">Lecture du mail…</div></div>':'')+
     '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>'+'<button class="btn" style="background:#f1f1f1;color:#444;font-weight:600" onclick="pasRepondu('+l+',this)">📵 Pas répondu</button>':'')+
     (x.mail?'<button class="ap-fix" onclick="repondre('+l+')">✉️ Répondre par mail</button>':'')+'</div>'+
-    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,'').replace(/<button[^>]*pasRepondu[^>]*>[^<]*<\/button>/,''):'')+
+    (estAPrendre(x)?boutonsAP(x).replace(/<a class="ap-tel"[^>]*>[^<]*<\/a>|<button class="ap-tel"[^>]*>[^<]*<\/button>/,'').replace(/<button[^>]*pasRepondu[^>]*>[^<]*<\/button>/,'').replace(/<div class="ap-appels"[\s\S]*$/,''):'')+
     // prendre une note
     '<div class="titre-bloc">📝 Ajouter une note</div><textarea id="fnNote" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px" placeholder="Ex. : rappeler après 18 h, veut un devis granulés…"></textarea>'+
     '<div style="margin-top:6px"><button class="ap-fix" onclick="ajouterNote('+l+')">💾 Enregistrer la note</button></div>'+
@@ -722,7 +726,7 @@ function afficherRdv(){
     '<div class="plein"><button class="btn rouge" id="fOk" onclick="enregistrerRdv()">Ajouter à mes RDV à prendre</button></div></div>';
   h+=carte('➕ Nouveau rendez-vous à prendre',null,f,RAPIDE);
   var ligne=function(x,actions){return '<div class="item"><div class="txt"><div class="clic" onclick="ficheRdv('+x.l+')">'+rappelEtiq(x)+typeEtiq(x.type)+'<b>'+esc(x.client)+'</b> '+esc(x.cp)+' '+esc(x.ville)+' <span class="voir">› fiche</span>'+
-    '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+esc(txt(x.tel))+(x.mail?' · '+esc(x.mail):'')+'</div>'+(x.notes?'<div class="sous">📝 '+liensPJ(x.notes)+'</div>':'')+
+    '<div class="sous">'+(x.adr?esc(x.adr)+' · ':'')+esc(txt(x.tel))+(x.mail?' · '+esc(x.mail):'')+'</div>'+(sansAppels(x.notes)?'<div class="sous">📝 '+liensPJ(sansAppels(x.notes))+'</div>':'')+
     '<div class="sous">Source : '+esc(source(x.par))+(x.le?' le '+dateCourte(x.le):'')+(x.date&&x.statut==='Pris'?' · <b>RDV '+jourCourt(x.date)+(x.date.getHours()?' '+heure(+x.date):'')+'</b>':'')+'</div></div>'+actions(x)+'</div></div>'};
   h+=carte('📞 À prendre',aP.length,aP.length?aP.map(function(x){return ligne(x,function(x){return boutonsAP(x)})}).join(''):'<div class="vide">Aucun.</div>');
   if(RAPIDE)h+=carte('📅 Mon planning',null,'<div id="planning"></div>',true);
