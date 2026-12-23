@@ -699,7 +699,7 @@ function afficherRdv(){
   var el=document.getElementById('rdv');
   if(D&&DEST===null){var c=TECHS.filter(function(t){return /^c[eé]dric/i.test(t.prenom)})[0]||TECHS[0];DEST=c?c.nom:'andrea'}
   if(!D){el.innerHTML='<div class="vide">Chargement…</div>';return}
-  var R=mesRdv(),aP=R.filter(estAPrendre),tard=R.filter(estPlusTard).sort(function(a,b){return a.date-b.date}),pris=R.filter(function(x){return x.statut==='Pris'}).sort(function(a,b){return (a.date||0)-(b.date||0)});
+  var R=mesRdv(),aP=R.filter(estAPrendre),tard=R.filter(estPlusTard).sort(function(a,b){return a.date-b.date}),auj0=new Date(new Date().setHours(0,0,0,0)),pris=R.filter(function(x){return x.statut==='Pris'&&!(x.date&&x.date<auj0)}).sort(function(a,b){return (a.date||0)-(b.date||0)});
   var h='<div class="grille">';
   var f='<div class="form'+(TYPE==='Perso'?' perso':'')+'" id="fForm"><div class="plein ac pro"><label>Client (tape le nom : je le cherche dans le fichier clients)</label><input id="fNom" autocomplete="off" oninput="chercher()" onkeydown="clavier(event)"><div class="sugg" id="sugg" hidden></div></div>'+
     '<div class="plein"><label>Pour</label><div class="types">'+['Devis','Visite client','Intervention','Autre','Perso'].map(function(t){return '<button type="button" class="'+(TYPE===t?'on':'')+'" onclick="choisirType(this,\''+t+'\')">'+(t==='Intervention'?'🔧 Intervention / SAV':t==='Perso'?'🏠 Perso':t)+'</button>'}).join('')+'</div></div>'+
