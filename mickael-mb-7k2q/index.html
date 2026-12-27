@@ -309,7 +309,8 @@ function charger(){
     {op:'lire',f:'ventes',plage:"'Mail'!A1:B90",affiche:true},
     {op:'lire',f:'rdv',plage:"'"+ONGLET_JOURNAL+"'!A2:E3000"},
     {op:'lire',f:'ventes',plage:"'Interventions'!T14:T80"},
-    {op:'lire',f:'ventes',plage:"'Techniciens'!A4:A23"}]);
+    {op:'lire',f:'ventes',plage:"'Techniciens'!A4:A23"},
+    {op:'lire',f:'ventes',plage:"'Marges devis'!A2:D1500"}]);
   lot(ops).then(function(r){
     var errs=r.filter(function(x){return x.erreur}).map(function(x){return x.erreur});
     D={techs:val(r[0],[]),demandes:val(r[1],[]),props:val(r[2],[]),taches:val(r[3],[]),tablette:val(r[4],[]),ouv:val(r[5],[]),
@@ -317,6 +318,7 @@ function charger(){
     MOIS_SAISON.forEach(function(m,i){D.mois[m]=val(r[9+i],[])});
     var k=9+MOIS_SAISON.length;D.devis=val(r[k],[]);D.mail=val(r[k+1],[]);D.journal=val(r[k+2],[]);
     D.raisons=val(r[k+3],[]).map(function(x){return txt(x[0])}).filter(Boolean);D.techsVente=val(r[k+4],[]).map(function(x){return txt(x[0])}).filter(Boolean);
+    D.couts={};val(r[k+5],[]).forEach(function(x){if(txt(x[0]))D.couts[txt(x[0])]={poele:nombre(x[2]),acc:nombre(x[3])}});
     TECHS=D.techs.filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
     afficherBonjour();chargerSemaine();importerSite();chargerClients();
   }).catch(function(e){document.getElementById('bonjour').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
@@ -1011,8 +1013,11 @@ function rendreStock(){
 /* ======================= Onglet Devis ======================= */
 // Colonnes de l'onglet « Devis » (à partir de A) : 0 date · 1 client · 2 objet · 3 montant TTC · 4 statut · 5 e-mail · 9 1re relance · 10 2e relance
 // 11 converti le · 12 notes · 13 id PDF · 14 CP · 15 ville · 16 tél · 17 adresse · 20 n° · 21 relancer ? · 22 suivi
+// 6 délai 1re relance · 7 délai 2e relance · 18 TVA. Coûts d'achat : onglet « Marges devis » du tableau des ventes (jamais dans cette page : le dépôt est public)
+function tauxTva(v){if(v===''||v==null)return null;if(typeof v==='number')return v<1?v:v/100;var s=String(v).trim();return s?nombre(s)/100:null}
+function margeDevis(d){var c=D.couts&&D.couts[d.num];if(!c||!d.ttc||d.tva==null)return null;var ht=d.ttc/(1+d.tva),m=ht-c.poele-c.acc;return {ht:ht,m:m,pct:Math.round(m/ht*1000)/10}}
 function lesDevis(){return D.devis.map(function(r,i){return {l:8+i,date:enDate(r[0]),client:txt(r[1]),objet:txt(r[2]),ttc:nombre(r[3]),statut:txt(r[4]),mail:txt(r[5]),
-  r1:enDate(r[9]),r2:enDate(r[10]),notes:txt(r[12]),id:txt(r[13]),cp:txt(r[14]),ville:txt(r[15]),tel:r[16],adr:txt(r[17]),num:txt(r[20]),suivi:txt(r[22])}}).filter(function(d){return d.client})}
+  r1:enDate(r[9]),r2:enDate(r[10]),notes:txt(r[12]),id:txt(r[13]),cp:txt(r[14]),ville:txt(r[15]),tel:r[16],adr:txt(r[17]),num:txt(r[20]),suivi:txt(r[22]),d1:txt(r[6]),d2:txt(r[7]),relancer:txt(r[21]),tva:tauxTva(r[18])}}).filter(function(d){return d.client})}
 function journal(num){return D.journal.filter(function(j){return txt(j[1])===num}).map(function(j){return {le:enDate(j[0]),action:txt(j[3]),detail:txt(j[4])}})}
 function noter(d,action,detail){var ligne=[{$d:new Date().toISOString()},d.num,d.client,action,detail||''];D.journal.push(ligne);
   return {op:'ajouter',f:'rdv',onglet:ONGLET_JOURNAL,entetes:['Le','N° devis','Client','Action','Détail'],ligne:ligne}}
@@ -1029,7 +1034,7 @@ function afficherDevis(){
     '<a class="btn rouge" style="display:inline-block;text-decoration:none;font-size:16px;padding:12px 18px" href="'+LIEN_CLAUDE+'" target="_blank">📷 Faire un devis avec Claude</a>');
   // devis en cours : une ligne par client (relance / appel à droite), détail des devis en dépliant
   var hc=ordre.length?'<input id="dFiltre" placeholder="🔍 Chercher un client" oninput="filtrerDevis()" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;margin:6px 0 4px;font-size:15px">'+
-    '<table class="tdev">'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)}),d=g[0],c=g[0],cm=g.filter(function(x){return x.mail})[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
+    '<table class="tdev">'+ordre.map(function(k,i){var g=grp[k].slice().sort(function(a,b){return (b.date||0)-(a.date||0)||b.l-a.l}),d=g[0],c=g[0],cm=g.filter(function(x){return x.mail})[0],n=telNum(g.map(function(x){return x.tel}).filter(Boolean)[0]);
       var age=d.date?Math.round((jour0(new Date())-jour0(d.date))/864e5):null,J=[];g.forEach(function(x){J=J.concat(journal(x.num))});
       var rel=d.r2?'2e relance '+dateCourte(d.r2):d.r1?'1re relance '+dateCourte(d.r1):'pas encore relancé';
       var rc=d.r2?'2e rel. '+dateCourte(d.r2):d.r1?'relancé '+dateCourte(d.r1):'non relancé';
@@ -1038,8 +1043,8 @@ function afficherDevis(){
         '<td class="act">'+(d.id?'<button class="ico rouge" onclick="'+(g.length>1?'deplier('+i+')':'signer('+d.l+')')+'"><span>✍️</span><small>Signer</small></button>':'<span class="ico off"><span>✍️</span><small>Signer</small></span>')+
         (cm?'<button class="ico" onclick="composer('+cm.l+',\'relance\')"><span>✉️</span><small>Relancer</small></button>':'<span class="ico off"><span>✉️</span><small>Relancer</small></span>')+
         (n?'<a class="ico vert" href="tel:'+n+'"><span>📞</span><small>Appeler</small></a>':'<span class="ico off"><span>📞</span><small>Appeler</small></span>')+'</td></tr>'+
-        '<tr class="det" id="det'+i+'" hidden><td colspan="2">'+(n?tel(g.map(function(x){return x.tel}).filter(Boolean)[0])+' · ':'')+esc(cm?cm.mail:'pas d\'e-mail')+
-        g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+
+        '<tr class="det" id="det'+i+'" hidden><td colspan="2">'+(n?tel(g.map(function(x){return x.tel}).filter(Boolean)[0])+' · ':'')+esc(cm?cm.mail:'pas d\'e-mail')+blocRelances(g)+
+        g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+ligneMarge(d)+
           Jd.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
           '<div class="ap-bt">'+(d.id?'<a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+esc(d.id)+'/view">📄 Ouvrir</a><button class="ap-fix" onclick="signer('+d.l+')">✍️ Faire signer</button>':'')+
           '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button></div></div>'}).join('')+'</td></tr>'}).join('')+'</table>'
@@ -1058,6 +1063,39 @@ function afficherDevis(){
     :'<div class="vide">Aucun devis validé ce mois-ci.</div>';
   h+=carte('✅ Devis validés en '+m.toLowerCase(),ventes.length,hv,true);
   el.innerHTML=h+'</div>'}
+/* ---------- Marge et réglage des relances (écrits dans l'onglet « Devis » : G, H et V) ---------- */
+var DELAIS1=['Pas de relance','3 jours','5 jours','7 jours','10 jours','14 jours','21 jours','30 jours'],DELAIS2=['Pas de 2e relance','15 jours','21 jours','30 jours','45 jours','60 jours'];
+function ligneMarge(d){var x=margeDevis(d);return x?'<div style="margin-top:4px;font-size:14px">'+euros(x.ht)+' HT · marge brute <b>'+euros(x.m)+'</b> · <b>'+String(x.pct).replace('.',',')+' %</b></div>':'<div class="sous">Marge : coûts non renseignés</div>'}
+function nbJours(t){var m=/(\d+)\s*j/i.exec(t||'');return m?+m[1]:null}
+function choixDelai(champ,liste,v,ls,fige){var l=liste.slice();if(v&&l.indexOf(v)<0)l.push(v);
+  return '<select data-champ="'+champ+'"'+(fige?' disabled':'')+' onchange="reglerRelance(['+ls+'],this)" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:16px;background:#fff">'+
+    (v?'':'<option value="" selected>Délai habituel</option>')+l.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
+// toutes les lignes du client (même nom ou même e-mail, devis refusés compris) : pour le script du tableau, un seul « Non » suffit à arrêter ses relances
+function lignesClient(ls){var cle=function(r){return sansAcc(txt(r[1])).replace(/[^a-z0-9 ]+/g,' ').trim().split(/\s+/).sort().join(' ')},noms={},mails={},out={},n=0,m=-1;
+  ls.forEach(function(l){out[l]=1});
+  while(m!==n){m=n;D.devis.forEach(function(r,i){var l=8+i,k=cle(r),e=txt(r[5]).toLowerCase();if(!k)return;if(out[l]||noms[k]||(e&&mails[e])){out[l]=1;noms[k]=1;if(e)mails[e]=1}});n=Object.keys(out).length}
+  return Object.keys(out).map(Number)}
+function blocRelances(g){var d=g[0],lg=g.map(function(x){return x.l}),ls=lg.join(','),non=lignesClient(lg).some(function(l){return /^non$/i.test(txt(D.devis[l-8][21]))}),dem=plusJ(jour0(new Date()),1),
+    r1=g.map(function(x){return x.r1}).filter(Boolean)[0],r2=g.map(function(x){return x.r2}).filter(Boolean)[0],j1=nbJours(d.d1),j2=nbJours(d.d2),tot=function(x){return x<dem?dem:x},
+    p1=!r1&&d.date&&j1?tot(jour0(plusJ(d.date,j1))):null,p2=!r2&&j2?(r1?tot(jour0(plusJ(r1,j2))):p1?plusJ(p1,j2):null):null,
+    info=function(fait,prevu){return '<div class="sous">'+(fait?'✅ envoyée le '+dateCourte(fait):non?'désactivée':prevu?'prévue le '+dateCourte(prevu):'')+'&nbsp;</div>'};
+  return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>🔁 Relances automatiques</b>'+(g.length>1?' <span class="sous">pour tous ses devis en cours</span>':'')+
+    '<div style="display:flex;gap:8px;margin-top:6px"><label style="flex:1;min-width:0;font-size:13px">1re relance'+choixDelai('d1',DELAIS1,d.d1,ls,non||r1)+info(r1,p1)+'</label>'+
+    '<label style="flex:1;min-width:0;font-size:13px">2e, après la 1re'+choixDelai('d2',DELAIS2,d.d2,ls,non||r2)+info(r2,p2)+'</label></div>'+
+    '<label style="display:block;font-size:15px;margin-top:4px"><input type="checkbox" data-champ="relancer" style="width:auto" onchange="reglerRelance(['+ls+'],this)"'+(non?'':' checked')+'> Relancer ce client automatiquement</label></div>'}
+function reglerRelance(ls,e){var champ=e.dataset.champ,v=champ==='relancer'?(e.checked?'Oui':'Non'):e.value,col={d1:'G',d2:'H',relancer:'V'}[champ],k={d1:6,d2:7,relancer:21}[champ];if(!v)return;
+  var ouvert=e.closest('tr.det').id,vals={},vis=ls.filter(function(l){return txt(D.devis[l-8][23])})[0]||ls[0];e.disabled=true;
+  if(champ==='relancer')ls=lignesClient(ls);
+  // « Non » seulement sur la ligne visible du tableau (colonne X remplie) : Andrea peut la remettre sur « Oui » sans chercher les lignes masquées
+  ls.forEach(function(l){vals[l]=v==='Non'&&l!==vis?'Oui':v});
+  // vérifie d'abord que les lignes n'ont pas bougé dans le tableau (id du PDF, colonne N)
+  lot(ls.map(function(l){return {op:'lire',f:'ventes',plage:"'Devis'!N"+l+':N'+l}})).then(function(r){
+    ls.forEach(function(l,i){var x=r[i];if(x.erreur)throw new Error(x.erreur);if(txt(x.v[0][0])!==txt(D.devis[l-8][13]))throw new Error('le tableau a changé, recharge la page puis recommence')});
+    return lot(ls.map(function(l){return {op:'ecrire',f:'ventes',plage:"'Devis'!"+col+l,valeurs:[[vals[l]]]}}))
+  }).then(function(r){var ko=r.filter(function(x){return x.erreur})[0];if(ko)throw new Error(ko.erreur);
+    ls.forEach(function(l){D.devis[l-8][k]=vals[l]});msg('Relance enregistrée : '+(champ==='relancer'?(v==='Oui'?'activée':'désactivée'):v)+'.');redessiner(ouvert)
+  }).catch(function(x){msg('Non enregistré : '+x.message);redessiner(ouvert)})}
+function redessiner(ouvert){var q=(document.getElementById('dFiltre')||{}).value||'';afficherDevis();var f=document.getElementById('dFiltre');if(f&&q){f.value=q;filtrerDevis()}var t=document.getElementById(ouvert);if(t)t.hidden=false}
 function deplier(i){var t=document.getElementById('det'+i);t.hidden=!t.hidden}
 function filtrerDevis(){var q=sansAcc(document.getElementById('dFiltre').value).trim();document.querySelectorAll('.tdev tr.dl').forEach(function(tr){tr.hidden=q&&tr.dataset.k.indexOf(q)<0;if(tr.hidden)tr.nextSibling.hidden=true})}
 function devisLigne(l){return lesDevis().filter(function(d){return d.l===l})[0]}
