@@ -1,4 +1,4 @@
-/* ======================= Onglet Garanties (Bonjour Mickael) =======================
+/* ======================= Onglet Garanties (Bonjour Mickael et Bonjour Andrea) =======================
    Facturier de Cédric (statut « Garantie ») → dossier → Edilkamin → fiche de renvoi → facture.
    Les dossiers sont dans l'onglet « Garanties » du tableau « Suivi garanties ».
    Aucun mot de passe Edilkamin ici : la saisie sur leur site se fait avec Claude, sur l'ordinateur de Mickael. */
@@ -85,10 +85,10 @@ function rendreGaranties(){var z=document.getElementById('garanties'),G=GAR.dos,
   var nv=GAR.nouv.map(function(g,i){return '<div class="item"><div class="txt"><b>'+esc(g.client)+'</b> <span class="etiq">'+esc(g.ft)+'</span><div class="sous">'+esc([g.poele||'poêle non noté',g.sn?'n° '+g.sn:'n° de série non noté','du '+g.date].join(' · '))+'</div><div class="sous">« '+esc(g.note||'aucune note')+' »</div></div><button class="btn rouge petit" '+(AUTO_GAR?'disabled ':'')+'onclick="creerGar('+i+',this)">'+(AUTO_GAR?'Création…':'Créer le dossier')+'</button></div>'}).join('');
   var np=n(prete),nf=G.filter(aFacturer).length;
   z.innerHTML=(GAR.err.length?'<div class="alerte">Une partie des tableaux n\'a pas pu être lue : '+esc(GAR.err.join(' ; '))+'</div>':'')+
-    '<div class="stk-outils"><button class="btn rouge" onclick="envoyerGar()">Envoyer les garanties prêtes ('+np+')</button><button class="btn" onclick="factureGar()">Préparer la facture ('+nf+')</button><button class="btn" onclick="ficheGar(0)">+ Dossier</button><button class="btn petit" onclick="afficherGaranties(true)">↻ Actualiser</button></div>'+
+    '<div class="stk-outils">'+(window.GAR_ANDREA?'':'<button class="btn rouge" onclick="envoyerGar()">Envoyer les garanties prêtes ('+np+')</button>')+'<button class="btn" onclick="factureGar()">Préparer la facture ('+nf+')</button><button class="btn" onclick="ficheGar(0)">+ Dossier</button><button class="btn petit" onclick="afficherGaranties(true)">↻ Actualiser</button></div>'+
     '<div class="grille">'+(nv?carte('Nouvelles dans le facturier',GAR.nouv.length,nv,true):'')+
     carte('Suivi des garanties',L.length,'<div class="chips" style="margin:8px 0">'+F.map(function(x){return '<button class="'+(x[0]===GF?'on':'')+'" onclick="GF=\''+x[0]+'\';rendreGaranties()">'+x[1]+' ('+n(x[2])+')</button>'}).join('')+'</div>'+(L.map(ligne).join('')||'<div class="vide">Aucun dossier ici.</div>'),true)+'</div>'+
-    '<div class="sous" style="margin-top:10px">Lu à '+heure(GAR.le)+'. Les réponses d\'Edilkamin sont relevées le mardi matin.</div>'}
+    '<div class="sous" style="margin-top:10px">Lu à '+heure(GAR.le)+'. Les réponses d\'Edilkamin sont relevées le mardi matin.'+(window.GAR_ANDREA?' L\'envoi à Edilkamin se fait depuis Bonjour Mickael ('+np+' prête'+(np>1?'s':'')+').':'')+'</div>'}
 
 function rangG(g){return CLE_GAR.map(function(k){return String(g[k]||'').replace(/^=/,"'=")})}
 function sauverGar(g,ensuite){var p;

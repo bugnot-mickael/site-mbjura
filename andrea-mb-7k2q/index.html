@@ -102,6 +102,7 @@ a{color:var(--rouge)}
     <button class="on" data-o="journee" onclick="onglet('journee')">Ma journée</button>
     <button data-o="entretiens" onclick="onglet('entretiens')">Entretiens &amp; interventions</button>
     <button data-o="ventes" onclick="onglet('ventes')">Ventes</button>
+    <button data-o="garanties" onclick="onglet('garanties')">Garanties</button>
   </nav>
 </header>
 <main>
@@ -109,6 +110,7 @@ a{color:var(--rouge)}
   <div id="journee" style="display:none"></div>
   <div id="entretiens" style="display:none"></div>
   <div id="ventes" style="display:none"></div>
+  <div id="garanties" style="display:none;margin:-14px"></div>
 </main>
 <div id="msg"></div>
 
@@ -152,11 +154,21 @@ function onglet(o){
   document.getElementById('journee').style.display=o=='journee'&&D?'block':'none';
   document.getElementById('entretiens').style.display=o=='entretiens'&&E2?'block':'none';
   document.getElementById('ventes').style.display=o=='ventes'&&V3?'block':'none';
+  document.getElementById('garanties').style.display=o=='garanties'?'block':'none';
+  document.getElementById('vmBtn').style.display=o=='garanties'?'none':'';
+  if(o=='garanties'){document.getElementById('chargement').style.display='none';ouvrirGaranties();return;}
   if(o=='ventes'){if(V3)afficherV();else chargerV();}
   if(o=='entretiens'){if(E2)afficherE();else chargerE();}
   if(o=='journee'){if(D)afficher();else charger();}
 }
+// onglet Garanties : garanties.html dans un cadre, qui occupe tout l'écran sous l'en-tête
+function ouvrirGaranties(){var z=document.getElementById('garanties');
+  if(!z.firstChild)z.innerHTML='<iframe src="garanties.html?v=1" title="Garanties" style="display:block;width:100%;border:0"></iframe>';
+  tailleGaranties();}
+function tailleGaranties(){var f=document.querySelector('#garanties iframe');if(f)f.style.height=Math.max(420,window.innerHeight-document.querySelector('header').offsetHeight)+'px';}
+window.addEventListener('resize',tailleGaranties);
 function charger(){
+  if(ONG=='garanties')return;
   if(ONG=='entretiens'){D=null;chargerE();return;}
   if(ONG=='ventes'){chargerV();return;}
   E2=null;
