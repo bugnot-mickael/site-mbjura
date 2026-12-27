@@ -1041,7 +1041,7 @@ function afficherDevis(){
       return '<tr class="dl" data-k="'+esc(sansAcc(c.client+' '+c.ville))+'"><td class="cli" onclick="deplier('+i+')"><div class="l1"><b>'+esc(c.client)+'</b>'+(g.length>1?' <span class="nb">'+g.length+' devis en cours</span>':'')+' <span class="sous">▾</span></div>'+
         '<div class="l2">'+(g.length>1?'dernier : ':'')+euros(d.ttc)+(age!=null?' · J+'+age:'')+' · '+rc+'</div></td>'+
         '<td class="act">'+(d.id?'<button class="ico rouge" onclick="'+(g.length>1?'deplier('+i+')':'signer('+d.l+')')+'"><span>✍️</span><small>Signer</small></button>':'<span class="ico off"><span>✍️</span><small>Signer</small></span>')+
-        (cm?'<button class="ico" onclick="composer('+cm.l+',\'relance\')"><span>✉️</span><small>Relancer</small></button>':'<span class="ico off"><span>✉️</span><small>Relancer</small></span>')+
+        (cm?'<button class="ico" onclick="composer('+g[0].l+',\'relance\')"><span>✉️</span><small>Relancer</small></button>':'<span class="ico off"><span>✉️</span><small>Relancer</small></span>')+
         (n?'<a class="ico vert" href="tel:'+n+'"><span>📞</span><small>Appeler</small></a>':'<span class="ico off"><span>📞</span><small>Appeler</small></span>')+'</td></tr>'+
         '<tr class="det" id="det'+i+'" hidden><td colspan="2">'+(n?tel(g.map(function(x){return x.tel}).filter(Boolean)[0])+' · ':'')+esc(cm?cm.mail:'pas d\'e-mail')+blocRelances(g)+
         g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+ligneMarge(d)+
@@ -1079,7 +1079,7 @@ function blocRelances(g){var d=g[0],lg=g.map(function(x){return x.l}),ls=lg.join
     r1=g.map(function(x){return x.r1}).filter(Boolean)[0],r2=g.map(function(x){return x.r2}).filter(Boolean)[0],j1=nbJours(d.d1),j2=nbJours(d.d2),tot=function(x){return x<dem?dem:x},
     p1=!r1&&d.date&&j1?tot(jour0(plusJ(d.date,j1))):null,p2=!r2&&j2?(r1?tot(jour0(plusJ(r1,j2))):p1?plusJ(p1,j2):null):null,
     info=function(fait,prevu){return '<div class="sous">'+(fait?'✅ envoyée le '+dateCourte(fait):non?'désactivée':prevu?'prévue le '+dateCourte(prevu):'')+'&nbsp;</div>'};
-  return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>🔁 Relances automatiques</b>'+(g.length>1?' <span class="sous">pour tous ses devis en cours</span>':'')+
+  return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>🔁 Relances automatiques</b>'+(g.length>1?' <span class="sous">un seul mail pour ses '+g.length+' devis</span>':'')+
     '<div style="display:flex;gap:8px;margin-top:6px"><label style="flex:1;min-width:0;font-size:13px">1re relance'+choixDelai('d1',DELAIS1,d.d1,ls,non||r1)+info(r1,p1)+'</label>'+
     '<label style="flex:1;min-width:0;font-size:13px">2e, après la 1re'+choixDelai('d2',DELAIS2,d.d2,ls,non||r2)+info(r2,p2)+'</label></div>'+
     '<label style="display:block;font-size:15px;margin-top:4px"><input type="checkbox" data-champ="relancer" style="width:auto" onchange="reglerRelance(['+ls+'],this)"'+(non?'':' checked')+'> Relancer ce client automatiquement</label></div>'}
@@ -1104,28 +1104,33 @@ function devisLigne(l){return lesDevis().filter(function(d){return d.l===l})[0]}
 function fenetre(titre,corps){fermer();var f=document.createElement('div');f.id='fen';f.onclick=function(e){if(e.target===f)fermer()};
   f.innerHTML='<div class="fen"><h3>'+titre+'<button class="ap-sup" style="float:right" onclick="fermer()">✕</button></h3><div id="fenCorps">'+corps+'</div></div>';document.body.appendChild(f)}
 function fermer(){var f=document.getElementById('fen');if(f)f.remove()}
+// devis en cours du même client (même nom ou même e-mail), et date de sa 1re relance, quel que soit le devis où elle est notée
+function devisClient(l){var ls=lignesClient([l]);return lesDevis().filter(function(x){return ls.indexOf(x.l)>=0&&(x.l===l||!/accept|refus/i.test(x.statut))})}
+function dejaRelance(l){return devisClient(l).map(function(x){return x.r1}).filter(Boolean)[0]||null}
 function composer(l,genre,pjSigne){
-  var d=devisLigne(l),objet,texte,r2=genre==='relance'&&d.r1;
+  var d=devisLigne(l),objet,texte,r2=genre==='relance'&&dejaRelance(l),gt=genre==='relance'?devisClient(l):[d],
+    mel=d.mail||(gt.filter(function(x){return x.mail})[0]||{}).mail||'',plus=gt.length>1,
+    pjs=pjSigne||gt.filter(function(x,i){return x.id&&(!x.num||gt.findIndex(function(y){return y.num===x.num&&y.id})===i)}).map(function(x){return x.id}).join(',');
   var nom=d.client.split(/\s+/)[0];
   if(genre==='relance'){objet=texteMail(r2?'Objet — 2e relance devis':'Objet — relance devis')||'Votre devis MB énergie';
-    texte=(texteMail(r2?'Message — 2e relance devis':'Message — relance devis')||'Bonjour Monsieur/Madame {client},\n\nAvez-vous pu consulter notre devis ?').replace(/\{client\}/g,nom).replace(/\{poele\}/g,d.objet||'votre projet de chauffage')}
+    texte=(texteMail(r2?'Message — 2e relance devis':'Message — relance devis')||'Bonjour Monsieur/Madame {client},\n\nAvez-vous pu consulter notre devis ?').replace(/\{client\}/g,nom).replace(/\{poele\}/g,!plus&&d.objet||'votre projet de chauffage')}
   else if(genre==='signe'){objet='Votre devis signé '+d.num+' – MB Énergie';texte='Bonjour Monsieur/Madame '+nom+',\n\nVeuillez trouver ci-joint votre devis '+d.num+' signé. Merci pour votre confiance !\n\nNous revenons vers vous pour fixer la date d\'installation.\n\n'+SIGNATURE_MAIL}
   else{objet='Votre devis '+d.num+' – MB Énergie';texte='Bonjour Monsieur/Madame '+nom+',\n\nVeuillez trouver ci-joint votre devis '+d.num+(d.objet?' pour '+d.objet:'')+'.\n\nNous restons à votre disposition pour toute question.\n\n'+SIGNATURE_MAIL}
   fenetre(genre==='relance'?(r2?'🔁 2e relance':'🔁 Relance')+' – '+esc(d.client):'✉️ Envoyer le devis'+(genre==='signe'?' signé':'')+' – '+esc(d.client),
-    '<div class="form"><div class="plein"><label>À</label><input id="mA" type="email" value="'+esc(d.mail)+'"></div><div class="plein"><label>Objet</label><input id="mO" value="'+esc(objet)+'"></div>'+
+    '<div class="form"><div class="plein"><label>À</label><input id="mA" type="email" value="'+esc(mel)+'"></div><div class="plein"><label>Objet</label><input id="mO" value="'+esc(objet)+'"></div>'+
     '<div class="plein"><label>Message</label><textarea id="mT" rows="10">'+esc(texte)+'</textarea></div>'+
-    ((pjSigne||d.id)?'<div class="plein"><label style="font-size:14px;color:#222"><input type="checkbox" id="mP" '+(genre==='relance'?'':'checked')+' style="width:auto"> Joindre le PDF du devis'+(pjSigne?' signé':'')+'</label></div>':'')+
-    '<div class="plein"><button class="btn rouge" id="mGo" onclick="envoyerMail('+l+',\''+genre+'\',\''+esc(pjSigne||d.id)+'\')">Envoyer</button></div></div>')}
+    (pjs?'<div class="plein"><label style="font-size:14px;color:#222"><input type="checkbox" id="mP" '+(genre==='relance'?'':'checked')+' style="width:auto"> '+(plus?'Joindre les PDF de ses devis':'Joindre le PDF du devis')+(pjSigne?' signé':'')+'</label></div>':'')+
+    '<div class="plein"><button class="btn rouge" id="mGo" onclick="envoyerMail('+l+',\''+genre+'\',\''+esc(pjs)+'\')">Envoyer</button></div></div>')}
 function envoyerMail(l,genre,pj){
-  var d=devisLigne(l),a=document.getElementById('mA').value.trim(),b=document.getElementById('mGo');
+  var d=devisLigne(l),r1=dejaRelance(l),a=document.getElementById('mA').value.trim(),b=document.getElementById('mGo');
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)){msg('Adresse mail invalide.');return}
   b.disabled=true;b.textContent='Envoi…';
   var joint=document.getElementById('mP')&&document.getElementById('mP').checked;
-  var ops=[{op:'mail',a:a,objet:document.getElementById('mO').value,texte:document.getElementById('mT').value,pj:joint&&pj?[pj]:[]}];
-  if(genre==='relance'){var c=d.r1?'K':'J';ops.push({op:'ecrire',f:'ventes',plage:"'Devis'!"+c+l,valeurs:[[{$d:new Date().toISOString()}]]})}
-  ops.push(noter(d,genre==='relance'?(d.r1?'2e relance par mail':'Relance par mail'):genre==='signe'?'Devis signé envoyé par mail':'Envoyé par mail',a));
+  var ops=[{op:'mail',a:a,objet:document.getElementById('mO').value,texte:document.getElementById('mT').value,pj:joint&&pj?pj.split(','):[]}];
+  if(genre==='relance'){var c=r1?'K':'J';ops.push({op:'ecrire',f:'ventes',plage:"'Devis'!"+c+l,valeurs:[[{$d:new Date().toISOString()}]]})}
+  ops.push(noter(d,genre==='relance'?(r1?'2e relance par mail':'Relance par mail'):genre==='signe'?'Devis signé envoyé par mail':'Envoyé par mail',a));
   lot(ops).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
-    if(genre==='relance'){var k=d.r1?10:9;D.devis[l-8][k]={$d:new Date().toISOString()}}
+    if(genre==='relance'){var k=r1?10:9;D.devis[l-8][k]={$d:new Date().toISOString()}}
     fermer();msg('Mail envoyé à '+a+'.');afficherDevis()
   }).catch(function(e){b.disabled=false;b.textContent='Envoyer';msg('Erreur : '+e.message)})}
 
