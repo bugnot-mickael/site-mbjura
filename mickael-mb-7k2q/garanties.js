@@ -33,7 +33,17 @@ function stockDe(ref){return ref&&GAR.stock[ref]}
 function stockTxt(ref){var s=stockDe(ref);return !ref?'':!s?'pas dans le stock':s.reste>0?'en stock : '+s.reste:s.cde>0?'stock 0, en commande : '+s.cde:'stock 0, à recommander'}
 function prixDe(p){return p.prix?nombre(p.prix):(GAR.prix[p.ref]||0)}
 function motsNom(s){return sansAcc(s).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(function(x){return x.length>1}).sort().join(' ')}
-function entretienDe(client){var k=motsNom(client);if(!k)return null;var l=GAR.ent.filter(function(e){return e.k===k})[0];return l||null}
+function entretienDe(client){var k=motsNom(client);if(!k)return null;return GAR.ent.filter(function(e){return e.k===k})[0]||null}
+// dernier entretien connu avant l'intervention (date « Fait » ou liste « Entretiens : … » des notes), sinon la date d'installation
+function dateEntretien(e,avant){if(!e)return '';var lim=dFr(avant)||new Date(),l=(e.notes.match(/Entretiens\s*:\s*([^·]*)/i)||['',''])[1],I=(e.notes.match(/Install\S*\s+le\s+(\d{1,2}\/\d{1,2}\/\d{4})/i)||['',''])[1];
+  var D=(l.match(/\d{1,2}\/\d{1,2}\/\d{4}/g)||[]).concat(e.fait?[e.fait]:[]).map(dFr).filter(function(d){return d&&d<=lim}).sort(function(a,b){return b-a});
+  return D.length?frD(D[0]):I&&dFr(I)<=lim?frD(dFr(I)):''}
+// distance par la route depuis Bletterans (itinéraire IGN) ; sans réponse, même estimation que les propositions de rendez-vous
+var BASE_GAR=[46.750531,5.466416];
+function lieuGar(q){return fetch('https://api-adresse.data.gouv.fr/search/?q='+encodeURIComponent(q)+'&limit=1&lat='+BASE_GAR[0]+'&lon='+BASE_GAR[1]).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];return f&&f.properties.score>0.5?[f.geometry.coordinates[1],f.geometry.coordinates[0]]:null}).catch(function(){return null})}
+function kmGar(client,ville){var e=entretienDe(client),q=e&&(!ville||motsNom(e.ville)===motsNom(ville))?e.adr:ville;if(!q)return Promise.resolve('');
+  return lieuGar(q).then(function(c){return c||q===ville||!ville?c:lieuGar(ville)}).then(function(c){if(!c)return '';var vol=distKm(BASE_GAR,c);if(vol>150)return '';
+    return fetch('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&optimization=fastest&getSteps=false&distanceUnit=kilometer&start='+BASE_GAR[1]+','+BASE_GAR[0]+'&end='+c[1]+','+c[0]).then(function(r){return r.json()}).then(function(j){if(!(j.distance>=0))throw 0;return j.distance}).catch(function(){return vol*1.3}).then(function(d){return String(Math.max(1,Math.round(d)))})}).catch(function(){return ''})}
 function limiteDe(g){if(g.limite)return dFr(g.limite);if(g.statut!=='À compléter')return null;var d=dFr(g.date);return d?plusJ(d,30):null}
 function manque(g){var m=[],P=piecesDe(g.pieces);
   if(!g.sn)m.push('n° de série');if(!dFr(g.date))m.push("date d'intervention");
@@ -48,7 +58,7 @@ function afficherGaranties(force){var z=document.getElementById('garanties');if(
     {op:'lire',f:'stock',plage:"'Pièces'!A5:F600",affiche:true},{op:'lire',f:'stock',plage:"'Sorties'!A5:H3000",affiche:true}]).then(function(r){
     if(r[0].erreur)throw new Error(r[0].erreur);
     GAR={dos:val(r[0],[]).map(function(x,i){var g={l:i+2};CLE_GAR.forEach(function(k,j){g[k]=txt(x[j])});return g}).filter(function(g){return g.id}),stock:{},prix:{},err:r.filter(function(x){return x.erreur}).map(function(x){return x.erreur}),le:new Date()};
-    GAR.ent=val(r[2],[]).filter(function(x){return txt(x[0])}).map(function(x){return {k:motsNom(x[0]),nom:txt(x[0]),ville:txt(x[3]),date:/^fait/i.test(txt(x[7]))?txt(x[8]):'',notes:txt(x[12])}});
+    GAR.ent=val(r[2],[]).filter(function(x){return txt(x[0])}).map(function(x){return {k:motsNom(x[0]),nom:txt(x[0]),adr:[txt(x[1]),txt(x[2]),txt(x[3])].filter(Boolean).join(' '),ville:txt(x[3]),fait:/^fait/i.test(txt(x[7]))?txt(x[8]):'',notes:txt(x[12])}});
     val(r[3],[]).forEach(function(x){if(txt(x[0]))GAR.stock[txt(x[0])]={nom:txt(x[1]),reste:nombre(x[6]),cde:nombre(x[7])}});
     val(r[4],[]).forEach(function(x){if(txt(x[0]))GAR.prix[txt(x[0])]=nombre(x[5])});
     var sorties=val(r[5],[]),deja={};GAR.dos.forEach(function(g){if(g.ft)deja[g.ft]=1});
@@ -57,8 +67,8 @@ function afficherGaranties(force){var z=document.getElementById('garanties');if(
       var ft=txt(x[1]),note=[txt(x[21]),txt(x[20])].filter(Boolean).join(' – ').replace(/\s*\n\s*/g,', '),poele=txt(x[11]),e=entretienDe(x[3]);
       var P=lireNote(note,poele),S=sorties.filter(function(s){return txt(s[1])===ft&&txt(s[4])});
       S.forEach(function(s){var ref=txt(s[4]);if(P.some(function(p){return p.ref===ref}))return;var v=P.filter(function(p){return !p.ref})[0];if(v){v.ref=ref}else P.push({ref:ref,nom:txt(s[5]),panne:'',prix:''})});
-      return {id:'G'+ft,cree:'',ft:ft,client:txt(x[3]),ville:txt(x[4]),poele:poele,sn:txt(x[12]),date:txt(x[0]),note:note,pieces:piecesTexte(P),entretien:e?e.date:'',km:'',granules:'',pose:'',statut:'À compléter',num:'',reponse:'',envoi:'',facture:'',suivi:'',limite:'',fiche:'',pdf:txt(x[13])}});
-    rendreGaranties()
+      return {id:'G'+ft,cree:'',ft:ft,client:txt(x[3]),ville:txt(x[4]),poele:poele,sn:txt(x[12]),date:txt(x[0]),note:note,pieces:piecesTexte(P),entretien:dateEntretien(e,x[0]),km:'',granules:'A1',pose:/(^|[^a-z])(a (changer|remplacer|commander|prevoir|poser)|en attente)/.test(platG(note))?'':'Oui',statut:'À compléter',num:'',reponse:'',envoi:'',facture:'',suivi:'',limite:'',fiche:'',pdf:txt(x[13])}});
+    creerAuto();rendreGaranties()
   }).catch(function(e){z.innerHTML='<div class="alerte">Impossible de lire les garanties : '+esc(e.message)+' <button class="btn petit" onclick="afficherGaranties(true)">Réessayer</button></div>'})}
 
 function etiqG(g){var c={'Acceptée':'dispo','Facturée':'dispo','Terminée':'','Refusée':'acde','À renvoyer':'acde','Envoyée':'resa'}[g.statut];
@@ -72,11 +82,11 @@ function rendreGaranties(){var z=document.getElementById('garanties'),G=GAR.dos,
       (g.pieces?'<div class="sous">'+piecesDe(g.pieces).map(function(p){return esc(p.nom||p.ref)+(p.panne?' ('+esc(p.panne)+')':'')}).join(', ')+'</div>':'')+
       (m.length?'<div class="sous" style="color:var(--orange)">Il manque : '+esc(m.join(', '))+'</div>':'')+(g.statut==='Refusée'&&g.reponse?'<div class="sous" style="color:var(--rouge)">'+esc(g.reponse)+'</div>':'')+
       (lim?'<div class="sous" style="font-weight:bold;color:'+(j<=7?'var(--rouge)':'inherit')+'">Avant le '+frD(lim)+(j<0?', délai dépassé':', '+j+' jour'+(j>1?'s':''))+'</div>':'')+'</div><span class="voir">Ouvrir ›</span></div>'};
-  var nv=GAR.nouv.map(function(g,i){return '<div class="item"><div class="txt"><b>'+esc(g.client)+'</b> <span class="etiq">'+esc(g.ft)+'</span><div class="sous">'+esc([g.poele||'poêle non noté',g.sn?'n° '+g.sn:'n° de série non noté','du '+g.date].join(' · '))+'</div><div class="sous">« '+esc(g.note||'aucune note')+' »</div></div><button class="btn rouge petit" onclick="creerGar('+i+',this)">Créer le dossier</button></div>'}).join('');
+  var nv=GAR.nouv.map(function(g,i){return '<div class="item"><div class="txt"><b>'+esc(g.client)+'</b> <span class="etiq">'+esc(g.ft)+'</span><div class="sous">'+esc([g.poele||'poêle non noté',g.sn?'n° '+g.sn:'n° de série non noté','du '+g.date].join(' · '))+'</div><div class="sous">« '+esc(g.note||'aucune note')+' »</div></div><button class="btn rouge petit" '+(AUTO_GAR?'disabled ':'')+'onclick="creerGar('+i+',this)">'+(AUTO_GAR?'Création…':'Créer le dossier')+'</button></div>'}).join('');
   var np=n(prete),nf=G.filter(aFacturer).length;
   z.innerHTML=(GAR.err.length?'<div class="alerte">Une partie des tableaux n\'a pas pu être lue : '+esc(GAR.err.join(' ; '))+'</div>':'')+
     '<div class="stk-outils"><button class="btn rouge" onclick="envoyerGar()">Envoyer les garanties prêtes ('+np+')</button><button class="btn" onclick="factureGar()">Préparer la facture ('+nf+')</button><button class="btn" onclick="ficheGar(0)">+ Dossier</button><button class="btn petit" onclick="afficherGaranties(true)">↻ Actualiser</button></div>'+
-    '<div class="grille">'+carte('Nouvelles dans le facturier',GAR.nouv.length,nv||'<div class="vide">Aucune intervention « Garantie » en attente.</div>',true)+
+    '<div class="grille">'+(nv?carte('Nouvelles dans le facturier',GAR.nouv.length,nv,true):'')+
     carte('Suivi des garanties',L.length,'<div class="chips" style="margin:8px 0">'+F.map(function(x){return '<button class="'+(x[0]===GF?'on':'')+'" onclick="GF=\''+x[0]+'\';rendreGaranties()">'+x[1]+' ('+n(x[2])+')</button>'}).join('')+'</div>'+(L.map(ligne).join('')||'<div class="vide">Aucun dossier ici.</div>'),true)+'</div>'+
     '<div class="sous" style="margin-top:10px">Lu à '+heure(GAR.le)+'. Les réponses d\'Edilkamin sont relevées le mardi matin.</div>'}
 
@@ -87,21 +97,29 @@ function sauverGar(g,ensuite){var p;
     if(r[0].erreur)throw new Error(r[0].erreur);if(txt((r[0].v[0]||[])[0])!==g.id)throw new Error('le tableau a changé, cliquez sur Actualiser');
     return lot([{op:'ecrire',f:FICHIER_GAR,plage:"'"+ONGLET_GAR+"'!A"+g.l+":V"+g.l,valeurs:[rangG(g)]}])}).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);GAR.dos=GAR.dos.map(function(x){return x.l===g.l?g:x})});
   return p.then(function(){rendreGaranties();if(ensuite)ensuite()})}
-function creerGar(i,b){var g=Object.assign({},GAR.nouv[i]);delete g.pdf;g.cree=frD(new Date());b.disabled=true;
-  sauverGar(g).then(function(){GAR.nouv=GAR.nouv.filter(function(x){return x.ft!==g.ft});rendreGaranties();ficheGar(g.l)}).catch(function(e){b.disabled=false;msg('Erreur : '+e.message)})}
+// une intervention « Garantie » de Cédric = un dossier créé tout seul (granulés A1, pièces posées : le poêle est reparti)
+function creerUn(n){var g=Object.assign({},n);delete g.pdf;g.cree=frD(new Date());
+  return kmGar(g.client,g.ville).then(function(k){g.km=k;return lot([{op:'lire',f:FICHIER_GAR,plage:"'"+ONGLET_GAR+"'!C2:C800",affiche:true}])}).then(function(r){
+    if(r[0].erreur)throw new Error(r[0].erreur);var deja=(r[0].v||[]).some(function(x){return txt(x[0])===g.ft}); // déjà créé depuis un autre appareil
+    return deja?null:sauverGar(g)}).then(function(){GAR.nouv=GAR.nouv.filter(function(x){return x.ft!==g.ft});rendreGaranties()})}
+var AUTO_GAR=false;
+function creerAuto(){if(AUTO_GAR||!GAR.nouv.length)return;AUTO_GAR=true;var n=GAR.dos.length;
+  GAR.nouv.slice().reduce(function(p,x){return p.then(function(){return creerUn(x)})},Promise.resolve()).then(function(){n=GAR.dos.length-n;if(n)msg(n>1?n+' nouvelles garanties de Cédric ajoutées.':'1 nouvelle garantie de Cédric ajoutée.')}).catch(function(e){msg('Dossier non créé : '+e.message)}).then(function(){AUTO_GAR=false;rendreGaranties()})}
+function creerGar(i,b){if(AUTO_GAR)return;b.disabled=true;creerUn(GAR.nouv[i]).catch(function(e){b.disabled=false;msg('Erreur : '+e.message)})}
 
 function lignePiece(p){return '<div class="mini gp" style="border-bottom:1px solid var(--ligne);padding-bottom:8px"><input aria-label="Référence" class="gr" placeholder="Référence" style="width:110px" value="'+esc(p.ref)+'"><input aria-label="Pièce" class="gn" placeholder="Pièce" style="flex:1;min-width:130px" value="'+esc(p.nom)+'"><input aria-label="Panne" class="gc" placeholder="Panne" style="flex:1;min-width:130px" value="'+esc(p.panne)+'"><input aria-label="Prix d\'achat net" class="gx" placeholder="Prix net" style="width:80px" value="'+esc(p.prix||(GAR.prix[p.ref]?String(GAR.prix[p.ref]).replace('.',','):''))+'"><button class="btn petit" title="Retirer" onclick="this.parentNode.remove()">✕</button><span class="sous" style="width:100%">'+esc(stockTxt(p.ref))+'</span></div>'}
-function ficheGar(l){var g=l?GAR.dos.filter(function(x){return x.l===l})[0]:{id:'G'+Date.now(),cree:frD(new Date()),statut:'À compléter'};if(!g)return;
+function ficheGar(l){var g=l?GAR.dos.filter(function(x){return x.l===l})[0]:{id:'G'+Date.now(),cree:frD(new Date()),granules:'A1',statut:'À compléter'};if(!g)return;
   var c=function(k,lab,ph,pl){return '<div'+(pl?' class="plein"':'')+'><label for="g_'+k+'">'+lab+'</label><input id="g_'+k+'" value="'+esc(g[k]||'')+'" placeholder="'+esc(ph||'')+'"></div>'};
-  var e=GAR.ent.length?entretienDe(g.client):null,P=piecesDe(g.pieces);
+  var e=GAR.ent.length?entretienDe(g.client):null,P=piecesDe(g.pieces),de=dateEntretien(e,g.date);
   fenetre(l?esc(g.client):'Nouveau dossier','<div class="form">'+c('client','Client')+c('ville','Ville')+c('poele','Poêle')+c('sn','N° de série')+c('date',"Date d'intervention",'jj/mm/aaaa')+c('entretien','Dernier entretien (ou mise en service)','jj/mm/aaaa')+
-    (l&&!g.entretien?'<div class="plein sous">'+(e?(e.date?'':'Client trouvé dans les Entretiens, sans date d\'entretien faite. '+esc(e.notes)):'Client non trouvé dans les Entretiens : à chercher dans les factures du serveur.')+(e&&e.date?'Trouvé dans les Entretiens : '+esc(e.date)+' <button class="btn petit" onclick="document.getElementById(\'g_entretien\').value=\''+esc(e.date)+'\'">Utiliser</button>':'')+'</div>':'')+
+    (l&&!g.entretien?'<div class="plein sous">'+(e?(de?'':'Client trouvé dans les Entretiens, sans date d\'entretien faite. '+esc(e.notes)):'Client non trouvé dans les Entretiens : à chercher dans les factures du serveur.')+(de?'Trouvé dans les Entretiens : '+esc(de)+' <button class="btn petit" onclick="document.getElementById(\'g_entretien\').value=\''+esc(de)+'\'">Utiliser</button>':'')+'</div>':'')+
     c('km','Distance (km)')+c('granules','Granulés et certification','ex. Badger A1')+c('note','Note du technicien','',1)+
     '<div class="plein"><label>Pièces</label><div id="gP">'+(P.length?P:[{ref:'',nom:'',panne:'',prix:''}]).map(lignePiece).join('')+'</div><button class="btn petit" style="margin-top:8px" onclick="document.getElementById(\'gP\').insertAdjacentHTML(\'beforeend\',lignePiece({ref:\'\',nom:\'\',panne:\'\',prix:\'\'}))">+ Pièce</button></div>'+
     '<label class="chk plein" style="display:flex"><input type="checkbox" id="g_pose" '+(/^oui/i.test(g.pose)?'checked':'')+'> Toutes les pièces sont posées chez le client</label>'+
     '<div><label for="g_statut">Statut</label><select id="g_statut">'+ST_GAR.map(function(s){return '<option'+(s===g.statut?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>'+c('num','N° de dossier Edilkamin')+c('reponse',"Réponse d'Edilkamin",'',1)+c('limite','Date limite (si différente des 30 jours)','jj/mm/aaaa')+c('facture','N° de votre facture')+c('suivi','Suivi','',1)+'</div>'+
     '<div class="ap-bt" style="margin-top:14px"><button class="ap-fix" id="gOk" onclick="enregGar('+(l||0)+')">Enregistrer</button>'+(l&&/Acceptée|À renvoyer|Facturée/.test(g.statut)?'<button class="ap-tel" onclick="imprimerGar('+l+')">Fiche de renvoi à imprimer</button>':'')+(/^https:\/\//.test(g.fiche||'')?'<a target="_blank" rel="noopener" href="'+esc(g.fiche)+'">Fiche officielle Edilkamin</a>':'')+'</div>');
-  FG=g}
+  FG=g;var ik=document.getElementById('g_km'),calc=function(){var v=document.getElementById('g_ville').value.trim(),n=document.getElementById('g_client').value.trim();if(ik.value||!(v||n))return;ik.placeholder='calcul…';kmGar(n,v).then(function(k){ik.placeholder='';if(!ik.value)ik.value=k})};
+  calc();document.getElementById('g_ville').onchange=calc}
 var FG=null;
 function enregGar(l){var g=Object.assign({},FG),v=function(k){return document.getElementById('g_'+k).value.trim()};
   ['client','ville','poele','sn','date','entretien','km','granules','note','num','reponse','limite','facture','suivi'].forEach(function(k){g[k]=v(k)});
