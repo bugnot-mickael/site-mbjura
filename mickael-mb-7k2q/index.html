@@ -172,6 +172,7 @@ td.ouvert{color:var(--vert);font-weight:bold}
     <button data-o="rdv" onclick="onglet('rdv')">Rendez-vous</button>
     <button data-o="devis" onclick="onglet('devis')">Devis</button>
     <button data-o="stock" onclick="onglet('stock')">Stock</button>
+    <button data-o="garanties" onclick="onglet('garanties')">Garanties</button>
   </nav>
 </header>
 <main>
@@ -179,9 +180,11 @@ td.ouvert{color:var(--vert);font-weight:bold}
   <div id="rdv" style="display:none"></div>
   <div id="devis" style="display:none"></div>
   <div id="stock" style="display:none"></div>
+  <div id="garanties" style="display:none"></div>
 </main>
 <div id="msg"></div>
 
+<script src="garanties.js?v=1"></script>
 <script>
 var RAPIDE=/[?&]rapide/.test(location.search),DEVIS_VITE=/[?&]devis/.test(location.search);
 if(DEVIS_VITE){document.querySelector('link[rel=manifest]').href='manifest-devis.webmanifest';
@@ -284,8 +287,8 @@ function typeEtiq(t){t=txt(t);var c=/devis/i.test(t)?'devis':/visite/i.test(t)?'
 /* ======================= Navigation ======================= */
 var ONG='bonjour';
 function onglet(o){ONG=o;document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.o===o)});
-  ['bonjour','rdv','devis','stock'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
-  if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis();if(o==='stock')afficherStock()}
+  ['bonjour','rdv','devis','stock','garanties'].forEach(function(id){document.getElementById(id).style.display=id===o?'':'none'});
+  if(o==='rdv')afficherRdv();if(o==='devis')afficherDevis();if(o==='stock')afficherStock();if(o==='garanties')afficherGaranties()}
 
 /* ======================= Chargement de la page Bonjour ======================= */
 var AGMOI_KO=false, D=null, TECHS=[], SEM=lundi(new Date()), AG={}, FILTRE='moi', CLIENTS=null;
