@@ -362,6 +362,8 @@ function recapCA(){
   o.prec=lire(iM>=0?rowMois(new Date(auj.getFullYear(),auj.getMonth()-1,1)):null);
   var iS=-1;for(var i=0;i<R.length;i++)if(String(R[i][1]).trim()==='Ventes'&&/CA TTC/.test(String(R[i][2]))){iS=i;break}
   if(iS>=0&&R[iS+1]){var s=R[iS+1];o.saison={titre:R[iS][0],nb:nombre(s[1]),ttc:nombre(s[2]),ht:nombre(s[3]),marge:nombre(s[4]),pct:s[5]}}
+  var iR=lig(/^Reprise/i,0),iC=lig(/^CUMUL/i,0);
+  if(iC>=0)o.cumul={ht:nombre(R[iC][1]),marge:nombre(R[iC][2]),pct:R[iC][3]||'',repHt:iR>=0?nombre(R[iR][1]):0,repMarge:iR>=0?nombre(R[iR][2]):0};
   var cherche=function(re){var i=lig(re,5);return i>=0?R[i][8]:''};
   o.objectif=cherche(/^Objectif de marge brute/i);o.resteAFaire=cherche(/^RESTE À FAIRE/i);o.avancement=cherche(/^Avancement/i);o.parMois=cherche(/^Marge à faire par mois/i);
   return o}
@@ -440,6 +442,10 @@ function htmlCA(C){
     h+='<div class="titre-bloc">'+esc(s.titre||'Saison')+' (sept. → août)</div>';
     h+='<div class="kpis"><div class="kpi"><div class="l">CA HT cumulé</div><div class="v">'+euros(s.ht)+'</div><div class="d">'+s.nb+' vente(s)</div></div>';
     h+='<div class="kpi"><div class="l">Marge cumulée</div><div class="v">'+euros(s.marge)+'</div><div class="d">'+esc(s.pct||'')+'</div></div></div>'}
+  if(C.cumul&&C.cumul.ht){var c=C.cumul,st='background:#fff4e5;border:2px solid #f0b35a',vs='color:#8a4b00';
+    h+='<div class="titre-bloc">Avec la reprise de l\'année d\'avant</div>';
+    h+='<div class="kpis"><div class="kpi" style="'+st+'"><div class="l">CA HT + reprise</div><div class="v" style="'+vs+'">'+euros(c.ht)+'</div><div class="d">dont reprise '+euros(c.repHt)+'</div></div>';
+    h+='<div class="kpi" style="'+st+'"><div class="l">Marge + reprise</div><div class="v" style="'+vs+'">'+euros(c.marge)+'</div><div class="d">'+esc(c.pct||'')+' · dont reprise '+euros(c.repMarge)+'</div></div></div>'}
   if(C.resteAFaire){var pc=Math.min(100,nombre(C.avancement));
     h+='<div class="titre-bloc">Objectif de l\'année</div><div class="barre-prog"><div style="width:'+pc+'%"></div></div>';
     h+='<div class="sous">'+esc(C.avancement)+' de '+esc(C.objectif)+' · <b>reste '+esc(C.resteAFaire)+'</b> de marge'+(C.parMois?' (≈ '+esc(C.parMois)+' par mois)':'')+'</div>'}
