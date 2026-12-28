@@ -104,7 +104,23 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .ap-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
 .ap-bt a,.ap-bt>button{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 14px;border-radius:9px;font-size:15px;font-weight:600;text-decoration:none;border:0;cursor:pointer}
 .ap-tel{background:var(--vert);color:#fff}.ap-fix{background:var(--rouge);color:#fff}.ap-sup{background:#eee;color:#555;width:38px;padding:0!important}
-.ap-bt input{padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+.btn-coord{background:#1a56c4;color:#fff;font-size:16px;font-weight:bold;padding:11px 18px;border-radius:9px}
+/* Mini planning pour choisir un créneau depuis la fiche */
+.pcBox{width:100%;display:block}
+.pcT{display:flex;gap:6px;align-items:center;margin:4px 0 6px}.pcT b{flex:1;font-size:14px}.pcT button{padding:8px 14px;font-size:15px}
+.pcS{display:flex;overflow-x:auto;border:1px solid var(--ligne);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch;position:relative}
+.pcH{flex:none;width:28px;position:sticky;left:0;background:#fff;z-index:4;border-right:1px solid var(--ligne)}
+.pcH span{position:absolute;right:3px;font-size:10px;color:var(--gris);transform:translateY(-6px)}
+.pcJ{flex:1 0 104px;border-right:1px solid var(--ligne)}.pcJ.auj .pcN{background:#fdecec;color:var(--rouge)}.pcJ.passe{opacity:.45}
+.pcN{height:28px;line-height:28px;text-align:center;font-size:13px;font-weight:bold;text-transform:capitalize;background:#f8f6f4;white-space:nowrap}
+.pcA{padding:2px;overflow:hidden}.pcA div{font-size:11px;height:18px;line-height:18px;padding:0 4px;margin-bottom:2px;background:#eee;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcG{position:relative;height:400px;cursor:pointer;background:repeating-linear-gradient(to bottom,#e3ddd7 0,#e3ddd7 1px,transparent 1px,transparent 40px)}
+.pcE{position:absolute;overflow:hidden;font-size:11px;line-height:1.2;padding:2px 4px;border-radius:6px;background:#efeae5;border-left:4px solid #999}
+.pcE.neuf{background:var(--vert);border-color:#0b5a24;color:#fff;font-weight:bold;z-index:3;pointer-events:none;opacity:.93}
+.pcV{position:sticky;bottom:-16px;background:#fff;z-index:6;padding:8px 0 12px;border-top:1px solid var(--ligne);margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pcV .ap-fix{height:42px;padding:0 18px;border:0;border-radius:9px;font-size:16px;font-weight:600;cursor:pointer}.pcV .ap-fix[disabled]{opacity:.5}
+.pcV .ap-sup{height:42px;border:0;border-radius:9px}.pcI{width:100%;font-size:14px}
+.ap-bt input,.pcV input{padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px}
 .mini{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .mini input{padding:6px;border:1px solid #ccc;border-radius:8px;font-size:14px}
 @media(max-width:560px){.form{grid-template-columns:1fr}.grille{grid-template-columns:1fr}.kpi .v{font-size:18px}}
@@ -474,7 +490,7 @@ function chargerSem(k){if(AG[k]||ENCOURS[k])return;ENCOURS[k]=1;
         x.v.forEach(function(e){e.cal=c.cal;e.qui=c.qui||techDe(e);e.perso=!!c.qui;evs.push(e)})})}).catch(function(e){errs.push(e.message)}),
     lotMoi([{op:'agenda',cal:'moi',debut:deb,fin:fin}]).then(function(r){if(r[0].erreur){errs.push(r[0].erreur);return}
       r[0].v.forEach(function(e){e.cal='moi';e.qui='moi';evs.push(e)})}).catch(function(e){errs.push(e.message);AGMOI_KO=true})
-  ]).then(function(){delete ENCOURS[k];AG[k]={evs:evs,errs:errs};dessinerPlanning();if(k===+lundi(new Date()))resumeJour()})}
+  ]).then(function(){delete ENCOURS[k];AG[k]={evs:evs,errs:errs};dessinerPlanning();dessinerChoix();if(k===+lundi(new Date()))resumeJour()})}
 function chargerSemaine(){var c=+lundi(new Date());
   if(+SEM<+PL_DEB)PL_DEB=new Date(SEM);if(+SEM>=+PL_FIN)PL_FIN=plusJ(SEM,7);
   chargerSem(c);chargerSem(+SEM);dessinerPlanning();if(AG[c])resumeJour()}
@@ -582,7 +598,7 @@ function listeAppels(x){var a=appels(x.notes);return a.length?'<div class="ap-ap
   a.map(function(t){return '<div style="padding-left:22px">• '+esc(t.replace(/\s*:\s*📵.*$/,''))+'</div>'}).join('')+'</div>':''}
 function boutonsAP(x){var n=telNum(x.tel);
   return '<div class="ap-bt">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'<button class="ap-tel" disabled style="opacity:.45">📞 Pas de n°</button>')+(n?'<button class="btn" style="background:#f1f1f1;color:#444;font-weight:600" onclick="pasRepondu('+x.l+',this)">📵 Pas répondu</button>':'')+
-    '<button class="ap-fix" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'+listeAppels(x)}
+    '<button class="ap-fix ap-date" onclick="ouvrirPris('+x.l+',this.parentNode)">📅 Fixer la date</button><button class="btn" style="background:#fff4e5;color:#b25b00;font-weight:600" onclick="ouvrirPlusTard('+x.l+',this.parentNode)">🔔 Plus tard</button><button class="ap-sup" title="Retirer" onclick="if(confirm(\'Retirer '+esc(x.client).replace(/'/g,'')+' des RDV à prendre ?\'))statut('+x.l+',\'Retiré\')">✕</button></div>'+listeAppels(x)}
 
 
 /* ======================= Fiche d'un rendez-vous (clic sur un client ou un RDV) ======================= */
@@ -606,7 +622,7 @@ function ficheRdv(l){
     blocPJ(x.notes)+
     lgF('📥','Source : '+esc(source(x.par))+(x.le?' · reçu le '+esc(dateHeure(x.le)):''))+
     // modifier les coordonnées du client
-    '<div style="margin-top:8px"><button class="btn petit" style="background:#eee;color:#222" onclick="var f=document.getElementById(\'fmCoord\');f.hidden=!f.hidden">✏️ Modifier les coordonnées</button></div>'+
+    '<div style="margin-top:8px"><button class="btn btn-coord" onclick="var f=document.getElementById(\'fmCoord\');f.hidden=!f.hidden">✏️ Modifier les coordonnées</button></div>'+
     '<div id="fmCoord" hidden style="margin-top:8px;padding:10px;border:1px solid #ddd;border-radius:10px;background:#fafafa">'+
       [['fmNom','Nom du client',x.client,'text'],['fmAdr','Adresse (rue)',x.adr,'text'],['fmCp','Code postal',x.cp,'text'],['fmVille','Commune',x.ville,'text'],['fmTel','Téléphone',txt(x.tel),'tel'],['fmMail','E-mail',x.mail,'email']].map(function(c){
         return '<label class="sous" style="display:block;margin-top:6px">'+c[1]+'</label><input id="'+c[0]+'" type="'+c[3]+'" value="'+esc(c[2]||'')+'" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px">'}).join('')+
@@ -674,11 +690,15 @@ function ficheEv(i){var e=EVS[i];if(!e)return;
     lgF('📞',t?tel(t):'')+lgF('✉️',a?'<a href="mailto:'+esc(a)+'">'+esc(a)+'</a>':'')+
     lgF('📝',desc?'<div style="white-space:pre-wrap">'+esc(desc.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''))+'</div>':'<span class="sous">Pas de détails dans l\'agenda</span>')+
     '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+(a?'<button class="ap-fix" onclick="repondreEv('+i+')">✉️ Envoyer un mail</button>':'')+'</div>'+
-    (e.id&&e.cal?'<div class="titre-bloc">📅 Changer la date</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" id="evD" value="'+isoJ(d)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">'+
-      (e.j?'':'<input type="time" id="evH" value="'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">')+
-      '<button class="ap-fix" onclick="modifEv('+i+',this)">💾 Déplacer</button></div><div class="sous" style="margin-top:4px">La durée reste la même.</div>'+
+    (e.id&&e.cal?'<div id="evBox" class="pcBox"><div class="ap-bt"><button class="ap-fix" onclick="ouvrirDeplacer('+i+')">📅 Changer la date</button></div></div>'+
       '<div class="ap-bt" style="margin-top:14px"><button class="btn" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5" onclick="supprEv('+i+',this)">🗑 Supprimer ce rendez-vous</button></div>':'')+'</div>';
   fenetre(esc(e.t),h)}
+function ouvrirDeplacer(i){var e=EVS[i],b=document.getElementById('evBox'),d=new Date(e.d);
+  b.innerHTML='<div class="titre-bloc">📅 Changer la date'+(e.j?'':' : touche la nouvelle heure')+'</div><div class="pcP"></div><div class="pcV"><div class="pcI"></div><input type="date" id="evD" value="'+isoJ(d)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">'+
+    (e.j?'':'<input type="time" id="evH" value="'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'" style="padding:7px;border:1px solid #ccc;border-radius:8px;font-size:15px">')+
+    '<button class="ap-fix" onclick="modifEv('+i+',this)">💾 Déplacer</button><button class="ap-sup" onclick="ficheEv('+i+')">✕</button><div class="sous" style="width:100%">La durée reste la même.</div></div>';
+  if(e.j){b.querySelector('.pcP').remove();b.querySelector('.pcI').remove();return}
+  ouvrirChoix(b,document.getElementById('evD'),document.getElementById('evH'),{qui:e.qui,dur:e.f-e.d,sauf:e.id})}
 function isoJ(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function lotCal(e,ops){return e.cal==='moi'?lotMoi(ops):lot(ops)}
 function apresModifEv(texte){AG={};ENCOURS={};fermer();msg(texte);dessinerPlanning()}
@@ -909,9 +929,53 @@ function envoyerIntervention(g,nom){
     return lot(ops)
   }).then(function(r){var e=r.filter(function(x){return x.erreur});if(e.length)throw new Error(e[0].erreur);
     return t?'Envoyé à Andrea (Interventions à planifier) et sur la tablette de '+t.prenom+'.':'Envoyé à Andrea : l\'intervention est dans « À planifier ».'})}
-function ouvrirPris(l,box){var d=new Date();d.setDate(d.getDate()+1);var x=mesRdv().filter(function(r){return r.l===l})[0];
-  box.innerHTML='<input type="date" class="pd" value="'+d.toISOString().slice(0,10)+'"><input type="time" class="ph" value="09:00">'+
-    '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label>'+(x&&x.mail?'<label style="font-size:13px"><input type="checkbox" class="pm" checked> ✉️ mail au client</label>':'<span class="sous" style="font-size:12px">(pas d\'e-mail : pas de mail de confirmation)</span>')+'<button class="ap-fix" onclick="valPris('+l+',this.parentNode)">Valider</button><button class="ap-sup" onclick="afficherBonjour();if(ONG===\'rdv\')afficherRdv();resumeJour()">✕</button>'}
+// « Fixer la date » : toujours dans la fiche du client, avec mon planning juste en dessous (on touche une heure libre)
+function ouvrirPris(l,box){var x=mesRdv().filter(function(r){return r.l===l})[0];if(!x)return;
+  if(!box||!box.closest('#fen')){ficheRdv(l);var bd=document.querySelector('#fen .ap-date');if(!bd)return;box=bd.parentNode}
+  box.className='pcBox';
+  box.innerHTML='<div class="titre-bloc">📅 Touche une heure libre dans ton planning</div><div class="pcP"></div>'+
+    '<div class="pcV"><div class="pcI"></div><input type="date" class="pd"><input type="time" class="ph" value="09:00">'+
+    '<label style="font-size:13px"><input type="checkbox" class="pa" checked> dans mon agenda</label>'+(x.mail?'<label style="font-size:13px"><input type="checkbox" class="pm" checked> ✉️ mail au client</label>':'<span class="sous" style="font-size:12px">(pas d\'e-mail : pas de mail de confirmation)</span>')+
+    '<button class="ap-fix" onclick="valPris('+l+',this.closest(\'.pcBox\'),this)">✅ Valider</button><button class="ap-sup" onclick="ficheRdv('+l+')">✕</button></div>';
+  ouvrirChoix(box,box.querySelector('.pd'),box.querySelector('.ph'),{qui:'moi',dur:dureeRdv(x.type)})}
+/* ---------- Mini planning : une semaine, on touche une heure pour remplir la date et l'heure ---------- */
+var PC=null;
+function ouvrirChoix(box,cd,ch,o){var n=new Date(),d0=cd.value?new Date(cd.value+'T00:00:00'):jour0(n.getHours()>=17?plusJ(n,1):n);
+  if(!cd.value&&d0.getDay()===0)d0=plusJ(d0,1);
+  PC={box:box,cd:cd,ch:ch,qui:o.qui,dur:o.dur,sauf:o.sauf,sem:lundi(d0),cible:+d0};
+  cd.onchange=function(){if(cd.value){var d=new Date(cd.value+'T00:00:00');PC.sem=lundi(d);PC.cible=+d}dessinerChoix()};ch.onchange=dessinerChoix;
+  dessinerChoix();box.scrollIntoView({block:'start'})}
+function semChoix(n){PC.sem=plusJ(PC.sem,7*n);PC.cible=+PC.sem;dessinerChoix()}
+function evsChoix(d1,d2){var vus={},A=AG[+lundi(new Date(d1))];return (A?A.evs:[]).filter(function(e){
+  if(e.qui!==PC.qui||!(e.d<d2&&e.f>d1)||(PC.sauf&&e.id===PC.sauf))return false;var c=e.t+'|'+e.d+'|'+e.f;if(vus[c])return false;vus[c]=1;return true}).sort(function(a,b){return a.d-b.d||b.f-a.f})}
+function toucheChoix(ev,t){var y=ev.clientY-ev.currentTarget.getBoundingClientRect().top,m=Math.max(0,Math.min(19,Math.floor(y/20)))*30+480;
+  if(+jour0(new Date(t))<+jour0(new Date())){msg('Ce jour est déjà passé.');return}
+  PC.cd.value=isoJ(new Date(t));PC.ch.value=('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);dessinerChoix()}
+function dessinerChoix(){if(!PC)return;if(!PC.box.isConnected){PC=null;return}
+  var z=PC.box.querySelector('.pcP'),k=+PC.sem,A=AG[k];if(!z)return;chargerSem(k);
+  var s0=z.querySelector('.pcS'),x0=s0?s0.scrollLeft:0,auj=+jour0(new Date()),neuf=PC.cd.value?new Date(PC.cd.value+'T'+(PC.ch.value||'09:00')+':00'):null,H=40;
+  var pos=function(t,d1,d2){var x=new Date(t),h=t<=d1?0:t>=d2?24:x.getHours()+x.getMinutes()/60;return Math.max(0,Math.min(10,h-8))};
+  var J=[],nJ=0;for(var i=0;i<7;i++){var d=plusJ(PC.sem,i),d2=+plusJ(d,1),l=evsChoix(+d,d2);if(i===6&&!l.length&&!(neuf&&+jour0(neuf)===+d))continue;
+    var jr=l.filter(function(e){return e.j});nJ=Math.max(nJ,jr.length);J.push({d:+d,d2:d2,jr:jr,hr:l.filter(function(e){return !e.j})})}
+  var h='<div class="pcT"><button class="btn" onclick="semChoix(-1)">◀</button><b style="text-align:center">'+(A?'Semaine du '+dateCourte(PC.sem)+' au '+dateCourte(plusJ(PC.sem,6)):'⏳ Lecture de l\'agenda…')+'</b><button class="btn" onclick="semChoix(1)">▶</button></div>';
+  if(A&&A.errs.length)h+='<div class="alerte">Agenda pas entièrement lu : '+esc(A.errs.join(' · '))+'</div>';
+  h+='<div class="pcS"><div class="pcH" style="height:'+(28+nJ*20+4+400)+'px">';for(var t=8;t<18;t++)h+='<span style="top:'+(32+nJ*20+(t-8)*H+(t===8?6:0))+'px">'+t+'h</span>';h+='</div>';
+  h+=J.map(function(j){var col=[],grp=[],fin=0,bl=[];
+    j.hr.forEach(function(e){var a=pos(e.d,j.d,j.d2),b=Math.max(pos(e.f,j.d,j.d2),a+.5),o={e:e,a:a,b:b};
+      if(a>=fin&&grp.length){grp.forEach(function(x){x.n=col.length});col=[];grp=[]}
+      var c=0;while(col[c]!=null&&col[c]>a)c++;col[c]=b;o.k=c;grp.push(o);bl.push(o);fin=Math.max(fin,b)});
+    grp.forEach(function(x){x.n=col.length});
+    var g=bl.map(function(o){var w=100/o.n,ad=adrEv(o.e);return '<div class="pcE" style="top:'+o.a*H+'px;height:'+((o.b-o.a)*H-2)+'px;left:'+o.k*w+'%;width:'+w+'%;border-left-color:'+(PC.qui==='moi'?(COULEURS[o.e.c]||COULEUR_MOI):(COULEURS[o.e.c]||'#999'))+'"><b>'+heure(o.e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+esc(o.e.t)+(ad?'<br>📍 '+esc(adrCourte(ad)):'')+'</div>'}).join('');
+    if(neuf&&+jour0(neuf)===j.d){var a=pos(+neuf,j.d,j.d2),b=Math.max(pos(+neuf+PC.dur,j.d,j.d2),a+.5);g+='<div class="pcE neuf" style="top:'+a*H+'px;height:'+((b-a)*H-2)+'px;left:0;width:100%">'+heure(+neuf)+'<br>Nouveau RDV</div>'}
+    return '<div class="pcJ'+(j.d===auj?' auj':'')+(j.d<auj?' passe':'')+'" data-d="'+j.d+'"><div class="pcN">'+jourCourt(new Date(j.d))+'</div><div class="pcA" style="height:'+(nJ*20+4)+'px">'+j.jr.map(function(e){return '<div>'+esc(e.t)+'</div>'}).join('')+'</div><div class="pcG" onclick="toucheChoix(event,'+j.d+')">'+g+'</div></div>'}).join('');
+  z.innerHTML=h+'</div>';
+  var s=z.querySelector('.pcS');if(PC.cible){var c=s.querySelector('[data-d="'+PC.cible+'"]');s.scrollLeft=c?c.offsetLeft-28:0;if(A)PC.cible=null}else s.scrollLeft=x0;
+  var inf=PC.box.querySelector('.pcI'),t='';
+  if(neuf){var kn=+lundi(neuf);if(!AG[kn])chargerSem(kn);
+    var j1=+jour0(neuf),pris=evsChoix(j1,+plusJ(j1,1)).filter(function(e){return !e.j&&e.d<+neuf+PC.dur&&e.f>+neuf});
+    t='<b style="color:var(--vert);font-size:16px">'+esc(dateHeure(neuf))+'</b>'+(pris.length?'<div style="color:#b25b00;font-weight:bold">⚠️ Déjà pris : '+pris.map(function(e){return heure(e.d)+' – '+heure(e.f)+' '+esc(e.t)}).join(' · ')+'</div>':'')}
+  else t='<span class="sous">Aucune heure choisie</span>';
+  inf.innerHTML=t}
 function rappelChoix(){var a=jour0(new Date()),o=[],m0,iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
   o.push(['Dans 1 semaine',iso(plusJ(a,7))]);o.push(['Dans 15 jours',iso(plusJ(a,15))]);o.push(['Dans 1 mois',iso(new Date(a.getFullYear(),a.getMonth()+1,a.getDate()))]);
   var m=new Date(a.getFullYear(),a.getMonth()+1,m0=1);if(m.getMonth()===0||m.getMonth()===4)m=plusJ(m,1);while(m.getDay()===0||m.getDay()===6)m=plusJ(m,1);o.push(['Début '+MOIS[m.getMonth()].toLowerCase(),iso(m)]);
@@ -924,9 +988,10 @@ function valPlusTard(l,box){var v=box.querySelector('.rd').value;if(!v){msg('Cho
   lot([{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['À rappeler',{$d:d.toISOString()}]]}]).then(function(r){if(r[0].erreur)throw new Error(r[0].erreur);
     D.mesRdv[l-2][11]='À rappeler';D.mesRdv[l-2][12]={$d:d.toISOString()};fermer();msg('🔔 Rappel le '+jourCourt(d)+' : il reviendra dans tes RDV à prendre ce jour-là.');
     if(ONG==='rdv')afficherRdv();if(!RAPIDE){afficherBonjour();resumeJour()}}).catch(function(e){msg('Erreur : '+e.message)})}
-function valPris(l,box){
+function valPris(l,box,bt){
   var x=mesRdv().filter(function(r){return r.l===l})[0],dj=box.querySelector('.pd').value,hh=box.querySelector('.ph').value||'09:00',agenda=box.querySelector('.pa').checked;
-  if(!dj){msg('Choisis la date.');return}
+  if(!dj){msg('Touche une heure dans le planning, ou choisis la date.');return}
+  if(bt){if(bt.disabled)return;bt.disabled=true;bt.textContent='Enregistrement…'}
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
   var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+dureeRdv(x.type),
     lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
@@ -936,7 +1001,7 @@ function valPris(l,box){
     D.mesRdv[l-2][11]='Pris';D.mesRdv[l-2][12]={$d:deb.toISOString()};fermer();
     msg((r[1]&&r[1].erreur?'RDV noté, mais pas ajouté à l\'agenda : '+r[1].erreur:'Rendez-vous noté'+(r[1]?' et ajouté à ton agenda.':'.'))+texteConfirmation(x[2]));
     delete AG[+lundi(deb)];if(ONG==='rdv')afficherRdv();afficherBonjour();chargerSemaine()
-  }).catch(function(e){msg('Erreur : '+e.message)})}
+  }).catch(function(e){if(bt){bt.disabled=false;bt.textContent='✅ Valider'}msg('Erreur : '+e.message)})}
 // Mail de confirmation du RDV au client (même envoi que les devis). Texte modifiable dans l'onglet « Mail » du tableau des ventes :
 // lignes « Objet — confirmation RDV » et « Message — confirmation RDV », avec {client}, {date}, {heure}, {adresse}, {objet}.
 function mailConfirmation(a,client,type,deb,adr){a=txt(a).trim();
