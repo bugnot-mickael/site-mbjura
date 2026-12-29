@@ -574,7 +574,7 @@ function dessinerPlanning(){
     var j=null;sm.querySelectorAll('.jour').forEach(function(x){if(!j&&x.offsetLeft-sm.offsetLeft+x.offsetWidth>sm.scrollLeft+2)j=x});if(j)SEM=lundi(new Date(+j.dataset.d));
     var lim=52*7*864e5,c=+lundi(new Date());
     if(sm.scrollLeft+sm.clientWidth>sm.scrollWidth-450&&+PL_FIN-c<lim){PL_FIN=plusJ(PL_FIN,7);dessinerPlanning()}
-    else if(sm.scrollLeft<450&&c-+PL_DEB<lim){PL_DEB=plusJ(PL_DEB,-7);dessinerPlanning()}})}}
+    else if(VOIR_PASSE&&sm.scrollLeft<450&&c-+PL_DEB<lim){PL_DEB=plusJ(PL_DEB,-7);dessinerPlanning()}})}}
 function resumeJour(){
   var el=document.getElementById('resume');if(!el||!D)return;
   var A=AG[+lundi(new Date())];if(!A){return}
