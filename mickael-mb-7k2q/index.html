@@ -329,7 +329,7 @@ function charger(){
     {op:'lire',f:'ventes',plage:"'Marges devis'!A2:D1500"}]);
   lot(ops).then(function(r){
     var errs=r.filter(function(x){return x.erreur}).map(function(x){return x.erreur});
-    D={techs:val(r[0],[]),demandes:val(r[1],[]),props:val(r[2],[]),taches:val(r[3],[]),tablette:val(r[4],[]),ouv:val(r[5],[]),
+    majHeure();D={techs:val(r[0],[]),demandes:val(r[1],[]),props:val(r[2],[]),taches:val(r[3],[]),tablette:val(r[4],[]),ouv:val(r[5],[]),
        mesRdv:val(r[6],[]),recap:val(r[7],[]),interv:val(r[8],[]),mois:{},erreurs:errs};
     MOIS_SAISON.forEach(function(m,i){D.mois[m]=val(r[9+i],[])});
     var k=9+MOIS_SAISON.length;D.devis=val(r[k],[]);D.mail=val(r[k+1],[]);D.journal=val(r[k+2],[]);
@@ -802,7 +802,7 @@ function chargerClients(){if(!CLIENTS)lot([{op:'lire',f:'ventes',plage:"'Fichier
 function chargerRapide(){
   document.getElementById('rdv').innerHTML='<div class="vide">Chargement…</div>';
   lot([{op:'lire',f:'rdv',plage:"'Techniciens'!A5:D20"},{op:'lire',f:'ventes',plage:"'Interventions'!T14:T80"},{op:'lire',f:'ventes',plage:"'Techniciens'!A4:A23"},{op:'lire',f:'rdv',plage:"'"+ONGLET_RDV+"'!A2:O1500"},{op:'lire',f:'ventes',plage:"'Mail'!A1:B90",affiche:true}]).then(function(r){
-    D={mesRdv:val(r[3],[]),mail:val(r[4],[]),raisons:val(r[1],[]).map(function(x){return txt(x[0])}).filter(Boolean),techsVente:val(r[2],[]).map(function(x){return txt(x[0])}).filter(Boolean)};
+    majHeure();D={mesRdv:val(r[3],[]),mail:val(r[4],[]),raisons:val(r[1],[]).map(function(x){return txt(x[0])}).filter(Boolean),techsVente:val(r[2],[]).map(function(x){return txt(x[0])}).filter(Boolean)};
     TECHS=val(r[0],[]).filter(function(t){return txt(t[0])}).map(function(t){return {nom:txt(t[0]),prenom:txt(t[0]).split(/\s+/)[0],couleur:COULEURS[txt(t[1])]||'#888',num:txt(t[1]),perso:txt(t[3])}});
     afficherRdv();chargerClients();importerSite()
   }).catch(function(e){document.getElementById('rdv').innerHTML='<div class="alerte">'+esc(e.message)+'</div>'})}
@@ -1300,7 +1300,8 @@ function poserSignature(){
   }).catch(function(e){b.disabled=false;document.getElementById('sMsg').textContent='Erreur : '+e.message})}
 
 /* ======================= Démarrage ======================= */
-document.getElementById('date').textContent=jourLong(new Date())+' '+new Date().getFullYear();
+function majHeure(){var n=new Date();document.getElementById('date').textContent=jourLong(n)+' '+n.getFullYear()+' · mis à jour à '+heure(+n)}
+majHeure();
 if(DEVIS_VITE){
   // 3e icône « Faire un devis » : ouvre directement le projet Claude pour envoyer la photo des notes
   document.title='Faire un devis';document.querySelector('header h1').textContent='Faire un devis 📷';
