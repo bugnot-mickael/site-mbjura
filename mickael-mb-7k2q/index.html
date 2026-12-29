@@ -320,7 +320,7 @@ function charger(){
     {op:'lire',f:'rdv',plage:"'"+ONGLET_RDV+"'!A2:O1500"},
     {op:'lire',f:'ventes',plage:"'Récap'!A1:O40",affiche:true},
     {op:'lire',f:'ventes',plage:"'Interventions'!A14:Q313"}
-  ].concat(MOIS_SAISON.map(function(m){return {op:'lire',f:'ventes',plage:"'"+m+"'!A5:AB64"}})).concat([
+  ].concat(MOIS_SAISON.map(function(m){return {op:'lire',f:'ventes',plage:"'"+m+"'!A5:AJ64"}})).concat([
     {op:'lire',f:'ventes',plage:"'Devis'!A8:X307"},
     {op:'lire',f:'ventes',plage:"'Mail'!A1:B90",affiche:true},
     {op:'lire',f:'rdv',plage:"'"+ONGLET_JOURNAL+"'!A2:E3000"},
@@ -398,6 +398,18 @@ function rappelEtiq(x){return x.statut==='À rappeler'?'<span class="etiq" style
 function mesRdv(){return D.mesRdv.map(function(r,i){return {l:i+2,id:txt(r[0]),le:enDate(r[1]),client:txt(r[3]),adr:txt(r[4]),cp:txt(r[5]),ville:txt(r[6]),tel:r[7],mail:txt(r[8]),type:txt(r[9]),notes:txt(r[10]),statut:txt(r[11]),date:enDate(r[12]),par:txt(r[14])}}).filter(function(x){return x.client})}
 
 /* ---------- Affichage Bonjour ---------- */
+// Installations à faire (onglets mensuels : C client, V statut pose, AA stock, AJ durée d'installation)
+function posesAFaire(){var o={n:0,prog:0,stock:0,j:{tout:0,stock:0},demi:{tout:0,stock:0},jour:{tout:0,stock:0},sans:{tout:0,stock:0}};
+  MOIS_SAISON.forEach(function(m){if(m==='Reprise')return;(D.mois[m]||[]).forEach(function(r){
+    if(!txt(r[2])||/^TOTAL/i.test(txt(r[0])))return;var st=txt(r[21]);if(/^fait|annul/i.test(st))return;
+    var enStock=/en stock|reçu/i.test(txt(r[26])),du=txt(r[35]),k=/demi/i.test(du)?'demi':/journ/i.test(du)?'jour':'sans',v=k==='demi'?0.5:1;
+    o.n++;if(/^programm/i.test(st))o.prog++;o[k].tout++;o.j.tout+=v;if(enStock){o.stock++;o[k].stock++;o.j.stock+=v}})});return o}
+function htmlPoses(P){var jr=function(x){return String(x).replace('.',',')+' jour'+(x>1?'s':'')},
+  det=function(w){var t=[];if(P.jour[w])t.push(P.jour[w]+' journée(s)');if(P.demi[w])t.push(P.demi[w]+' demi-journée(s)');if(P.sans[w])t.push(P.sans[w]+' sans durée, comptée(s) 1 jour');return t.join(' · ')};
+  return '<div class="kpis"><div class="kpi"><div class="l">Installations à faire</div><div class="v">'+P.n+'</div><div class="d">'+(P.n-P.prog)+' à programmer · '+P.prog+' programmée(s)</div></div>'+
+    '<div class="kpi"><div class="l">Dont poêle en stock</div><div class="v">'+P.stock+'</div><div class="d">'+(P.n-P.stock)+' en commande</div></div></div>'+
+    '<div class="kpis" style="margin-top:8px"><div class="kpi"><div class="l">Jours de pose (en stock)</div><div class="v">'+jr(P.j.stock)+'</div><div class="d">'+esc(det('stock'))+'</div></div>'+
+    '<div class="kpi"><div class="l">Jours de pose (tout)</div><div class="v">'+jr(P.j.tout)+'</div><div class="d">'+esc(det('tout'))+'</div></div></div>'}
 function afficherBonjour(){if(RAPIDE||!D||!D.taches)return;
   var A=aFaireAndrea(),T=aPlanifierTechs(),C=recapCA(),O=ouvertures(),R=mesRdv(),h='';
   var aPrendre=R.filter(estAPrendre),plusTard=R.filter(estPlusTard);
@@ -407,6 +419,7 @@ function afficherBonjour(){if(RAPIDE||!D||!D.taches)return;
   h+=carte('☀️ Aujourd\'hui',null,'<div id="resume" class="resume"><div class="vide">Lecture de l\'agenda…</div></div>');
   // Chiffre d'affaires
   h+=carte('💶 Chiffre d\'affaires'+(C.mois?' – '+esc(MOIS[new Date().getMonth()]):''),null,htmlCA(C));
+  var PO=posesAFaire();h+=carte('🔧 Installations à faire',PO.n,htmlPoses(PO));
   // Planning de la semaine
   h+=carte('📅 Planning',null,'<div id="planning"></div>',true);
   // RDV à prendre
