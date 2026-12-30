@@ -1151,7 +1151,7 @@ function afficherDevis(){
         g.map(function(d){var Jd=journal(d.num);return '<div style="border:1px solid var(--ligne);border-radius:10px;padding:8px 10px;margin-top:8px"><b>'+esc(d.num||'—')+'</b> · '+euros(d.ttc)+' TTC · '+dateCourte(d.date)+'<div class="sous">'+esc(d.objet||'')+'</div>'+ligneMarge(d)+
           Jd.map(function(j){return '<div class="sous">• '+esc(j.action)+' le '+dateCourte(j.le)+'</div>'}).join('')+
           '<div class="ap-bt">'+(d.id?'<a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+esc(d.id)+'/view">📄 Ouvrir</a><button class="ap-fix" onclick="signer('+d.l+')">✍️ Faire signer</button>':'')+
-          '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button></div></div>'}).join('')+'</td></tr>'}).join('')+'</table>'
+          '<button class="btn" style="background:#eee;color:#222" onclick="composer('+d.l+',\'envoi\')">✉️ Envoyer</button><button class="ap-tel" onclick="accepterDevis('+d.l+')">✅ Accepté</button></div></div>'}).join('')+'</td></tr>'}).join('')+'</table>'
     :'<div class="vide">Aucun devis en cours.</div>';
   h+=carte('📋 Devis en cours',ordre.length,hc,true);
   // devis validés ce mois-ci (ventes de l'onglet du mois) : même tableau que « Devis en cours »
@@ -1203,6 +1203,41 @@ function redessiner(ouvert){var q=(document.getElementById('dFiltre')||{}).value
 function deplier(i){var t=document.getElementById('det'+i);t.hidden=!t.hidden}
 function filtrerDevis(){var q=sansAcc(document.getElementById('dFiltre').value).trim();document.querySelectorAll('.tdev tr.dl').forEach(function(tr){tr.hidden=q&&tr.dataset.k.indexOf(q)<0;if(tr.hidden)tr.nextSibling.hidden=true})}
 function devisLigne(l){return lesDevis().filter(function(d){return d.l===l})[0]}
+
+/* ---------- Devis accepté : vente créée dans l'onglet du mois en cours (mêmes cases que Bonjour Andrea et que le tableau) ---------- */
+function autresDevis(l){return lignesClient([l]).filter(function(x){var r=D.devis[x-8];return x!==l&&txt(r[1])&&!/accept|refus/i.test(txt(r[4]))&&!r[11]})}
+function accepterDevis(l){var d=devisLigne(l);if(!d)return;var A=autresDevis(l),m=MOIS[new Date().getMonth()];
+  fenetre('✅ Devis accepté – '+esc(d.client),'<div class="resume"><b>'+esc(d.num||'Devis')+'</b> · '+esc(d.objet||'')+'<br><span class="gros">'+euros(d.ttc)+' TTC</span></div>'+
+    '<p>La vente sera créée dans l\'onglet <b>'+esc(m)+'</b> du tableau des ventes, et les relances de ce client s\'arrêtent.</p>'+
+    (d.ttc?'':'<div class="alerte">Montant non renseigné sur ce devis : il faudra le compléter dans le tableau.</div>')+
+    (A.length?'<label style="display:block;margin:10px 0"><input type="checkbox" id="acR" checked style="width:auto"> Passer ses autres devis en « Refusé » :</label>'+A.map(function(x){var o=devisLigne(x);return '<div class="sous">• '+esc(o.num||'—')+' · '+esc(o.objet||'devis')+' · '+euros(o.ttc)+'</div>'}).join(''):'')+
+    '<div class="ap-bt" style="margin-top:14px"><button class="ap-tel" id="acOk" onclick="validerAccepte('+l+')">✅ Oui, créer la vente</button><button class="btn" onclick="fermer()">Annuler</button></div><div class="sous" id="acMsg" style="margin-top:8px"></div>')}
+function validerAccepte(l){
+  var b=document.getElementById('acOk'),c=document.getElementById('acR'),A=c&&c.checked?autresDevis(l):[],d=devisLigne(l),m=MOIS[new Date().getMonth()],now={$d:new Date().toISOString()},lig=0,R,VD="'Devis'!",VM="'"+m+"'!",vente=false;
+  if(!b||b.disabled)return;b.disabled=true;b.textContent='Enregistrement…';
+  var E=function(p,v){return {op:'ecrire',f:'ventes',plage:p,valeurs:[v]}},ok=function(r){var k=r.filter(function(x){return x.erreur})[0];if(k)throw new Error(k.erreur);return r};
+  // relit le tableau avant d'écrire : lignes déplacées, devis déjà transformé, vente déjà saisie
+  lot([{op:'lire',f:'ventes',plage:VD+'A'+l+':X'+l},{op:'lire',f:'ventes',plage:VM+'A5:H64'}].concat(A.map(function(x){return {op:'lire',f:'ventes',plage:VD+'A'+x+':X'+x}}))).then(function(r){ok(r);
+    R=r[0].v[0];var meme=function(a,x){return txt(a[13])===txt(D.devis[x-8][13])&&txt(a[1])===txt(D.devis[x-8][1])};
+    if(!meme(R,l)||A.some(function(x,i){return !meme(r[2+i].v[0],x)}))throw new Error('le tableau a changé, touche « Mise à jour » puis recommence.');
+    if(R[11]||/accept/i.test(txt(R[4])))throw new Error('ce devis est déjà accepté dans le tableau.');
+    A=A.filter(function(x,i){return !/accept/i.test(txt(r[2+i].v[0][4]))});
+    var V=r[1].v;if(!V.length)throw new Error('onglet « '+m+' » introuvable.');
+    V.forEach(function(v,i){if(!lig&&!txt(v[2]))lig=5+i;if(txt(v[2])&&sansAcc(txt(v[2]))===sansAcc(txt(R[1]))&&Math.abs(nombre(v[7])-nombre(R[3]))<.01)throw new Error('une vente de '+txt(R[1])+' au même prix existe déjà en '+m+' (ligne '+(5+i)+').')});
+    if(!lig)throw new Error('onglet « '+m+' » plein.');
+    var cp=txt(R[14]),ops=[E(VM+'A'+lig,[{$d:jour0(new Date()).toISOString()}]),E(VM+'C'+lig+':D'+lig,[txt(R[1]),txt(R[2])]),E(VM+'AO'+lig,['Mickael'])];
+    if(cp)ops.push(E(VM+'B'+lig,["'"+cp]));
+    [['H',3],['I',18],['J',19]].forEach(function(p){if(R[p[1]]!==''&&R[p[1]]!=null)ops.push(E(VM+p[0]+lig,[R[p[1]]]))});
+    if(txt(R[5]))ops.push(E(VM+'W'+lig,[txt(R[5])]));
+    return lot(ops)}).then(function(r){ok(r);vente=true;
+    var note='Vente créée dans « '+m+' » ligne '+lig+' : compléter le coût, etc. (Bonjour Mickael)',nr='Autre devis accepté le '+aujFr()+(d.num?' ('+d.num+')':'');
+    var ops=[E(VD+'E'+l,['Accepté']),E(VD+'L'+l+':M'+l,[now,note])];
+    A.forEach(function(x){ops.push(E(VD+'E'+x,['Refusé']),E(VD+'M'+x,[nr]))});
+    return lot(ops).then(function(r){ok(r);D.devis[l-8][4]='Accepté';D.devis[l-8][11]=now;D.devis[l-8][12]=note;A.forEach(function(x){D.devis[x-8][4]='Refusé';D.devis[x-8][12]=nr})})
+  }).then(function(){return lot([{op:'lire',f:'ventes',plage:VM+'A5:AJ64'},noter(d,'Accepté : vente créée','« '+m+' » ligne '+lig)]).then(function(r){if(!r[0].erreur)D.mois[m]=r[0].v},function(){})
+  }).then(function(){fermer();msg('✅ Vente créée en '+m+', ligne '+lig+'.'+(A.length?' Autres devis passés en « Refusé ».':''));afficherDevis();afficherBonjour();resumeJour();chargerSemaine()
+  }).catch(function(e){var t=document.getElementById('acMsg'),x=vente?'La vente est créée en '+m+' (ligne '+lig+'), mais l\'onglet Devis n\'a pas été mis à jour. Dans le tableau, mets d\'abord la date du jour en colonne L de ce devis, puis « Accepté » en colonne E : sinon la vente serait créée 2 fois. ('+e.message+')':'Rien n\'a été créé : '+e.message;
+    if(t)t.innerHTML='<div class="alerte">'+esc(x)+'</div>';else msg(x);if(b){b.textContent='✅ Oui, créer la vente';b.disabled=vente}})}
 
 /* ---------- Mail (envoi du devis, relance, devis signé) ---------- */
 function fenetre(titre,corps){fermer();var f=document.createElement('div');f.id='fen';f.onclick=function(e){if(e.target===f)fermer()};
@@ -1313,7 +1348,7 @@ function poserSignature(){
     var url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
     document.getElementById('fenCorps').innerHTML='<div class="resume"><span class="gros">✅ Devis signé</span><br>'+esc(d.num)+' signé à '+esc(lieu)+' le '+aujFr()+' à '+heure+'. Le PDF signé est enregistré dans Drive, à côté du devis.</div>'+
       '<div class="ap-bt"><button class="ap-fix" onclick="composer('+d.l+',\'signe\',\''+id+'\')">✉️ Envoyer au client</button><a class="btn" style="background:#eee;color:#222" target="_blank" href="https://drive.google.com/file/d/'+id+'/view">📄 Voir dans Drive</a><a class="btn" style="background:#eee;color:#222" download="'+esc(SIG.nom)+' signé.pdf" href="'+url+'">⬇️ Télécharger</a></div>'+
-      '<div class="alerte">Pense à passer le devis en « Accepté » (Bonjour Andrea → Ventes) pour créer la vente.</div>';
+      '<div class="ap-bt" style="margin-top:12px"><button class="ap-tel" onclick="accepterDevis('+d.l+')">✅ Accepté : créer la vente</button></div>';
     afficherDevis()
   }).catch(function(e){b.disabled=false;document.getElementById('sMsg').textContent='Erreur : '+e.message})}
 
