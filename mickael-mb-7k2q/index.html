@@ -1225,7 +1225,7 @@ function validerAccepte(l){
     var V=r[1].v;if(!V.length)throw new Error('onglet « '+m+' » introuvable.');
     V.forEach(function(v,i){if(!lig&&!txt(v[2]))lig=5+i;if(txt(v[2])&&sansAcc(txt(v[2]))===sansAcc(txt(R[1]))&&Math.abs(nombre(v[7])-nombre(R[3]))<.01)throw new Error('une vente de '+txt(R[1])+' au même prix existe déjà en '+m+' (ligne '+(5+i)+').')});
     if(!lig)throw new Error('onglet « '+m+' » plein.');
-    var cp=txt(R[14]),ops=[E(VM+'A'+lig,[{$d:jour0(new Date()).toISOString()}]),E(VM+'C'+lig+':D'+lig,[txt(R[1]),txt(R[2])]),E(VM+'AO'+lig,['Mickael'])];
+    var cp=txt(R[14]),ops=[E(VM+'A'+lig,[{$d:new Date(+jour0(new Date())+12*36e5).toISOString()}]),E(VM+'C'+lig+':D'+lig,[txt(R[1]),txt(R[2])]),E(VM+'AO'+lig,['Mickael'])];
     if(cp)ops.push(E(VM+'B'+lig,["'"+cp]));
     [['H',3],['I',18],['J',19]].forEach(function(p){if(R[p[1]]!==''&&R[p[1]]!=null)ops.push(E(VM+p[0]+lig,[R[p[1]]]))});
     if(txt(R[5]))ops.push(E(VM+'W'+lig,[txt(R[5])]));
