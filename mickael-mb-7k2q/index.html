@@ -86,6 +86,9 @@ td.ouvert{color:var(--vert);font-weight:bold}
 .grilleH .ev .h{font-size:11px}
 .grilleH .ev .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grilleH .ev .adr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.grilleH .ev .vil,.jour .jd .ev .vil{font-weight:800;font-size:15px;line-height:1.15;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grilleH .ev .t1 .vil{font-size:13px}
+.vilJ{font-weight:800;font-size:18px;line-height:1.25}
 .grilleH .maint{position:absolute;left:-4px;right:0;border-top:2px solid var(--rouge);z-index:2}
 .semaine{--hh:46px}
 .jour.lundi{margin-left:10px}.jour.lundi:first-child{margin-left:0}
@@ -523,6 +526,17 @@ function adrEv(e){if(e._adr)return e._adr;var a=String(e.lieu||'').trim();
   if(a)e._adr=a;return a}
 // dans le planning : la commune d'abord (la rue ensuite, coupée si besoin)
 function adrCourte(a){var m=String(a||'').match(/^(.*?)[,\s]*\b\d{5}\s+(.+)$/);return m?m[2].trim()+(m[1].trim()?' – '+m[1].trim():''):a}
+// commune seule d'un RDV (écrite en gros dans le planning)
+function communeEv(e){var a=String(adrEv(e)||'').replace(/,?\s*france\s*$/i,'').trim(),m=a.match(/\b\d{5}\s+([^,\d]+)/);
+  return m?m[1].trim():/\d/.test(a)||a.length>40?'':a.split(',').pop().trim()}
+function rueEv(e){var m=String(adrEv(e)||'').match(/^(.*?)[,\s]*\b\d{5}\s/);return m?m[1].trim():''}
+// demande d'origine d'un RDV de mon agenda : même client (téléphone ou nom dans le titre), de préférence à la même date
+function demandeEv(e){if(!e||e.qui!=='moi'||!D||!D.mesRdv)return null;
+  var nor=function(x){return sansAcc(x).replace(/[^a-z0-9]+/g,' ').trim()},T=' '+nor(e.t)+' ',t9=function(x){return txt(x).replace(/\D/g,'').slice(-9)},te=t9(trouverTel(e.desc)),j=+jour0(new Date(e.d));
+  var L=mesRdv().filter(function(x){var n=nor(x.client),t=t9(x.tel);return (n.length>=3&&T.indexOf(' '+n+' ')>=0)||(te.length===9&&t===te)});
+  var J=L.filter(function(x){return x.date&&+jour0(x.date)===j}),P=J.length?J:L;
+  var N=P.filter(function(x){return T.indexOf(' '+nor(x.client)+' ')>=0});if(N.length)P=N;
+  return P.length?P[P.length-1]:null}
 function adrParNom(t){var T=' '+sansAcc(t).replace(/[^a-z0-9]+/g,' ')+' ';if(T.trim().length<3)return '';
   var mots=function(n){return sansAcc(n).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(function(x){return x.length>=3&&!/^(sci|sarl|eurl|gaec|mme|mr|mrs|devis)$/.test(x)})},
       a=function(x){return T.indexOf(' '+x+' ')>=0};
@@ -573,8 +587,10 @@ function dessinerPlanning(){
     h+='<div class="grilleH">';
     for(var t=HD;t<=HF;t++)h+='<div class="lh" style="top:'+((t-HD)*HH)+'px">'+t+'h</div>';
     h+=hr.map(function(e){var w=100/e._n,ht=Math.max((e._b-e._a)*HH-2,20);
+      var vi=communeEv(e),ru=rueEv(e);
       return '<div class="ev clic" onclick="ficheEv('+(EVS.push(e)-1)+')" title="'+esc(e.t+(adrEv(e)?' – '+adrEv(e):''))+'" style="top:'+(e._a*HH)+'px;height:'+ht+'px;left:'+(e._k*w)+'%;width:calc('+w+'% - 2px);border-left-color:'+coulEv(e)+'">'+
-        (ht<100?'<div class="t1">':'<div>')+'<b>'+heure(e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+esc(e.t)+'</div>'+(adrEv(e)&&ht>=34?'<div class="qui adr">📍 '+esc(adrCourte(adrEv(e)))+'</div>':'')+(ht>80?quiTxt(e):'')+'</div>'}).join('');
+        (ht<100?'<div class="t1">':'<div>')+'<b>'+heure(e.d).replace(/^0/,'').replace(/h00$/,'h')+'</b> '+(vi&&ht<34?'<span class="vil">'+esc(vi)+'</span> ':'')+esc(e.t)+'</div>'+
+        (vi&&ht>=34?'<div class="vil">'+esc(vi)+'</div>'+(ru&&ht>=60?'<div class="qui adr">📍 '+esc(ru)+'</div>':''):!vi&&adrEv(e)&&ht>=34?'<div class="qui adr">📍 '+esc(adrCourte(adrEv(e)))+'</div>':'')+(ht>80?quiTxt(e):'')+'</div>'}).join('');
     if(d1===auj){var mn=new Date(),hm=mn.getHours()+mn.getMinutes()/60;if(hm>=HD&&hm<=HF)h+='<div class="maint" style="top:'+((hm-HD)*HH)+'px"></div>'}
     h+='</div></div>'}
   el.innerHTML=h+'</div>';
@@ -596,8 +612,8 @@ function resumeJour(){
   var dem=mien.filter(function(e){return e.d<d3&&e.f>d2&&new Date(d2).getDay()!==0}).sort(function(a,b){return a.d-b.d});
   var R=mesRdv(),nP=R.filter(estAPrendre).length,nR=R.filter(function(x){return x.statut==='À rappeler'&&estAPrendre(x)}).length;
   var h='<div><span class="gros">'+(auj.length?auj.length+' rendez-vous aujourd\'hui':'Pas de rendez-vous aujourd\'hui')+'</span></div>';
-  h+=auj.map(function(e){return '<div class="item"><div class="txt"><span class="clic" onclick="ficheEv('+(EVS.push(e)-1)+')"><b>'+(e.j?'Journée':heure(e.d))+'</b> – '+esc(e.t)+' <span class="voir">› détails</span></span>'+(e.lieu?'<div class="sous">📍 <a '+attrPlans(e.lieu)+'>'+esc(e.lieu)+'</a></div>':'')+'</div></div>'}).join('');
-  if(dem.length)h+='<div class="sous" style="margin-top:6px">Demain : '+dem.map(function(e){return (e.j?'journée':heure(e.d))+' '+esc(e.t)}).join(' · ')+'</div>';
+  h+=auj.map(function(e){return '<div class="item"><div class="txt"><span class="clic" onclick="ficheEv('+(EVS.push(e)-1)+')"><b>'+(e.j?'Journée':heure(e.d))+'</b> – '+esc(e.t)+' <span class="voir">› détails</span></span>'+(communeEv(e)?'<div class="vilJ">'+esc(communeEv(e))+'</div>':'')+(e.lieu?'<div class="sous">📍 <a '+attrPlans(e.lieu)+'>'+esc(e.lieu)+'</a></div>':'')+'</div></div>'}).join('');
+  if(dem.length)h+='<div class="sous" style="margin-top:6px">Demain : '+dem.map(function(e){return (e.j?'journée':heure(e.d))+' '+esc(e.t)+(communeEv(e)?' – <b>'+esc(communeEv(e))+'</b>':'')}).join(' · ')+'</div>';
   h+='<div style="margin-top:8px">📞 <b>'+nP+'</b> rendez-vous à prendre'+(nR?' dont <b>'+nR+'</b> 🔔 rappel(s) arrivé(s)':'')+'</div>';
   var A2=aFaireAndrea(),nA=A2.demandes.length+A2.installations.length+A2.sansDate.length+A2.aAppeler.length;
   h+='<div>👩‍💼 <b>'+nA+'</b> point(s) à prévoir chez Andrea</div>';
@@ -699,12 +715,13 @@ function mailSite(id){
   return p.then(function(l){return l.filter(function(m){return String(m.id)===String(id)})[0]||null}).catch(function(){return null})}
 function ficheEv(i){var e=EVS[i];if(!e)return;
   var d=new Date(e.d),f=new Date(e.f),desc=String(e.desc||''),a=trouverMail(desc),t=trouverTel(desc),n=telNum(t);
-  var qui=e.qui==='moi'?'Moi':e.qui&&e.qui!=='autre'?e.qui:'';
+  var qui=e.qui==='moi'?'Moi':e.qui&&e.qui!=='autre'?e.qui:'',dem=demandeEv(e);
   var h='<div class="fiche">'+lgF('🕘',e.j?esc(jourLong(d))+' (journée)':esc(dateHeure(d))+' – '+heure(+f))+
     lgF('🏠',e.lieu?'<b>'+esc(e.lieu)+'</b><br>'+lienMaps(e.lieu):'<span class="sous">Pas d\'adresse dans l\'agenda</span>')+
     lgF('👤',qui?esc(qui)+(e.perso?' (agenda perso)':''):'')+
+    lgF('📥',dem?'Source : <b>'+esc(source(dem.par))+'</b>'+(dem.le?' · reçu le '+esc(dateHeure(dem.le)):''):'')+
     lgF('📞',t?tel(t):'')+lgF('✉️',a?'<a href="mailto:'+esc(a)+'">'+esc(a)+'</a>':'')+
-    lgF('📝',desc?'<div style="white-space:pre-wrap">'+esc(desc.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''))+'</div>':'<span class="sous">Pas de détails dans l\'agenda</span>')+
+    lgF('📝',desc?'<div style="white-space:pre-wrap">'+esc(desc.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(dem?/^Origine : .*\n?/m:/$^/,''))+'</div>':'<span class="sous">Pas de détails dans l\'agenda</span>')+
     '<div class="ap-bt" style="margin-top:12px">'+(n?'<a class="ap-tel" href="tel:'+n+'">📞 Appeler</a>':'')+(a?'<button class="ap-fix" onclick="repondreEv('+i+')">✉️ Envoyer un mail</button>':'')+'</div>'+
     (e.id&&e.cal?'<div id="evBox" class="pcBox"><div class="ap-bt"><button class="ap-fix" onclick="ouvrirDeplacer('+i+')">📅 Changer la date</button></div></div>'+
       '<div class="ap-bt" style="margin-top:14px"><button class="btn" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5" onclick="supprEv('+i+',this)">🗑 Supprimer ce rendez-vous</button></div>':'')+'</div>';
@@ -849,7 +866,7 @@ function enregistrerRdv(){
   var rap=!deb&&g('rRappel')?new Date(g('rRappel')+'T08:00:00'):null;
   if(deb){ligne[11]='Pris';ligne[12]={$d:deb.toISOString()}}else if(rap){ligne[11]='À rappeler';ligne[12]={$d:rap.toISOString()}}
   var ev=deb&&document.getElementById('rAgenda').checked?lotMoi([{op:'evenement',cal:'moi',titre:ligne[9]+' – '+nom,debut:+deb,fin:+deb+dureeRdv(ligne[9]),lieu:[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' '),
-    description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
+    description:[g('fTel')?'Tél : '+g('fTel'):'',g('fMail')?'E-mail : '+g('fMail'):'',g('fNotes')?'Notes : '+g('fNotes'):'','Origine : '+source(SRC),'Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
   var cm=deb&&document.getElementById('rMail').checked?mailConfirmation(g('fMail'),nom,ligne[9],deb,[g('fAdr'),g('fCp'),g('fVille')].filter(Boolean).join(' ')):Promise.resolve(null);
   Promise.all([lot([{op:'ajouter',f:'rdv',onglet:ONGLET_RDV,entetes:ENTETES_RDV,ligne:ligne}]),ev,cm]).then(function(x){var r=x[0],e=x[1];
     if(r[0].erreur)throw new Error(r[0].erreur);
@@ -1010,7 +1027,7 @@ function valPris(l,box,bt){
   if(bt){if(bt.disabled)return;bt.disabled=true;bt.textContent='Enregistrement…'}
   var deb=new Date(dj+'T'+hh+':00'),ops=[{op:'ecrire',f:'rdv',plage:"'"+ONGLET_RDV+"'!L"+l+":M"+l,valeurs:[['Pris',{$d:deb.toISOString()}]]}];
   var ev=agenda?lotMoi([{op:'evenement',cal:'moi',titre:x.type+' – '+x.client,debut:+deb,fin:+deb+dureeRdv(x.type),
-    lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
+    lieu:[x.adr,x.cp,x.ville].filter(Boolean).join(' '),description:['Tél : '+txt(x.tel),x.mail?'E-mail : '+x.mail:'',x.notes?'Notes : '+x.notes:'','Origine : '+source(x.par),'Pris avec Bonjour Mickael'].filter(Boolean).join('\n')}]).then(function(r){return r[0]},function(e){return {erreur:e.message}}):Promise.resolve(null);
   var pm=box.querySelector('.pm'),cm=pm&&pm.checked?mailConfirmation(x.mail,x.client,x.type,deb,[x.adr,x.cp,x.ville].filter(Boolean).join(' ')):Promise.resolve(null);
   Promise.all([lot(ops),ev,cm]).then(function(x){var r=[x[0][0],x[1]];
     if(r[0].erreur)throw new Error(r[0].erreur);
